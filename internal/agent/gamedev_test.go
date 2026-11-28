@@ -98,6 +98,8 @@ func TestGameDevPromptBlockEnabledByRole(t *testing.T) {
 	require.Contains(t, codeBlock, "Unreal Engine")
 	require.Contains(t, codeBlock, "Fab / Quixel Megascans")
 	require.Contains(t, codeBlock, "Starter Content / Engine Content")
+	require.Contains(t, codeBlock, "NEVER jump to Poly Haven")
+	require.Contains(t, codeBlock, "unreal.FabService")
 	require.Contains(t, codeBlock, "BY DEFAULT")
 	require.Contains(t, codeBlock, "prime://skills/prime-gamedev/references/asset-sources.md")
 	require.Contains(t, codeBlock, "[Direct / API / No-Login]")
@@ -394,6 +396,88 @@ func TestGameDevBlenderBlock(t *testing.T) {
 	require.Contains(t, connectedBlock, "Blender MCP tools (`mcp_blender_*`) are loaded")
 	require.Contains(t, connectedBlock, "mcp_blender_get_addon_status")
 	require.Contains(t, connectedBlock, "mcp_blender_look")
+	require.Contains(t, connectedBlock, "Fab / Quixel Megascans")
+}
+
+func TestGameDevUnrealBlock(t *testing.T) {
+	require.Empty(t, gameDevUnrealBlock(config.AgentGeneral, false))
+	require.Empty(t, gameDevUnrealBlock(config.AgentCode, false))
+	require.Empty(t, gameDevUnrealBlock(config.AgentReview, true))
+	require.Empty(t, gameDevUnrealBlock(config.AgentExplore, true))
+
+	for _, id := range []string{config.AgentGeneral, config.AgentCode, config.AgentPlan} {
+		block := gameDevUnrealBlock(id, true)
+		require.Contains(t, block, "<unreal_asset_workflow>")
+		require.Contains(t, block, "mcp_unreal_*")
+		require.Contains(t, block, "/Game/")
+		require.Contains(t, block, "/Engine/")
+		require.Contains(t, block, "StarterContent")
+		require.Contains(t, block, "unreal.EditorAssetLibrary.list_assets")
+		require.Contains(t, block, "FabToolset.FabToolset.SearchFabMyLibrary")
+		require.Contains(t, block, "FabToolset.FabToolset.SearchFabListings")
+		require.Contains(t, block, "FabToolset.FabToolset.InstallFabListing")
+		require.Contains(t, block, "Poly Haven")
+	}
+}
+
+func TestSessionAgentPromptUnrealWorkflowRespectsGameDevToggle(t *testing.T) {
+	unrealTool := fantasy.NewAgentTool("mcp_unreal_execute_python_code", "unreal python", func(context.Context, struct{}, fantasy.ToolCall) (fantasy.ToolResponse, error) {
+		return fantasy.NewTextResponse("ok"), nil
+	})
+
+	for _, gameDev := range []bool{false, true} {
+		name := "off"
+		if gameDev {
+			name = "on"
+		}
+		t.Run(name, func(t *testing.T) {
+			env := testEnv(t)
+			model := &scriptedOrchestratorModel{
+				provider: "mock",
+				modelID:  "mock-model",
+				steps: []func(context.Context, fantasy.Call) ([]fantasy.StreamPart, error){
+					func(_ context.Context, call fantasy.Call) ([]fantasy.StreamPart, error) {
+						sys := systemPromptTextInCall(call)
+						if gameDev {
+							require.Contains(t, sys, "<unreal_asset_workflow>")
+							require.Contains(t, sys, "FabToolset.FabToolset.SearchFabListings")
+						} else {
+							assertNoGameDevMentions(t, sys)
+							require.NotContains(t, sys, "<unreal_asset_workflow>")
+						}
+						return textStopParts("ok", fantasy.Usage{InputTokens: 10, OutputTokens: 5, TotalTokens: 15}), nil
+					},
+				},
+			}
+			sa := NewSessionAgent(SessionAgentOptions{
+				LargeModel: Model{
+					Model:      model,
+					CatwalkCfg: defaultTestCatwalkModel("mock-model"),
+					ModelCfg:   config.SelectedModel{Provider: "mock", Model: "mock-model"},
+				},
+				SmallModel: Model{
+					Model:      model,
+					CatwalkCfg: defaultTestCatwalkModel("mock-model"),
+					ModelCfg:   config.SelectedModel{Provider: "mock", Model: "mock-model"},
+				},
+				SystemPrompt: "base system prompt",
+				Tools:        []fantasy.AgentTool{unrealTool},
+				Agent:        config.Agent{ID: config.AgentGeneral},
+				Sessions:     env.sessions,
+				Messages:     env.messages,
+			})
+			sess, err := env.sessions.Create(t.Context(), "unreal-"+name)
+			require.NoError(t, err)
+
+			_, err = sa.Run(t.Context(), SessionAgentCall{
+				SessionID: sess.ID,
+				Prompt:    "build unreal level",
+				GameDev:   gameDev,
+			})
+			require.NoError(t, err)
+			require.Equal(t, 1, model.callCount())
+		})
+	}
 }
 
 func TestCoordinatorGameDevContextAndSubAgentPropagation(t *testing.T) {
@@ -442,4 +526,3 @@ func TestCoderPromptExcludesHiddenBuiltinSkill(t *testing.T) {
 	smartOut := renderCoderPrompt(t, true)
 	assertNoGameDevMentions(t, smartOut)
 }
-

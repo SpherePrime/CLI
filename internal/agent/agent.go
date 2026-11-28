@@ -848,6 +848,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			systemPrompt += gameDevPromptBlockForSession(a.agent.ID, call.GameDev, !a.isSubAgent && hasAgentTool(agentTools), call.StrictVerify)
 			if call.GameDev {
 				systemPrompt += gameDevBlenderBlock(a.agent.ID, config.DetectBlenderEnvironment(), hasMCPToolPrefix(agentTools, "mcp_blender_"))
+				systemPrompt += gameDevUnrealBlock(a.agent.ID, hasMCPToolPrefix(agentTools, "mcp_unreal_"))
 			}
 		}
 	}

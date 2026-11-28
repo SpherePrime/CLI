@@ -1,25 +1,32 @@
 # GameDev Asset Sources Directory (Cross-Engine & Cross-Style)
 
-Default rule: **download and adapt ready assets first** (native engine libraries -> `[Direct / API / No-Login]` web sources below -> free web search). Craft from scratch **only** when the user explicitly requests custom-made assets or no suitable asset exists.
+Default rule: **use native engine & project libraries FIRST** (Section 1 — in Unreal Engine, `/Game/`, `Starter Content`, `/Engine/`, and **Fab / Quixel Megascans** via `mcp_unreal_*` are your PRIMARY source for textures, materials, and 3D models). Fall back to `[Direct / API / No-Login]` web sources (Section 2) **only** for engines without a built-in library (Three.js/Babylon/Phaser) or when native engine/Fab libraries do not have a suitable asset. Craft from scratch **only** when the user explicitly requests custom-made assets or no suitable asset exists.
 
-**Do NOT waste turns trying to scrape login/Cloudflare walls with `fetch`/`download`.** Use `[Direct / API / No-Login]` sources first for automated downloads; use `[Account / Engine Plugin / Manual]` sources only via already-installed local engine packs/Vault/plugins or by offering them to the user.
+**Do NOT waste turns trying to scrape login/Cloudflare walls with `fetch`/`download`.** For Unreal Engine, do NOT scrape `fab.com` via `fetch` and do NOT jump straight to Poly Haven — use `mcp_unreal_*` (`EditorAssetLibrary`, `FabToolset.FabToolset`, `unreal.FabService`) directly inside the editor. For web fallback downloads, use `[Direct / API / No-Login]` sources in Section 2 rather than login-gated sites in Section 3.
 
 ---
 
-## 1. Native Engine & Project Libraries (Check First)
+## 1. Native Engine & Project Libraries (CHECK & USE FIRST)
 
-- **Unreal Engine (UE4 / UE5)** `[Engine Plugin / Local Vault]`:
-  - Check existing project `Content/`, local Vault / Megascans cache, `Starter Content`, and `Engine Content` first.
-  - **Fab / Quixel Megascans** (`https://www.fab.com`) — entire 23,000+ AAA photogrammetry library free via Fab/Bridge (rocks, foliage, architecture, debris, props, PBR materials).
-  - **MetaHuman** & Unreal's free **Game Animation Sample Project** (Manny + 500 AAA animations).
+- **Unreal Engine (UE4 / UE5) — PRIMARY SOURCE FOR UNREAL PROJECTS:**
+  - **1A. Local Project & Built-In Engine Content (Zero Download):**
+    - Inspect existing `/Game/` assets (project meshes, materials, textures, `StarterContent`, Vault / Megascans packs) and `/Engine/` built-in materials, textures, primitive/basic meshes, Niagara, and audio first using `mcp_unreal_execute_python_code`:
+      - `unreal.EditorAssetLibrary.list_assets("/Game/", recursive=True)` and `unreal.EditorAssetLibrary.list_assets("/Engine/", recursive=True)` (or `unreal.AssetRegistryHelpers.get_asset_registry()` filtered by `StaticMesh`, `SkeletalMesh`, `Material`, `MaterialInstanceConstant`, `Texture2D`).
+  - **1B. Built-In Fab / Quixel Megascans Library (`mcp_unreal_*` `FabToolset` / `unreal.FabService`):**
+    - Unreal's built-in Fab library provides 23,000+ free Quixel Megascans photogrammetry 3D models, PBR materials/textures, decals, props, foliage, architecture, and packs directly in-editor — **no web scraping needed**.
+    - Search owned library: `FabToolset.FabToolset.SearchFabMyLibrary` (or `unreal.FabService`).
+    - Search free Fab / Megascans assets: `FabToolset.FabToolset.SearchFabListings` (`bFreeOnly: true`, `listingTypes: "3d-model"` / `"material"` / `"decal"` / `"animation"` / `"vfx"`).
+    - Install into the project: `FabToolset.FabToolset.InstallFabListing` (following FabToolset sign-in / `choose-file` / user confirmation rules).
+  - **1C. Unreal First-Party Kits:** **Starter Content**, **MetaHuman**, and Unreal's free **Game Animation Sample Project** (Manny + 500 AAA animations).
+  - **NEVER skip directly to Poly Haven or AmbientCG for Unreal textures or 3D models** unless `/Game/`, `/Engine/`, and Fab lack what you need or the user asks for an external source.
 - **Unity** `[Engine Plugin / Account]`: installed packages + **Unity Asset Store Free** (`https://assetstore.unity.com/?free=true`).
 - **Godot** `[Direct / Engine Library]`: project assets + **Godot Asset Library** (`https://godotengine.org/asset-library/asset`).
 
 ---
 
-## 2. Direct / API / No-Login Web Sources (Best for Automated `download`)
+## 2. Direct / API / No-Login Web Sources (Fallback / WebGL Engines Without Built-In Library)
 
-Combine sources by category and visual style — **never pull every asset from one site**.
+Use this section for **web/custom engines** (Three.js, Babylon, Phaser, Bevy, Pygame) OR as a **fallback in Unreal/Unity/Godot only after Section 1**. Combine sources by category and visual style — **never pull every asset from one site**.
 
 ### Realistic 3D Models & Photogrammetry (`.glb`, `.gltf`, `.fbx`, `.obj`, `.blend`)
 - **Poly Haven Models** (`https://polyhaven.com/models`, direct JSON API `https://api.polyhaven.com`) — 520+ CC0 photorealistic props, furniture, and nature assets, no login.
@@ -64,10 +71,10 @@ Combine sources by category and visual style — **never pull every asset from o
 
 ---
 
-## 3. Account / Engine-Plugin / Manual Sources (Do Not Scrape Login Pages)
+## 3. Account / Manual-Web Sources (Do Not Scrape Login Pages via `fetch`/`download`)
 
-Use via local installed libraries/plugins or offer to the user — do NOT loop on login/Cloudflare pages:
-- **Fab / Quixel Megascans** (`https://www.fab.com`) — AAA photogrammetry & Unreal packs.
+Use via local installed libraries/plugins (or via `mcp_unreal_*` `FabToolset` for Fab in Unreal) or offer to the user — do NOT loop on login/Cloudflare pages with `fetch`:
+- **Fab / Quixel Megascans** (`https://www.fab.com`) — in Unreal with `mcp_unreal_*`, use `FabToolset.FabToolset.*` / `unreal.FabService` directly (Section 1B); without `mcp_unreal_*`, use the Unreal Fab plugin / Bridge rather than scraping `fab.com` HTML.
 - **Adobe Mixamo** (`https://www.mixamo.com`) — thousands of humanoid mocap clips & auto-rigger (FBX).
 - **CGTrader Free** (`https://www.cgtrader.com/free-3d-models`), **TurboSquid Free** (`https://www.turbosquid.com/Search/3D-Models/free`), **Sketchfab Free CC** (`https://sketchfab.com/features/free-3d-models`), **Polycam** (`https://polycam.ai`).
 - **Meshy Free Weapons & Military** (`https://www.meshy.ai/category/weapons-military`).
