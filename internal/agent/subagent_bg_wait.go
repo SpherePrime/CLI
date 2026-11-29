@@ -12,8 +12,9 @@ import (
 )
 
 var (
-	subagentBgWaitPoll   = 500 * time.Millisecond
-	subagentBgSettleWait = 200 * time.Millisecond
+	subagentBgWaitPoll    = 500 * time.Millisecond
+	subagentBgSettleWait  = 200 * time.Millisecond
+	subagentBgWaitTimeout = 10 * time.Minute
 )
 
 type backgroundToolResultMeta struct {
@@ -171,6 +172,13 @@ func (c *coordinator) shouldWaitForSubagentBackgroundJobs(ctx context.Context, j
 func (c *coordinator) waitForSubagentBackgroundJobs(ctx context.Context, job *agentJob) bool {
 	ticker := time.NewTicker(subagentBgWaitPoll)
 	defer ticker.Stop()
+	var deadline *time.Timer
+	var deadlineCh <-chan time.Time
+	if subagentBgWaitTimeout > 0 {
+		deadline = time.NewTimer(subagentBgWaitTimeout)
+		deadlineCh = deadline.C
+		defer deadline.Stop()
+	}
 	for {
 		job.mu.Lock()
 		hasPending := len(job.pending) > 0
@@ -204,6 +212,11 @@ func (c *coordinator) waitForSubagentBackgroundJobs(ctx context.Context, job *ag
 		select {
 		case <-ctx.Done():
 			return false
+		case <-deadlineCh:
+			job.mu.Lock()
+			hasPending = len(job.pending) > 0
+			job.mu.Unlock()
+			return hasPending
 		case <-job.wakeCh:
 		case <-ticker.C:
 		}

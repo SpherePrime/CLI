@@ -31,7 +31,12 @@ import { useMessageHistory } from '../features/chat/useMessageHistory'
 import { updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
 import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/messageEvents'
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
-import { reconcileObservedBusy, type ObservedBusy } from './sessionBusy'
+import {
+  reconcileObservedBusy,
+  recordCompletedMessageId,
+  shouldMarkBusyFromMessage,
+  type ObservedBusy
+} from './sessionBusy'
 import {
   base64ToUint8Array,
   buildDesignImplementationPrompt,
@@ -137,6 +142,7 @@ export function useWorkspace() {
   const messageSequence = useRef(0)
   const messageEvents = useRef(new Map<string, SequencedMessageEvent>())
   const messageSnapshots = useRef(0)
+  const completedMessageIds = useRef(new Set<string>())
   const resolvedPermissions = useRef(new Set<string>())
   const resolvedQuestions = useRef(new Set<string>())
   const requestSequence = useRef(0)
@@ -676,11 +682,7 @@ export function useWorkspace() {
           )
         if (payload?.session_id === current.current.session?.id) {
           history.live(payload, event.payload.action)
-          if (
-            payload.role === 'assistant' &&
-            event.payload.action !== 'deleted' &&
-            !(payload.parts || []).some((part: any) => part.type === 'finish')
-          ) {
+          if (shouldMarkBusyFromMessage(payload, event.payload.action, completedMessageIds.current)) {
             setBusy(true)
             setObservedBusy({
               projectId: event.workspaceId,
@@ -720,6 +722,7 @@ export function useWorkspace() {
           setCancelingSession(null)
         }
         if (payload.session_id === current.current.session?.id) {
+          recordCompletedMessageId(completedMessageIds.current, payload.message_id)
           setBusy(false)
           setObservedBusy({
             projectId: event.workspaceId,

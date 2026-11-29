@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
-	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/internal/agent/notify"
 	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/internal/pubsub"
+	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
+	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/assert"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 )
@@ -707,4 +707,48 @@ func TestCancelAll_CoversAcceptedAndQueuedSessions(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("expected cancelled RunComplete for queued session")
 	}
+}
+
+func TestRunCompletePublishesAfterClearingActiveSessionBusy(t *testing.T) {
+	t.Parallel()
+	sa, env, broker := newCancelTestAgentWithRunComplete(t)
+	sess, err := env.sessions.Create(t.Context(), "busy-order")
+	require.NoError(t, err)
+
+	failingModel := &scriptedOrchestratorModel{
+		provider: "mock",
+		modelID:  "mock-model",
+		steps: []func(context.Context, fantasy.Call) ([]fantasy.StreamPart, error){
+			func(context.Context, fantasy.Call) ([]fantasy.StreamPart, error) {
+				return nil, context.Canceled
+			},
+		},
+	}
+	sa.SetModels(
+		Model{Model: failingModel, CatwalkCfg: defaultTestCatwalkModel("mock"), ModelCfg: config.SelectedModel{Provider: "mock", Model: "mock"}},
+		Model{Model: failingModel, CatwalkCfg: defaultTestCatwalkModel("mock"), ModelCfg: config.SelectedModel{Provider: "mock", Model: "mock"}},
+	)
+
+	subCtx, subCancel := context.WithCancel(t.Context())
+	defer subCancel()
+	ch := broker.Subscribe(subCtx)
+
+	done := make(chan error, 1)
+	go func() {
+		_, runErr := sa.Run(t.Context(), SessionAgentCall{
+			SessionID: sess.ID,
+			RunID:     "run-busy-order",
+			Prompt:    "fail fast",
+		})
+		done <- runErr
+	}()
+
+	select {
+	case ev := <-ch:
+		require.Equal(t, "run-busy-order", ev.Payload.RunID)
+		require.False(t, sa.IsSessionBusy(sess.ID))
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected RunComplete event")
+	}
+	<-done
 }

@@ -635,4 +635,51 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		statusAfter, _ := job.snapshot()
 		require.Equal(t, "canceled", statusAfter)
 	})
+
+	t.Run("finishes when background shell exceeds wait timeout", func(t *testing.T) {
+		saveWakeTestIntervals(t)
+		prevTimeout := subagentBgWaitTimeout
+		subagentBgWaitTimeout = 80 * time.Millisecond
+		t.Cleanup(func() { subagentBgWaitTimeout = prevTimeout })
+
+		env := testEnv(t)
+		c := newJobCoordinator(t, env)
+
+		parent, err := env.sessions.Create(t.Context(), "parent")
+		require.NoError(t, err)
+
+		var bgShell *shell.BackgroundShell
+		subAgent := newMockAgent("job-provider", 1024, func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
+			appendUserMsg(t, env.messages, call.SessionID, call.Prompt)
+			bgShell = startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			appendAssistantToolCallMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName)
+			appendToolResultMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName, tools.BashResponseMetadata{
+				Background:     true,
+				AutoBackground: true,
+				ShellID:        bgShell.ID,
+			})
+			appendAssistantTextMsg(t, env.messages, call.SessionID, "still running external window")
+			return agentResultWithText("still running external window"), nil
+		})
+
+		job, err := c.startAgentJob(t.Context(), subAgentParams{
+			Agent:          subAgent,
+			SessionID:      parent.ID,
+			AgentMessageID: "m-timeout",
+			ToolCallID:     "c-timeout",
+			Prompt:         "work",
+		}, config.AgentTask)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			if bgShell != nil {
+				_ = shell.GetBackgroundShellManager().Kill(bgShell.ID)
+			}
+		})
+
+		require.True(t, job.wait(t.Context(), 3*time.Second))
+		statusAfter, outputAfter := job.snapshot()
+		require.Equal(t, "done", statusAfter)
+		require.Equal(t, "still running external window", outputAfter)
+		require.False(t, c.IsSessionBusy(parent.ID))
+	})
 }

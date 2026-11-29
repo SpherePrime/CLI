@@ -1,7 +1,30 @@
 import type { Message } from './contracts'
+function hasTerminalFinish(message: Message): boolean {
+  return (message.parts || []).some(
+    (part) => part.type === 'finish' && part.data?.reason !== 'tool_use'
+  )
+}
+
 export function applyMessage(messages: Message[], message: Message): Message[] {
   const index = messages.findIndex((item) => item.id === message.id)
   if (index < 0) return [...messages, message]
+  const existing = messages[index]
+  if (
+    typeof existing.updated_at === 'number' &&
+    typeof message.updated_at === 'number' &&
+    message.updated_at < existing.updated_at
+  ) {
+    return messages
+  }
+  if (
+    hasTerminalFinish(existing) &&
+    !hasTerminalFinish(message) &&
+    (typeof existing.updated_at !== 'number' ||
+      typeof message.updated_at !== 'number' ||
+      message.updated_at <= existing.updated_at)
+  ) {
+    return messages
+  }
   return messages.map((item, position) => (position === index ? message : item))
 }
 export function visibleMessageText(text: string, role: string): string {
