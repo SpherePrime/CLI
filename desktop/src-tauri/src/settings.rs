@@ -50,7 +50,7 @@ impl Settings {
                 "workbenchHeight" => value
                     .as_f64()
                     .is_some_and(|value| (140.0..=1200.0).contains(&value)),
-                "workbenchOpen" => value.is_boolean(),
+                "workbenchOpen" | "defaultSkip" => value.is_boolean(),
                 "recent" | "pinned" => value
                     .as_array()
                     .is_some_and(|items| items.len() <= 1000 && items.iter().all(Value::is_string)),

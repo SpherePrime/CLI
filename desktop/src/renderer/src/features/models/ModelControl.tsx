@@ -8,7 +8,7 @@ import { needsMaxReasoningNotice } from './maxReasoningNotice'
 import { ModelPicker, type ModelPickerTab } from './ModelPicker'
 import { ReasoningPopover } from './ReasoningPopover'
 import { currentReasoningMode, reasoningLabel } from './reasoning'
-import { findCapability, useModelCapabilities } from './useModelCapabilities'
+import { findCapability, isPrimeAIAutomaticModel, useModelCapabilities } from './useModelCapabilities'
 import {
   compactModelLabel,
   isOrchestratorActive,
@@ -28,12 +28,16 @@ export function ModelControl({ workspace: w }: { workspace: Workspace }) {
   const [maxNotice, setMaxNotice] = useState(false)
   const { models } = useModelCapabilities(w)
   const sessionId = realSessionId(w.session)
-  const sessionModel = sessionId
+  const rawSessionModel = sessionId
     ? (w.config?.session_models as Record<string, { provider: string; model: string; context_window?: number }> | undefined)?.[
         sessionId
       ]
     : undefined
-  const selected = sessionModel ?? w.config?.models?.large
+  const sessionModel = isPrimeAIAutomaticModel(rawSessionModel) ? undefined : rawSessionModel
+  const defaultLarge = isPrimeAIAutomaticModel(w.config?.models?.large)
+    ? undefined
+    : w.config?.models?.large
+  const selected = sessionModel ?? defaultLarge
   const capability = findCapability(models, selected)
   const mode =
     w.reasoningMode === 'default' ? currentReasoningMode(undefined, capability) : w.reasoningMode

@@ -1,4 +1,4 @@
-import type { ModelCapability } from './useModelCapabilities'
+import { isPrimeAIAutomaticModel, type ModelCapability } from './useModelCapabilities'
 
 export type ModelReference = { provider: string; model: string }
 
@@ -45,6 +45,7 @@ export function buildModelGroups(
   const search = query.trim().toLowerCase()
   const available = new Map<string, ModelCapability>()
   for (const model of models) {
+    if (isPrimeAIAutomaticModel(model)) continue
     const searchable = `${model.name || ''} ${model.model_id} ${model.provider_id} ${model.provider_name || ''}`
     if (searchable.toLowerCase().includes(search)) {
       available.set(modelIdentity({ provider: model.provider_id, model: model.model_id }), model)

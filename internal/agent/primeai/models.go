@@ -12,41 +12,6 @@ import (
 	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
 )
 
-func BuildAutomaticModel(models []catwalk.Model) catwalk.Model {
-	supportsImages := false
-	for _, m := range models {
-		if m.ID == AutomaticModelID {
-			continue
-		}
-		if m.SupportsImages {
-			supportsImages = true
-			break
-		}
-	}
-	return catwalk.Model{
-		ID:                     AutomaticModelID,
-		Name:                   AutomaticModelName,
-		ContextWindow:          270000,
-		DefaultMaxTokens:       16384,
-		CanReason:              true,
-		ReasoningLevels:        []string{"low", "medium", "high"},
-		DefaultReasoningEffort: "medium",
-		SupportsImages:         supportsImages,
-	}
-}
-
-func WithAutomaticModel(models []catwalk.Model) []catwalk.Model {
-	filtered := make([]catwalk.Model, 0, len(models)+1)
-	for _, m := range models {
-		if m.ID == "" || m.ID == AutomaticModelID {
-			continue
-		}
-		filtered = append(filtered, m)
-	}
-	auto := BuildAutomaticModel(filtered)
-	return append([]catwalk.Model{auto}, filtered...)
-}
-
 func cleanStringSlice(values []string) []string {
 	if len(values) == 0 {
 		return nil
@@ -108,7 +73,7 @@ func MapPublicModelsWithAccess(models []PublicModel) ([]catwalk.Model, map[strin
 			Locked:             pm.Locked,
 		}
 	}
-	return WithAutomaticModel(mapped), access
+	return mapped, access
 }
 
 func MapPublicModels(models []PublicModel) []catwalk.Model {

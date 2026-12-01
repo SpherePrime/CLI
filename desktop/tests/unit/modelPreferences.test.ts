@@ -161,4 +161,25 @@ describe('modelPreferences', () => {
     expect(groups).toHaveLength(1)
     expect(groups[0]?.name).toBe('unknown')
   })
+
+  it('excludes the legacy PrimeAI automatic model from model groups', () => {
+    const groups = buildModelGroups(
+      [
+        {
+          provider_id: 'primeai',
+          provider_name: 'PrimeAI',
+          model_id: '__primeai_auto__',
+          name: 'Автоматически'
+        },
+        ...models
+      ],
+      [{ provider: 'primeai', model: '__primeai_auto__' }],
+      [{ provider: 'primeai', model: '__primeai_auto__' }],
+      ''
+    )
+
+    const allModelIds = groups.flatMap((group) => group.models.map((item) => item.model_id))
+    expect(allModelIds).not.toContain('__primeai_auto__')
+    expect(allModelIds).toContain('prime-auto')
+  })
 })

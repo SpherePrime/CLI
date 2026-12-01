@@ -5,6 +5,9 @@ import { ToolExecutionGroup } from '../../src/renderer/src/features/chat/ToolExe
 import { ToolCard } from '../../src/renderer/src/features/chat/ToolCard'
 import { ToolBody } from '../../src/renderer/src/features/chat/ToolBody'
 import { computeEditDiff, extractToolDiffStats, tokenizeCodeLine } from '../../src/renderer/src/features/chat/toolDiff'
+import { consolidateToolMessages } from '../../src/shared/toolMessages'
+import { reuseUnchanged } from '../../src/renderer/src/features/chat/stableMessages'
+import { updateHistoryMessage, type MessagePage } from '../../src/renderer/src/features/chat/messageWindow'
 import { mergeConsecutiveToolMessages, partitionMessageParts } from '../../src/renderer/src/features/chat/toolGroupMerge'
 import { classifyToolCategory, parseToolOutput } from '../../src/renderer/src/features/chat/toolOutputParser'
 import type { Message } from '../../src/shared/contracts'
@@ -373,5 +376,87 @@ describe('ToolExecutionGroup and consecutive tool message merging', () => {
     expect(html).toContain('1440px')
     expect(html).toContain('http://127.0.0.1:5173')
     expect(html).not.toContain('tool-kv-list')
+  })
+
+  it('groups live consecutive tool steps incrementally even when an assistant created event is missed', () => {
+    let page: MessagePage = {
+      messages: [
+        {
+          id: 'u1',
+          session_id: 's1',
+          role: 'user',
+          created_at: 100,
+          parts: [{ type: 'text', data: { text: 'Inspect files' } }]
+        }
+      ],
+      has_before: false,
+      has_after: false,
+      timing: { started_at: 100, completed: {} }
+    }
+    let stable: Message[] = []
+    const computeVisible = () =>
+      (stable = reuseUnchanged(
+        stable,
+        mergeConsecutiveToolMessages(consolidateToolMessages(page.messages))
+      ))
+
+    // Assistant step 1 arrives via updated after a missed created event
+    page = updateHistoryMessage(
+      page,
+      {
+        id: 'a1',
+        session_id: 's1',
+        role: 'assistant',
+        created_at: 101,
+        parts: [{ type: 'tool_call', data: { id: 'c1', name: 'view', input: '{"file_path":"a.ts"}' } }]
+      },
+      'updated'
+    )
+    page = updateHistoryMessage(
+      page,
+      {
+        id: 't1',
+        session_id: 's1',
+        role: 'tool',
+        created_at: 101,
+        parts: [
+          { type: 'tool_result', data: { tool_call_id: 'c1', name: 'view', content: 'ok' } },
+          { type: 'finish', data: { reason: 'stop', time: 101 } }
+        ]
+      },
+      'created'
+    )
+    page = updateHistoryMessage(
+      page,
+      {
+        id: 'a2',
+        session_id: 's1',
+        role: 'assistant',
+        created_at: 102,
+        parts: [
+          { type: 'reasoning', data: { thinking: 'Checking next', started_at: 102 } },
+          { type: 'tool_call', data: { id: 'c2', name: 'grep', input: '{"pattern":"foo"}' } }
+        ]
+      },
+      'created'
+    )
+
+    const visible = computeVisible()
+    expect(visible).toHaveLength(2)
+    expect(visible[1].id).toBe('a1')
+    const segments = partitionMessageParts(visible[1].parts)
+    const toolGroup = segments.find((segment) => segment.kind === 'tool-group')
+    expect(toolGroup?.kind).toBe('tool-group')
+    expect(toolGroup?.kind === 'tool-group' && toolGroup.parts.map((p) => p.data.id)).toEqual(['c1', 'c2'])
+
+    const html = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ToolExecutionGroup
+          parts={toolGroup!.kind === 'tool-group' ? toolGroup!.parts : []}
+          messageFinished={visible[1].parts.some((p) => p.type === 'finish')}
+        />
+      </I18nProvider>
+    )
+    expect(html).toContain('Выполняется · 2 действия')
   })
 })

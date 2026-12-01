@@ -50,7 +50,8 @@ func TestPrimeAISync_FallbackAndCache(t *testing.T) {
 	errSyncer.Init(&mockPrimeAIClient{err: context.DeadlineExceeded}, path, true)
 	cached, err := errSyncer.Get(t.Context())
 	require.NoError(t, err)
-	require.Len(t, cached.Models, 2)
+	require.Len(t, cached.Models, 1)
+	require.Equal(t, "gpt-5", cached.Models[0].ID)
 
 	noCacheSyncer := &primeaiSync{}
 	noCacheSyncer.Init(&mockPrimeAIClient{err: context.DeadlineExceeded}, filepath.Join(t.TempDir(), "missing.json"), true)
@@ -125,9 +126,9 @@ func TestProviders_PrependsPrimeAIWhenSignedIn(t *testing.T) {
 	large, small, err := cfg.defaultModelSelection(providers)
 	require.NoError(t, err)
 	require.Equal(t, primeai.Name, large.Provider)
-	require.Equal(t, primeai.AutomaticModelID, large.Model)
+	require.Equal(t, "claude-sonnet", large.Model)
 	require.Equal(t, primeai.Name, small.Provider)
-	require.Equal(t, primeai.AutomaticModelID, small.Model)
+	require.Equal(t, "claude-sonnet", small.Model)
 }
 
 type mockPrimeAIAccessClient struct {
@@ -260,8 +261,8 @@ func TestConfigStore_RefreshPrimeAIIfStaleUpdatesProvidersInPlace(t *testing.T) 
 
 	pc, ok := store.Config().Providers.Get(primeai.Name)
 	require.True(t, ok)
-	require.Len(t, pc.Models, 2)
-	require.Equal(t, "Old Name", pc.Models[1].Name)
+	require.Len(t, pc.Models, 1)
+	require.Equal(t, "Old Name", pc.Models[0].Name)
 
 	version = 1
 	now = now.Add(25 * time.Second)
@@ -269,7 +270,7 @@ func TestConfigStore_RefreshPrimeAIIfStaleUpdatesProvidersInPlace(t *testing.T) 
 
 	pc, ok = store.Config().Providers.Get(primeai.Name)
 	require.True(t, ok)
-	require.Equal(t, "Renamed Pro", pc.Models[1].Name)
+	require.Equal(t, "Renamed Pro", pc.Models[0].Name)
 	acc, ok := store.PrimeAIModelAccess("m-pro")
 	require.True(t, ok)
 	require.True(t, acc.Locked)

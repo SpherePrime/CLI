@@ -361,6 +361,25 @@ func (c *Config) configureProviders(ctx context.Context, store *ConfigStore, env
 					models = append(models, model)
 				}
 
+				if p.ID == catwalk.InferenceProvider(primeai.Name) {
+					filtered := make([]catwalk.Model, 0, len(models))
+					for _, model := range models {
+						if model.ID == "" || model.ID == primeai.AutomaticModelID {
+							continue
+						}
+						filtered = append(filtered, model)
+					}
+					if len(filtered) > 0 {
+						models = filtered
+						if p.DefaultLargeModelID == "" || p.DefaultLargeModelID == primeai.AutomaticModelID {
+							p.DefaultLargeModelID = filtered[0].ID
+						}
+						if p.DefaultSmallModelID == "" || p.DefaultSmallModelID == primeai.AutomaticModelID {
+							p.DefaultSmallModelID = filtered[0].ID
+						}
+					}
+				}
+
 				p.Models = models
 			}
 		}

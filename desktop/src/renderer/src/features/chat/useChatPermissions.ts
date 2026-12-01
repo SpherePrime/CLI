@@ -93,11 +93,20 @@ export function useChatPermissions({
     intended.current.set(key, value)
     if (!sessionId) {
       setDraft({ projectId, skip: value })
+      try {
+        await savePreferences({ defaultSkip: value })
+      } catch (error) {
+        if (intended.current.get(key) === value) intended.current.delete(key)
+        throw error
+      }
       return
     }
     try {
       await apply(projectId, sessionId, value)
-      await savePreferences({ skipBySession: { [sessionId]: value } })
+      await savePreferences({
+        defaultSkip: value,
+        skipBySession: { [sessionId]: value }
+      })
     } catch (error) {
       if (intended.current.get(key) === value) intended.current.delete(key)
       throw error

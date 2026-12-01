@@ -3,7 +3,7 @@ import { ArrowLeft, Clock3, GitBranch, Search, Plus, Sparkles, Star, Zap } from 
 import { Popover } from '../../components/Popover'
 import { useI18n } from '../../i18n'
 import type { Workspace } from '../../app/useWorkspace'
-import { useModelCapabilities } from './useModelCapabilities'
+import { isPrimeAIAutomaticModel, useModelCapabilities } from './useModelCapabilities'
 import { realSessionId } from '../../../../shared/pendingSession'
 import { ModelPickerRow, OrchestratorDefaultRow } from './ModelPickerRow'
 import {
@@ -46,12 +46,13 @@ export function ModelPicker({
   const error = saveError || loadError
   const search = useRef<HTMLInputElement>(null)
   const sessionId = realSessionId(w.session)
-  const sessionModel =
+  const rawSessionModel =
     kind === 'large' && sessionId
       ? (w.config?.session_models as Record<string, { provider: string; model: string }> | undefined)?.[
           sessionId
         ]
       : undefined
+  const sessionModel = isPrimeAIAutomaticModel(rawSessionModel) ? undefined : rawSessionModel
   const plannerDisplay = resolveRoleDisplay('planner', w.config, sessionId, models)
   const executorDisplay = resolveRoleDisplay('executor', w.config, sessionId, models)
   const plannerHasOverride = hasExplicitRoleOverride(w.config, 'planner')
@@ -66,6 +67,9 @@ export function ModelPicker({
     kind === 'orchestrator' && pickingRole
       ? resolveRoleDisplay(pickingRole, { ...w.config, orchestrator: undefined }, sessionId, models)
       : undefined
+  const configModel = isPrimeAIAutomaticModel(w.config?.models?.[kind])
+    ? undefined
+    : w.config?.models?.[kind]
   const selected =
     kind === 'orchestrator' && pickingRole
       ? pickingHasOverride
@@ -73,7 +77,7 @@ export function ModelPicker({
           ? plannerDisplay.ref
           : executorDisplay.ref
         : undefined
-      : sessionModel ?? w.config?.models?.[kind]
+      : sessionModel ?? configModel
   const favorites = w.preferences.favoriteModels || []
   const favoriteIdentities = new Set(favorites.map(modelIdentity))
   const groups = buildModelGroups(models, w.preferences.recentModels, favorites, query)

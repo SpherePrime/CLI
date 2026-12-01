@@ -7,7 +7,17 @@ function hasTerminalFinish(message: Message): boolean {
 
 export function applyMessage(messages: Message[], message: Message): Message[] {
   const index = messages.findIndex((item) => item.id === message.id)
-  if (index < 0) return [...messages, message]
+  if (index < 0) {
+    if (typeof message.created_at === 'number') {
+      const insertAt = messages.findIndex(
+        (item) => typeof item.created_at === 'number' && item.created_at > message.created_at!
+      )
+      if (insertAt >= 0) {
+        return [...messages.slice(0, insertAt), message, ...messages.slice(insertAt)]
+      }
+    }
+    return [...messages, message]
+  }
   const existing = messages[index]
   if (
     typeof existing.updated_at === 'number' &&

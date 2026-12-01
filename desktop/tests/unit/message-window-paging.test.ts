@@ -166,4 +166,20 @@ describe('messageWindow pagination and tool-heavy turns', () => {
     expect(lastMessage?.role).toBe('assistant')
     expect(lastMessage?.parts.some((part) => part.type === 'text')).toBe(true)
   })
+
+  it('recovers a live assistant message when its created event was missed before updated', () => {
+    let page: MessagePage = {
+      messages: [userMessage('u1', 100, 'Check repo')],
+      has_before: false,
+      has_after: false,
+      timing: { started_at: 100, completed: {} }
+    }
+
+    page = updateHistoryMessage(page, assistantToolCall('a1', 'c1', 101), 'updated')
+    page = updateHistoryMessage(page, toolResult('t1', 'c1', 101), 'created')
+    page = updateHistoryMessage(page, assistantToolCall('a2', 'c2', 102), 'created')
+    page = updateHistoryMessage(page, toolResult('t2', 'c2', 102), 'created')
+
+    expect(page.messages.map((m) => m.id)).toEqual(['u1', 'a1', 't1', 'a2', 't2'])
+  })
 })

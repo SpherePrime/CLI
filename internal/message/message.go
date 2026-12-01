@@ -222,11 +222,7 @@ func (s *service) Create(ctx context.Context, sessionID string, params CreateMes
 	// concurrent modifications to the Parts slice. Tool results must reach
 	// every client: a dropped created event leaves a tool card running
 	// forever until the next full refresh, so publish with must-deliver.
-	if params.Role == Tool {
-		s.PublishMustDeliver(ctx, pubsub.CreatedEvent, message.Clone())
-	} else {
-		s.Publish(pubsub.CreatedEvent, message.Clone())
-	}
+	s.PublishMustDeliver(ctx, pubsub.CreatedEvent, message.Clone())
 	return message, nil
 }
 

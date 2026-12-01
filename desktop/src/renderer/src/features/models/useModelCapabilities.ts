@@ -16,6 +16,17 @@ export type ModelCapability = {
   allowed_tariffs?: string[]
 }
 
+const PRIMEAI_AUTO_MODEL_ID = '__primeai_auto__'
+
+export function isPrimeAIAutomaticModel(
+  model: { provider?: string; provider_id?: string; model?: string; model_id?: string; id?: string } | null | undefined
+): boolean {
+  if (!model) return false
+  const provider = model.provider_id ?? model.provider
+  const modelId = model.model_id ?? model.model ?? model.id
+  return provider === 'primeai' && modelId === PRIMEAI_AUTO_MODEL_ID
+}
+
 const capabilityCache = new Map<string, ModelCapability[]>()
 
 export function useModelCapabilities(workspace: Workspace) {
@@ -39,7 +50,8 @@ export function useModelCapabilities(workspace: Workspace) {
     void workspace
       .call('models')
       .then((result) => {
-        const next: ModelCapability[] = Array.isArray(result) ? result : result?.models || []
+        const raw: ModelCapability[] = Array.isArray(result) ? result : result?.models || []
+        const next = raw.filter((model) => !isPrimeAIAutomaticModel(model))
         capabilityCache.set(projectId, next)
         if (current) {
           setModels((previous) =>

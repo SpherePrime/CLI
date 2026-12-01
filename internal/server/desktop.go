@@ -129,6 +129,9 @@ func (c *controllerV1) handleGetModelCapabilities(w http.ResponseWriter, r *http
 			if config.IsImageOutputModel(model) {
 				continue
 			}
+			if providerID == primeai.Name && model.ID == primeai.AutomaticModelID {
+				continue
+			}
 			var planLabel string
 			var locked bool
 			var allowedTariffs []string

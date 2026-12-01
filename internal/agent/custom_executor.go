@@ -137,6 +137,9 @@ func (e *CustomExecutor) ListAvailableModels(ctx context.Context) ([]customagent
 			if config.IsImageOutputModel(model) {
 				continue
 			}
+			if providerID == primeai.Name && model.ID == primeai.AutomaticModelID {
+				continue
+			}
 			var planLabel string
 			var locked bool
 			if providerID == primeai.Name {

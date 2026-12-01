@@ -132,13 +132,10 @@ func TestFetchModels_PrependsAutoAndRetries401(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, int32(2), sessionSeq.Load())
 	require.Equal(t, int32(2), modelsCalls.Load())
-	require.Len(t, models, 2)
-	require.Equal(t, AutomaticModelID, models[0].ID)
-	require.Equal(t, AutomaticModelName, models[0].Name)
-	require.True(t, models[0].SupportsImages)
-	require.Equal(t, "gpt-5", models[1].ID)
-	require.Equal(t, 1.5, models[1].CostPer1MIn)
-	require.Equal(t, 6.0, models[1].CostPer1MOut)
+	require.Len(t, models, 1)
+	require.Equal(t, "gpt-5", models[0].ID)
+	require.Equal(t, 1.5, models[0].CostPer1MIn)
+	require.Equal(t, 6.0, models[0].CostPer1MOut)
 }
 
 func TestFetchLimits_CacheAndListener(t *testing.T) {
@@ -347,27 +344,23 @@ func TestMapPublicModels_PreservesArbitraryCapabilitiesAndAutoContext(t *testing
 		},
 	})
 
-	require.Len(t, models, 3)
-	require.Equal(t, AutomaticModelID, models[0].ID)
-	require.Equal(t, "Автоматически", models[0].Name)
-	require.Equal(t, int64(270000), models[0].ContextWindow)
+	require.Len(t, models, 2)
+
+	require.Equal(t, "antigravity/gemini-3.5-flash-lite", models[0].ID)
+	require.Equal(t, "Gemini 3.5 Flash Lite", models[0].Name)
+	require.Equal(t, int64(1048576), models[0].ContextWindow)
+	require.Equal(t, int64(65536), models[0].DefaultMaxTokens)
 	require.True(t, models[0].SupportsImages)
+	require.Equal(t, []string{"low", "high"}, models[0].ReasoningLevels)
+	require.Equal(t, "high", models[0].DefaultReasoningEffort)
 
-	require.Equal(t, "antigravity/gemini-3.5-flash-lite", models[1].ID)
-	require.Equal(t, "Gemini 3.5 Flash Lite", models[1].Name)
-	require.Equal(t, int64(1048576), models[1].ContextWindow)
-	require.Equal(t, int64(65536), models[1].DefaultMaxTokens)
-	require.True(t, models[1].SupportsImages)
-	require.Equal(t, []string{"low", "high"}, models[1].ReasoningLevels)
-	require.Equal(t, "high", models[1].DefaultReasoningEffort)
-
-	require.Equal(t, "codex/gpt-6.1-sol", models[2].ID)
-	require.Equal(t, "codex/gpt-6.1-sol", models[2].Name)
-	require.Equal(t, int64(256000), models[2].ContextWindow)
-	require.Equal(t, int64(32768), models[2].DefaultMaxTokens)
-	require.False(t, models[2].SupportsImages)
-	require.Equal(t, []string{"low", "medium", "high"}, models[2].ReasoningLevels)
-	require.Equal(t, "medium", models[2].DefaultReasoningEffort)
+	require.Equal(t, "codex/gpt-6.1-sol", models[1].ID)
+	require.Equal(t, "codex/gpt-6.1-sol", models[1].Name)
+	require.Equal(t, int64(256000), models[1].ContextWindow)
+	require.Equal(t, int64(32768), models[1].DefaultMaxTokens)
+	require.False(t, models[1].SupportsImages)
+	require.Equal(t, []string{"low", "medium", "high"}, models[1].ReasoningLevels)
+	require.Equal(t, "medium", models[1].DefaultReasoningEffort)
 }
 
 func TestNormalizeBaseURL_StripsSuffixes(t *testing.T) {
@@ -486,10 +479,9 @@ func TestFetchModelsWithAccess_PreservesLockedAndTariffMetadata(t *testing.T) {
 
 	models, accessMap, err := client.FetchModelsWithAccess(context.Background())
 	require.NoError(t, err)
-	require.Len(t, models, 3)
-	require.Equal(t, AutomaticModelID, models[0].ID)
-	require.Equal(t, "gpt-5-pro", models[1].ID)
-	require.Equal(t, "claude-opus-ultra", models[2].ID)
+	require.Len(t, models, 2)
+	require.Equal(t, "gpt-5-pro", models[0].ID)
+	require.Equal(t, "claude-opus-ultra", models[1].ID)
 
 	proAccess, ok := accessMap["gpt-5-pro"]
 	require.True(t, ok)
@@ -509,7 +501,7 @@ func TestFetchModelsWithAccess_PreservesLockedAndTariffMetadata(t *testing.T) {
 
 	allViaFetch, err := client.FetchModels(context.Background())
 	require.NoError(t, err)
-	require.Len(t, allViaFetch, 3)
+	require.Len(t, allViaFetch, 2)
 	snapshot := client.ModelAccessMap()
 	require.Len(t, snapshot, 2)
 	snapshot["claude-opus-ultra"].AllowedTariffNames[0] = "mutated"

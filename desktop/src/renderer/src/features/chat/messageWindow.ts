@@ -120,12 +120,15 @@ export function updateHistoryMessage(
   action: string
 ): MessagePage {
   const exists = window.messages.some((item) => item.id === message.id)
-  if (!exists && (window.has_after || action !== 'created')) return window
+  if (!exists && (window.has_after || action === 'deleted')) return window
   if (
     !exists &&
     message.created_at &&
     window.messages[0]?.created_at &&
-    message.created_at < window.messages[0].created_at!
+    (message.created_at < window.messages[0].created_at! ||
+      (action !== 'created' &&
+        window.has_before &&
+        message.created_at === window.messages[0].created_at!))
   )
     return window
   const messages =

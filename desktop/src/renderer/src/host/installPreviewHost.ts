@@ -1014,23 +1014,11 @@ export function installPreviewHost() {
       if (operation === 'providers') return providers
       if (operation === 'models') {
         const primeModels = accountState.signedIn
-          ? [
-              {
-                provider_id: 'primeai',
-                provider_name: 'PrimeAI',
-                model_id: '__primeai_auto__',
-                name: 'Автоматически',
-                context_window: 270000,
-                can_reason: true,
-                reasoning_modes: ['off', 'low', 'medium', 'high'],
-                reasoning_levels: ['low', 'medium', 'high'],
-                default_reasoning_mode: 'medium',
-                supports_attachments: true
-              },
-              {
-                provider_id: 'primeai',
-                provider_name: 'PrimeAI',
-                model_id: 'gpt-5.4-pro',
+        ? [
+          {
+          provider_id: 'primeai',
+          provider_name: 'PrimeAI',
+          model_id: 'gpt-5.4-pro',
                 name: 'GPT-5.4',
                 context_window: 270000,
                 can_reason: true,

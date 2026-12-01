@@ -130,6 +130,7 @@ describe('useChatPermissions', () => {
     await result.setSkip(true)
     result = render()
     expect(result.skip).toBe(true)
+    expect(savePreferences).toHaveBeenCalledWith({ defaultSkip: true })
 
     sessionId = 'sess-1'
     result = render()
@@ -142,6 +143,60 @@ describe('useChatPermissions', () => {
 
     result = render()
     expect(result.skip).toBe(true)
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('remembers Full Access across chats and enables it for newly created chats', async () => {
+    const call = vi.fn().mockResolvedValue(undefined)
+    ;(globalThis as { window?: unknown }).window = { prime: { call } }
+
+    let preferences = basePreferences()
+    const savePreferences = vi.fn(async (patch: Partial<Preferences>) => {
+      preferences = {
+        ...preferences,
+        ...patch,
+        skipBySession: { ...preferences.skipBySession, ...patch.skipBySession }
+      }
+    })
+    const onError = vi.fn()
+
+    let sessionId: string | undefined = 'sess-1'
+    const render = () =>
+      runHook(() =>
+        useChatPermissions({
+          projectId: 'proj-1',
+          sessionId,
+          preferences,
+          savePreferences,
+          onError
+        })
+      )
+
+    let result = render()
+    expect(result.skip).toBe(false)
+
+    await result.setSkip(true)
+    expect(savePreferences).toHaveBeenCalledWith({
+      defaultSkip: true,
+      skipBySession: { 'sess-1': true }
+    })
+
+    // Creating a new chat starts as draft (undefined) and then materializes as sess-new.
+    sessionId = undefined
+    result = render()
+    expect(result.skip).toBe(true)
+
+    sessionId = 'sess-new'
+    result = render()
+    expect(result.skip).toBe(true)
+    await flushTasks()
+    expect(call).toHaveBeenCalledWith('proj-1', 'skip', { sessionId: 'sess-new', skip: true })
+
+    // Switching back to Confirmed also updates defaultSkip for subsequent new chats.
+    await result.setSkip(false)
+    sessionId = 'sess-another'
+    result = render()
+    expect(result.skip).toBe(false)
     expect(onError).not.toHaveBeenCalled()
   })
 

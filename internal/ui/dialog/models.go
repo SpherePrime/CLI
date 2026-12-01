@@ -679,6 +679,9 @@ func (m *Models) setProviderItems() error {
 				if config.IsImageOutputModel(model) {
 					continue
 				}
+				if id == primeai.Name && model.ID == primeai.AutomaticModelID {
+					continue
+				}
 				item := NewModelItem(t, provider, model, m.modelType, false)
 				if id == primeai.Name {
 					if access, ok := m.primeAIAccess(model.ID); ok {
@@ -767,6 +770,9 @@ func (m *Models) setProviderItems() error {
 		group := NewModelGroup(t, name, true)
 		for _, model := range displayProvider.Models {
 			if config.IsImageOutputModel(model) {
+				continue
+			}
+			if providerID == primeai.Name && model.ID == primeai.AutomaticModelID {
 				continue
 			}
 			item := NewModelItem(t, provider, model, m.modelType, false)

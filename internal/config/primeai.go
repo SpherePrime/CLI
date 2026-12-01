@@ -263,15 +263,32 @@ func sanitizePrimeAIProvider(provider catwalk.Provider) catwalk.Provider {
 	if strings.TrimSpace(provider.APIEndpoint) == "" || primeai.IsLegacyBaseURL(provider.APIEndpoint) {
 		provider.APIEndpoint = primeai.BaseURL() + "/api/prime"
 	}
-	for i, model := range provider.Models {
-		if model.ID == primeai.AutomaticModelID {
-			if model.Name == "" || model.Name == "Автоматически (наилучший пинг)" {
-				model.Name = primeai.AutomaticModelName
+	filtered := make([]catwalk.Model, 0, len(provider.Models))
+	for _, model := range provider.Models {
+		if model.ID == "" || model.ID == primeai.AutomaticModelID {
+			continue
+		}
+		filtered = append(filtered, model)
+	}
+	if len(filtered) > 0 {
+		provider.Models = filtered
+		if provider.DefaultLargeModelID == "" || provider.DefaultLargeModelID == primeai.AutomaticModelID {
+			provider.DefaultLargeModelID = filtered[0].ID
+		}
+		if provider.DefaultSmallModelID == "" || provider.DefaultSmallModelID == primeai.AutomaticModelID {
+			provider.DefaultSmallModelID = filtered[0].ID
+		}
+	} else {
+		for i, model := range provider.Models {
+			if model.ID == primeai.AutomaticModelID {
+				if model.Name == "" || model.Name == "Автоматически (наилучший пинг)" {
+					model.Name = primeai.AutomaticModelName
+				}
+				if model.ContextWindow == 0 || model.ContextWindow == 200000 {
+					model.ContextWindow = 270000
+				}
+				provider.Models[i] = model
 			}
-			if model.ContextWindow == 0 || model.ContextWindow == 200000 {
-				model.ContextWindow = 270000
-			}
-			provider.Models[i] = model
 		}
 	}
 	return provider
