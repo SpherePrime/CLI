@@ -374,7 +374,14 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 		stepMu.Unlock()
 	}
 
+	var dataDir string
+	if cfg.Options != nil {
+		dataDir = cfg.Options.DataDirectory
+	}
+	prepare, cleanup := customToolContext(agentTools, dataDir)
+	defer cleanup()
 	result, err := fa.Stream(execCtx, fantasy.AgentStreamCall{
+		PrepareStep:      prepare,
 		Prompt:           req.Prompt,
 		ProviderOptions:  mergedOptions,
 		MaxOutputTokens:  maxOutputTokens,
@@ -699,9 +706,12 @@ func (e *CustomExecutor) newCustomAgenticFetchToolWithTimeout(
 				fantasy.WithUserAgent(userAgent),
 				fantasy.WithRepairToolCall(repairToolCall),
 			)
+			prepare, cleanup := customToolContext(fetchTools, dataDir)
+			defer cleanup()
 			res, err := fetchAgent.Generate(fetchCtx, fantasy.AgentCall{
-				Prompt:   fullPrompt,
-				StopWhen: []fantasy.StopCondition{fantasy.StepCountIs(agenticFetchMaxSteps)},
+				PrepareStep: prepare,
+				Prompt:      fullPrompt,
+				StopWhen:    []fantasy.StopCondition{fantasy.StepCountIs(agenticFetchMaxSteps)},
 			})
 			if err != nil {
 				if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {

@@ -531,6 +531,9 @@ func TestCustomExecutorExecuteWithMockServer(t *testing.T) {
 	require.Contains(t, bodyText, "shared-note")
 	require.Contains(t, bodyText, "check status")
 	require.Contains(t, bodyText, "Strict verification is enabled")
+	require.Contains(t, bodyText, readToolDocumentationName)
+	require.Contains(t, bodyText, readToolResultName)
+	require.Contains(t, bodyText, "Execute a shell command.")
 
 	var forwarded []customagents.RunStep
 	resStream, err := exec.Execute(t.Context(), customagents.ExecuteRequest{
