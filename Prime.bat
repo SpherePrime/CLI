@@ -300,7 +300,10 @@ rem is resolved independently in each - the release step uses the right one.
 if not "%SYNC%"=="1" goto release_after_sync
 call scripts\release.bat sync --strict-sync
 set "EXITCODE=%errorlevel%"
-if not "%EXITCODE%"=="0" goto finish
+if not "%EXITCODE%"=="0" (
+    echo  To retry just the sync, run: scripts\release.bat sync --strict-sync
+    goto finish
+)
 :release_after_sync
 
 call :header "Release"

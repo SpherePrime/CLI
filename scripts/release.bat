@@ -525,7 +525,7 @@ set "DIRTY="
 for /f "usebackq tokens=*" %%b in (`git status --porcelain`) do set "DIRTY=1"
 
 echo  Fetching origin ...
-git fetch origin --prune >nul 2>&1
+call scripts\git-remote.bat fetch --quiet --prune origin
 if errorlevel 1 (
     echo.
     if "%STRICT_SYNC%"=="1" (
@@ -606,7 +606,7 @@ if "%DRY_RUN%"=="1" (
 )
 
 echo  Fast-forwarding to origin/%BRANCH% ...
-git pull --ff-only origin "%BRANCH%"
+git merge --ff-only "origin/%BRANCH%"
 if errorlevel 1 (
     echo.
     echo  ERROR: the fast-forward was refused. Nothing was changed.
@@ -796,8 +796,9 @@ set "LATEST_TAG=!LAST_TAG!"
 call :resolve_version
 echo  next version: v%VERSION%
 if defined LAST_TAG (
-    git ls-remote --exit-code --tags origin "refs/tags/v%VERSION%" >nul 2>&1
-    if errorlevel 1 (
+    call scripts\git-remote.bat ls-remote --exit-code --tags origin "refs/tags/v%VERSION%" >nul
+    if errorlevel 3 exit /b 1
+    if errorlevel 2 (
         echo  tag v%VERSION% : free
     ) else (
         echo  tag v%VERSION% : ALREADY EXISTS - pick another with --version
@@ -849,13 +850,18 @@ rem the job. If the tag points at the commit being released, carry on and let
 rem the release be created or topped up.
 set "TAG_EXISTS=0"
 set "TAG_SHA="
-for /f "usebackq tokens=1" %%t in (`git ls-remote --tags origin "refs/tags/%TAG%" 2^>nul`) do (
-    if not defined TAG_SHA set "TAG_SHA=%%t"
+set "TAG_QUERY_OK="
+for /f "usebackq tokens=1,2" %%t in (`call scripts\git-remote.bat ls-remote --tags origin "refs/tags/%TAG%*" ^&^& echo QUERY_OK`) do (
+    if "%%t"=="QUERY_OK" set "TAG_QUERY_OK=1"
+    if "%%u"=="refs/tags/%TAG%" if not defined TAG_SHA set "TAG_SHA=%%t"
+    if "%%u"=="refs/tags/%TAG%^{}" set "TAG_SHA=%%t"
+)
+if not defined TAG_QUERY_OK (
+    echo ERROR: could not check tag %TAG% on origin. Release stopped.
+    exit /b 1
 )
 if defined TAG_SHA (
     set "TAG_EXISTS=1"
-    rem An annotated tag resolves to the tag object, so peel it to the commit.
-    for /f "usebackq tokens=1" %%t in (`git ls-remote --tags origin "refs/tags/%TAG%^{}" 2^>nul`) do set "TAG_SHA=%%t"
     rem Short SHAs are what git prints locally but the remote sends full ones.
     if /I "!TAG_SHA!"=="!SHA!" (
         echo.
@@ -1011,7 +1017,7 @@ rem ---------------------------------------------------------------------------
 call :rel_branch
 if not defined BRANCH ( echo ERROR: HEAD is detached, nothing to push & exit /b 1 )
 echo  Pushing !BRANCH! to origin ...
-git push origin "HEAD:refs/heads/!BRANCH!"
+call scripts\git-remote.bat push origin "HEAD:refs/heads/!BRANCH!"
 if errorlevel 1 ( echo ERROR: could not push !BRANCH!. Sync with origin and re-run. & exit /b 1 )
 echo.
 exit /b 0
@@ -1551,14 +1557,14 @@ gh auth status >nul 2>&1 || ( echo ERROR: gh is not authenticated. Run: gh auth 
 call :rel_branch
 if not defined BRANCH ( echo ERROR: HEAD is detached, nothing to push & exit /b 1 )
 echo  Pushing !BRANCH! ...
-git push origin "HEAD:refs/heads/!BRANCH!"
+call scripts\git-remote.bat push origin "HEAD:refs/heads/!BRANCH!"
 if errorlevel 1 ( echo ERROR: could not push !BRANCH!. Sync with origin and re-run. & exit /b 1 )
 
 if "%TAG_EXISTS%"=="0" (
     echo  Tagging %TAG% at !SHA! ...
     git tag -a "%TAG%" -m "%TAG%" !SHA!
     if errorlevel 1 ( echo ERROR: could not create the tag & exit /b 1 )
-    git push origin "refs/tags/%TAG%"
+    call scripts\git-remote.bat push origin "refs/tags/%TAG%"
     if errorlevel 1 (
         echo ERROR: could not push the tag. Delete it locally with: git tag -d %TAG%
         exit /b 1
