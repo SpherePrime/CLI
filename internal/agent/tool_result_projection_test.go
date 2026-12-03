@@ -58,3 +58,49 @@ func TestProjectToolMessagesPreservesLargeSkillViews(t *testing.T) {
 	require.Contains(t, bashText, "result shortened")
 	require.Contains(t, bashText, readToolResultName)
 }
+
+func TestProjectToolMessagesBoundsUnknownMCPAndRestoresRaw(t *testing.T) {
+	store := agingStore(t)
+	raw := "first\r\n" + strings.Repeat("строка ", 1200) + "\r\nlast"
+	messages := []fantasy.Message{
+		{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{fantasy.ToolCallPart{ToolCallID: "c", ToolName: "mcp_docs_list"}}},
+		{Role: fantasy.MessageRoleTool, Content: []fantasy.MessagePart{fantasy.ToolResultPart{ToolCallID: "c", Outcome: fantasy.ToolOutcomeUnknown, Output: fantasy.ToolResultOutputContentText{Text: raw}}}},
+	}
+	projected := projectToolMessages(t.Context(), "scope", store, messages)
+	preview := projected[1].Content[0].(fantasy.ToolResultPart).Output.(fantasy.ToolResultOutputContentText).Text
+	require.Less(t, len(preview), 4096)
+	require.Contains(t, preview, "first")
+	require.Contains(t, preview, "last")
+	require.NotContains(t, preview, "failure")
+	_, rest, ok := strings.Cut(preview, "artifact_id=\"")
+	require.True(t, ok)
+	id, _, _ := strings.Cut(rest, "\"")
+	data, _, _, err := store.Read(t.Context(), "scope", id, 0, len(raw))
+	require.NoError(t, err)
+	require.Equal(t, raw, string(data))
+}
+
+func TestOldDiscoveryResultsCanBeReadOnDemand(t *testing.T) {
+	for _, name := range []string{"search_mcp", "search_tools", "search_skills", "read_tool_documentation", "read_tool_result"} {
+		var messages []fantasy.Message
+		large := strings.Repeat("long output ", 400)
+		for i := range 7 {
+			messages = append(messages, agingTurn(i, name, "{}", large)...)
+		}
+		projected := projectToolMessages(t.Context(), "scope", agingStore(t), messages)
+		require.Contains(t, resultText(t, projected[2]), "artifact_id=")
+		require.Equal(t, large, resultText(t, projected[len(projected)-1]))
+	}
+}
+
+func TestReadResultDefaultPageIsBounded(t *testing.T) {
+	store := agingStore(t)
+	raw := strings.Repeat("я", 10000)
+	id, err := store.Put(t.Context(), "scope", "c", fantasy.ToolOutcomeSuccess, []byte(raw))
+	require.NoError(t, err)
+	page, next, total, err := store.Read(t.Context(), "scope", id, 0, 0)
+	require.NoError(t, err)
+	require.LessOrEqual(t, len(page), 4096)
+	require.Equal(t, len(raw), total)
+	require.Equal(t, raw[:next], string(page))
+}

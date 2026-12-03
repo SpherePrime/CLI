@@ -11,9 +11,8 @@ import (
 )
 
 const (
-	projectionInlineSuccessBytes = 8192
-	projectionInlineFailureBytes = 65536
-	projectionEdgeBytes          = 16384
+	projectionInlineBytes = 8192
+	projectionEdgeBytes   = 1024
 )
 
 type toolArtifactsContext struct {
@@ -56,31 +55,25 @@ func projectToolMessages(ctx context.Context, scope string, store toolArtifactSt
 			if inlineDocumentedTool(call.Name) || isProtectedSkillView(call.Name, call.Input) {
 				continue
 			}
-			name := call.Name
+			project := func(raw string, outcome fantasy.ToolOutcome) string {
+				return projectToolResultText(ctx, scope, store, result.ToolCallID, outcome, raw, compactToolOutput(call.Name, raw))
+			}
 			switch output := result.Output.(type) {
 			case fantasy.ToolResultOutputContentText:
-				compacted := compactToolOutput(name, output.Text)
-				rewritten, changed := projectToolResultText(ctx, scope, store, result.ToolCallID, result.Outcome, compacted)
-				if !changed {
-					rewritten, changed = compacted, compacted != output.Text
-				}
-				if !changed {
-					continue
-				}
-				result.Output = fantasy.ToolResultOutputContentText{Text: rewritten}
+				output.Text = project(output.Text, result.Outcome)
+				result.Output = output
+			case fantasy.ToolResultOutputContentMedia:
+				output.Text = project(output.Text, result.Outcome)
+				result.Output = output
 			case fantasy.ToolResultOutputContentError:
 				if output.Error == nil {
 					continue
 				}
-				compacted := compactToolOutput(name, output.Error.Error())
-				rewritten, changed := projectToolResultText(ctx, scope, store, result.ToolCallID, fantasy.ToolOutcomeFailure, compacted)
-				if !changed {
-					rewritten, changed = compacted, compacted != output.Error.Error()
+				raw := output.Error.Error()
+				if rewritten := project(raw, fantasy.ToolOutcomeFailure); rewritten != raw {
+					output.Error = errors.New(rewritten)
+					result.Output = output
 				}
-				if !changed {
-					continue
-				}
-				result.Output = fantasy.ToolResultOutputContentError{Error: errors.New(rewritten)}
 			default:
 				continue
 			}
@@ -90,32 +83,29 @@ func projectToolMessages(ctx context.Context, scope string, store toolArtifactSt
 	return projected
 }
 
-func projectToolResultText(ctx context.Context, scope string, store toolArtifactStore, callID string, outcome fantasy.ToolOutcome, text string) (string, bool) {
-	failed := outcome == fantasy.ToolOutcomeFailure || outcome == fantasy.ToolOutcomeUnknown || outcome == ""
-	limit := projectionInlineSuccessBytes
-	if failed {
-		limit = projectionInlineFailureBytes
+func projectToolResultText(ctx context.Context, scope string, store toolArtifactStore, callID string, outcome fantasy.ToolOutcome, raw, text string) string {
+	if len(raw) <= projectionInlineBytes || store == nil {
+		return text
 	}
-	if len(text) <= limit || store == nil {
-		return text, false
-	}
-	label := "success"
-	if failed {
-		label = "failure"
-	}
-	id, err := store.Put(ctx, scope, callID, outcome, []byte(text))
+	id, err := store.Put(ctx, scope, callID, outcome, []byte(raw))
 	if err != nil {
-		return text, false
+		return text
 	}
-	if len(text) <= 2*projectionEdgeBytes {
-		return fmt.Sprintf("%s result shortened: %d bytes stored as %s. Call %s with artifact_id=%q to read it.", label, len(text), id, readToolResultName, id), true
+	label, edge := "tool", projectionEdgeBytes
+	switch outcome {
+	case fantasy.ToolOutcomeFailure:
+		label, edge = "failure", 2*projectionEdgeBytes
+	case fantasy.ToolOutcomeSuccess:
+		label = "success"
 	}
-	head := utf8SafePrefix(text, projectionEdgeBytes)
-	tail := utf8SafeSuffix(text, projectionEdgeBytes)
 	var builder strings.Builder
-	fmt.Fprintf(&builder, "%s result shortened: %d bytes stored as %s.\n\nFirst %d bytes:\n%s\n\nLast %d bytes:\n%s\n\nCall %s with artifact_id=%q to read the complete output.",
-		label, len(text), id, len(head), head, len(tail), tail, readToolResultName, id)
-	return builder.String(), true
+	fmt.Fprintf(&builder, "%s result shortened: %d bytes. Call %s with artifact_id=%q to read the original.\n", label, len(raw), readToolResultName, id)
+	if len(text) <= 2*edge {
+		builder.WriteString(text)
+	} else {
+		fmt.Fprintf(&builder, "%s\n[...]\n%s", utf8SafePrefix(text, edge), utf8SafeSuffix(text, edge))
+	}
+	return builder.String()
 }
 
 func utf8SafePrefix(text string, limit int) string {

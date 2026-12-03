@@ -10,7 +10,7 @@ import (
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
-const toolDocumentationPageBytes = 32768
+const toolDocumentationPageBytes = 8192
 
 type toolDocument struct {
 	Name     string

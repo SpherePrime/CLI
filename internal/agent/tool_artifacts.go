@@ -216,7 +216,7 @@ func (s *diskToolArtifactStore) Read(ctx context.Context, scope, id string, offs
 		return nil, 0, 0, errors.New("invalid artifact ID")
 	}
 	if limit == 0 {
-		limit = 16384
+		limit = 4096
 	}
 	if limit < 1 || limit > 16384 || offset < 0 {
 		return nil, 0, 0, errors.New("invalid result page range")

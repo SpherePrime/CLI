@@ -17,12 +17,12 @@ type readToolDocumentationParams struct {
 type readToolResultParams struct {
 	ArtifactID string `json:"artifact_id" description:"Identifier of the stored tool result to read"`
 	Offset     int    `json:"offset,omitempty" description:"Optional byte offset to continue reading"`
-	Limit      int    `json:"limit,omitempty" description:"Optional maximum number of bytes to return"`
+	Limit      int    `json:"limit,omitempty" description:"Bytes to read, default 4096, maximum 16384"`
 }
 
 func newReadToolDocumentationTool() fantasy.AgentTool {
 	return fantasy.NewAgentTool(readToolDocumentationName,
-		"Read the complete documentation and full input schema of one tool when more detail is needed. Reading documentation is optional; tools can be called directly with valid parameters.",
+		"Read a tool schema and documentation or mcp:<server> instructions by page. Tool documentation is optional.",
 		func(ctx context.Context, params readToolDocumentationParams, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			documentation := toolDocumentationFromContext(ctx)
 			if len(documentation.Documents) == 0 {
@@ -70,7 +70,7 @@ func newReadToolDocumentationTool() fantasy.AgentTool {
 
 func newReadToolResultTool() fantasy.AgentTool {
 	return fantasy.NewAgentTool(readToolResultName,
-		"Read a stored tool result that was shortened in the conversation. Use the artifact_id reported by the shortened result to read the complete output.",
+		"Read a page of the original tool output by artifact_id. Use offset to continue.",
 		func(ctx context.Context, params readToolResultParams, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			artifacts := toolArtifactsFromContext(ctx)
 			if artifacts.Store == nil {

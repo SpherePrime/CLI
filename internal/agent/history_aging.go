@@ -27,8 +27,8 @@ const (
 )
 
 type historyAgingPolicy struct {
-	KeepTurns int
-	TurnBatch int
+	KeepTurns  int
+	TurnBatch  int
 	KeepMedia  int
 	MediaBatch int
 }
@@ -93,7 +93,7 @@ func ageToolHistory(ctx context.Context, scope string, store toolArtifactStore, 
 				}
 			case fantasy.ToolResultPart:
 				call := calls[p.ToolCallID]
-				if inlineDocumentedTool(call.Name) {
+				if inlineDocumentedTool(call.Name) && !isSmartSearch(call.Name) && call.Name != readToolDocumentationName && call.Name != readToolResultName {
 					continue
 				}
 				if media, ok := p.Output.(fantasy.ToolResultOutputContentMedia); ok && removedMedia[p.ToolCallID] {
