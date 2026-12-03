@@ -12,17 +12,19 @@ use std::{
     net::{TcpListener, TcpStream},
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc, Mutex, OnceLock,
+        Arc, Condvar, Mutex, OnceLock,
     },
     thread,
-    time::Duration,
+    time::{Duration, Instant},
 };
 use tauri::{AppHandle, Manager};
 
 const LEGACY_INSTRUCTIONS: &str = "Use desktop_capabilities to discover project-bound terminal, app launch, working context, GitHub and SSH tools. Do not supply workspace IDs or roots. Use terminal_create for new agent-owned terminals; existing user-owned terminals require explicit user handover. Use the Prime built-in browser for page automation. browser_tabs returns stable tab IDs. Each chat has its own tabs: page tools without tabId use this chat's tab, created in the background, and never touch the user's tabs or other chats. browser_new_tab opens in the background. browser_select_tab sets this chat's default tab. Use browser_snapshot references for clicking and typing. Verify websites and web apps only in the built-in browser with browser_* tools, never with app_* tools. After creating or changing a native desktop GUI application, verify it yourself with app_launch, app_find and app_* actions (each action returns interface changes as text, no vision needed), app_audit for layout problems and app_check for every verified behaviour, then app_close.";
 const MAX_BODY: usize = 1024 * 1024;
 const MAX_HEADERS: usize = 16 * 1024;
-const MAX_CONNECTIONS: usize = 16;
+const MAX_CONNECTIONS: usize = 64;
+const MAX_QUEUED_CONNECTIONS: usize = 128;
+const SLOT_WAIT_TIMEOUT: Duration = Duration::from_secs(2);
 
 pub struct Server {
     pub url: String,
@@ -361,10 +363,59 @@ fn connection(
     )
 }
 
-struct ConnectionSlot(Arc<AtomicUsize>);
+struct ConnectionLimiter {
+    active: Mutex<usize>,
+    available: Condvar,
+    limit: usize,
+}
 
-impl ConnectionSlot {
-    fn try_acquire(counter: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
+impl ConnectionLimiter {
+    fn new(limit: usize) -> Arc<Self> {
+        Arc::new(Self {
+            active: Mutex::new(0),
+            available: Condvar::new(),
+            limit,
+        })
+    }
+
+    fn acquire(self: &Arc<Self>, timeout: Duration) -> Option<ConnectionSlot> {
+        let deadline = Instant::now() + timeout;
+        let mut active = self.active.lock().ok()?;
+        while *active >= self.limit {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return None;
+            }
+            let (guard, result) = self.available.wait_timeout(active, remaining).ok()?;
+            active = guard;
+            if result.timed_out() && *active >= self.limit {
+                return None;
+            }
+        }
+        *active += 1;
+        Some(ConnectionSlot {
+            limiter: self.clone(),
+        })
+    }
+}
+
+struct ConnectionSlot {
+    limiter: Arc<ConnectionLimiter>,
+}
+
+impl Drop for ConnectionSlot {
+    fn drop(&mut self) {
+        if let Ok(mut active) = self.limiter.active.lock() {
+            *active = active.saturating_sub(1);
+            self.limiter.available.notify_one();
+        }
+    }
+}
+
+struct QueuedConnection(Arc<AtomicUsize>);
+
+impl QueuedConnection {
+    fn try_enter(counter: &Arc<AtomicUsize>, limit: usize) -> Option<Self> {
         let mut current = counter.load(Ordering::Acquire);
         loop {
             if current >= limit {
@@ -383,7 +434,7 @@ impl ConnectionSlot {
     }
 }
 
-impl Drop for ConnectionSlot {
+impl Drop for QueuedConnection {
     fn drop(&mut self) {
         self.0.fetch_sub(1, Ordering::AcqRel);
     }
@@ -412,7 +463,8 @@ pub fn start(app: &AppHandle, state: BrowserState) -> Result<Server, String> {
     let worker_token = token.clone();
     let app = app.clone();
     thread::spawn(move || {
-        let connections = Arc::new(AtomicUsize::new(0));
+        let limiter = ConnectionLimiter::new(MAX_CONNECTIONS);
+        let queued = Arc::new(AtomicUsize::new(0));
         while !worker_stopping.load(Ordering::Acquire) {
             match listener.accept() {
                 Ok((mut stream, address)) => {
@@ -420,17 +472,24 @@ pub fn start(app: &AppHandle, state: BrowserState) -> Result<Server, String> {
                         let _ = send(&mut stream, 403, None);
                         continue;
                     }
-                    let Some(slot) = ConnectionSlot::try_acquire(&connections, MAX_CONNECTIONS)
+                    let Some(queue_guard) =
+                        QueuedConnection::try_enter(&queued, MAX_QUEUED_CONNECTIONS)
                     else {
                         let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
                         let _ = send(&mut stream, 503, None);
                         continue;
                     };
+                    let limiter = limiter.clone();
                     let token = worker_token.clone();
                     let app = app.clone();
                     let state = state.clone();
                     thread::spawn(move || {
-                        let _slot = slot;
+                        let _queue_guard = queue_guard;
+                        let Some(_slot) = limiter.acquire(SLOT_WAIT_TIMEOUT) else {
+                            let _ = stream.set_write_timeout(Some(Duration::from_secs(1)));
+                            let _ = send(&mut stream, 503, None);
+                            return;
+                        };
                         let _ = connection(stream, &token, &app, &state);
                     });
                 }
@@ -523,5 +582,23 @@ mod tests {
         ] {
             assert!(read_headers(&mut headers.as_bytes()).is_err());
         }
+    }
+
+    #[test]
+    fn connection_limiter_waits_for_released_slot() {
+        let limiter = ConnectionLimiter::new(1);
+        let first = limiter.acquire(Duration::from_millis(50)).unwrap();
+        let waiter_limiter = limiter.clone();
+        let handle = thread::spawn(move || waiter_limiter.acquire(Duration::from_millis(500)).is_some());
+        thread::sleep(Duration::from_millis(20));
+        drop(first);
+        assert!(handle.join().unwrap());
+    }
+
+    #[test]
+    fn connection_limiter_times_out_when_all_slots_stay_busy() {
+        let limiter = ConnectionLimiter::new(1);
+        let _held = limiter.acquire(Duration::from_millis(50)).unwrap();
+        assert!(limiter.acquire(Duration::from_millis(30)).is_none());
     }
 }

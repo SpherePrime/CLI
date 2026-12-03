@@ -78,9 +78,10 @@ var (
 	// WaitForInitBudget's deadline: the budget is measured from arming, not
 	// from each call, so sequential waiters share one deadline instead of
 	// stacking fresh budgets.
-	initMu      sync.Mutex
-	initStarted bool
-	initArmedAt time.Time
+	initMu          sync.Mutex
+	initStarted     bool
+	initLoopStarted bool
+	initArmedAt     time.Time
 
 	// renewMus serializes lazy session renewals per server so concurrent tool
 	// calls cannot race to rebuild the same session.
@@ -291,17 +292,32 @@ func Close(ctx context.Context) error {
 	// process) from reporting stale connected clients.
 	states.Reset(map[string]ClientInfo{})
 	sessions.Reset(map[string]*ClientSession{})
+	initMu.Lock()
+	initLoopStarted = false
+	initMu.Unlock()
 	return nil
 }
 
 // Initialize initializes MCP clients based on the provided configuration.
 func Initialize(ctx context.Context, permissions permission.Service, cfg *config.ConfigStore) {
-	ArmInit()
+	initMu.Lock()
+	alreadyStarted := initLoopStarted
+	if !alreadyStarted {
+		initLoopStarted = true
+		initStarted = true
+		initArmedAt = time.Now()
+	}
+	initMu.Unlock()
+	if alreadyStarted {
+		_ = WaitForInit(ctx)
+		Reinitialize(ctx, cfg)
+		return
+	}
+
 	slog.Info("Initializing MCP clients")
 	start := time.Now()
 
 	var wg sync.WaitGroup
-	// Initialize states for all configured MCPs
 	for name, m := range cfg.Config().MCP {
 		if m.Disabled {
 			updateState(name, StateDisabled, nil, nil, Counts{})
@@ -309,15 +325,12 @@ func Initialize(ctx context.Context, permissions permission.Service, cfg *config
 			continue
 		}
 
-		// Set initial starting state
+		updateState(name, StateStarting, nil, nil, Counts{}, withPending(m))
 		wg.Add(1)
 		goInitClient(ctx, cfg, name, m, &wg)
 	}
 	wg.Wait()
 	initOnce.Do(func() { close(initDone) })
-	// Non-interactive runs wait for this to finish before sending a prompt, so
-	// the total is the floor on their startup latency. Interactive runs do not
-	// wait, but the total still explains when late-arriving tools show up.
 	slog.Debug("Finished initializing MCP clients", "duration", time.Since(start).Truncate(time.Millisecond).String())
 }
 
@@ -579,21 +592,32 @@ func initClient(ctx context.Context, cfg *config.ConfigStore, name string, m con
 // newer attempt is doing. This is what makes a config change that lands
 // mid-connect converge on the latest config rather than a stale one.
 func connectAndRegister(ctx context.Context, cfg *config.ConfigStore, name string, m config.MCPConfig, gen uint64, resolver config.VariableResolver, channelOptIn bool) (*ClientSession, error) {
-	session, err := createSession(ctx, cfg, name, m, resolver, channelOptIn)
+	var session *ClientSession
+	err := retryTransientMCP(ctx, name, gen, func() error {
+		var createErr error
+		session, createErr = createSessionOnce(ctx, cfg, name, m, resolver, channelOptIn)
+		return createErr
+	})
 	if err != nil {
+		timeout := mcpTimeout(m)
+		wrapped := maybeTimeoutErr(err, timeout)
+		updateState(name, StateError, wrapped, nil, Counts{})
+		slog.Error("MCP client failed to initialize", "error", wrapped, "name", name)
 		return nil, err
 	}
 
-	// A teardown ran while we were connecting: a newer attempt owns this
-	// server now. Bail before writing to any shared registry so we don't
-	// clobber the newer attempt's registrations; just drop our own session.
 	if currentGen(name) != gen {
 		slog.Debug("Discarding stale MCP session after config change", "name", name)
 		closeSession(name, session)
 		return nil, context.Canceled
 	}
 
-	toolCount, err := registerSessionTools(ctx, cfg, name, session)
+	var toolCount int
+	err = retryTransientMCP(ctx, name, gen, func() error {
+		var listErr error
+		toolCount, listErr = registerSessionTools(ctx, cfg, name, session)
+		return listErr
+	})
 	if err != nil {
 		slog.Error("Error listing tools", "error", err)
 		updateState(name, StateError, err, nil, Counts{})
@@ -601,7 +625,12 @@ func connectAndRegister(ctx context.Context, cfg *config.ConfigStore, name strin
 		return nil, err
 	}
 
-	prompts, err := getPrompts(ctx, session)
+	var prompts []*mcp.Prompt
+	err = retryTransientMCP(ctx, name, gen, func() error {
+		var promptsErr error
+		prompts, promptsErr = getPrompts(ctx, session)
+		return promptsErr
+	})
 	if err != nil {
 		slog.Error("Error listing prompts", "error", err)
 		updateState(name, StateError, err, nil, Counts{})
@@ -609,9 +638,6 @@ func connectAndRegister(ctx context.Context, cfg *config.ConfigStore, name strin
 		return nil, err
 	}
 
-	// Re-check before publishing: if a teardown landed during registration a
-	// newer attempt owns the registries now, so leave them and our session
-	// alone rather than overwriting its state.
 	if currentGen(name) != gen {
 		slog.Debug("Discarding stale MCP session after config change", "name", name)
 		closeSession(name, session)
@@ -746,7 +772,12 @@ func getOrRenewClient(ctx context.Context, cfg *config.ConfigStore, name string)
 	// Capture the generation so a reconcile teardown that lands mid-renewal
 	// invalidates this rebuild instead of letting it clobber the newer one.
 	gen := currentGen(name)
-	newSess, err := newSession(ctx, cfg, name, m, cfg.Resolver(), channelEnabled(cfg.Overrides().EnabledChannels, name))
+	var newSess *ClientSession
+	err := retryTransientMCP(ctx, name, gen, func() error {
+		var sessionErr error
+		newSess, sessionErr = newSession(ctx, cfg, name, m, cfg.Resolver(), channelEnabled(cfg.Overrides().EnabledChannels, name))
+		return sessionErr
+	})
 	if err != nil {
 		clearMCPData(name)
 		// If an OAuth MCP fails to reconnect because the token is no
@@ -928,13 +959,24 @@ func updateState(name string, state State, err error, client *ClientSession, cou
 }
 
 func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m config.MCPConfig, resolver config.VariableResolver, channelOptIn bool) (*ClientSession, error) {
+	session, err := createSessionOnce(ctx, cfg, name, m, resolver, channelOptIn)
+	if err != nil {
+		timeout := mcpTimeout(m)
+		wrapped := maybeTimeoutErr(err, timeout)
+		updateState(name, StateError, wrapped, nil, Counts{})
+		slog.Error("MCP client failed to initialize", "error", wrapped, "name", name)
+		return nil, err
+	}
+	return session, nil
+}
+
+func createSessionOnce(ctx context.Context, cfg *config.ConfigStore, name string, m config.MCPConfig, resolver config.VariableResolver, channelOptIn bool) (*ClientSession, error) {
 	timeout := mcpTimeout(m)
 	mcpCtx, cancel := context.WithCancel(ctx)
 	cancelTimer := time.AfterFunc(timeout, cancel)
 
 	transport, oauthHandler, err := createTransport(mcpCtx, cfg, name, m, resolver)
 	if err != nil {
-		updateState(name, StateError, err, nil, Counts{})
 		slog.Error("Error creating MCP client", "error", err, "name", name)
 		cancel()
 		cancelTimer.Stop()
@@ -942,21 +984,12 @@ func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m 
 	}
 	transport = withProcessTree(transport)
 
-	// If the caller requested a browser-suppressed flow (server-driven
-	// remote auth), suppress the handler's local browser open; the caller
-	// surfaces MCPAuthURL(name) to the user on their own machine.
 	if oauthHandler != nil {
 		if suppress, _ := ctx.Value(suppressBrowserKey{}).(bool); suppress {
 			oauthHandler.SetBrowserSuppress(true)
 		}
 	}
 
-	// Wrap the transport so channel notifications can be intercepted. The
-	// gate starts undecided: notifications that arrive during capability
-	// negotiation are buffered. After Connect resolves, the gate is opened
-	// (and the buffer drained) only when the server declares the channel
-	// capability AND was opted in via --channels; otherwise it is closed
-	// (buffer discarded). This prevents early notifications from being lost.
 	channelGate := newChannelGate()
 	workspacePath := ""
 	if cfg != nil {
@@ -964,13 +997,6 @@ func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m 
 	}
 	transport = &channelTransport{inner: transport, name: name, gate: channelGate, workspacePath: workspacePath}
 
-	// When the server is marked Sessionless, the tools/prompts/resources
-	// list-changed handlers are omitted. The go-sdk opens a SEP-2575
-	// "subscriptions/listen" stream whenever any of those handlers is set
-	// (client.go), and sessionless streamable-HTTP servers such as GitHub MCP
-	// answer that POST with 404 ("session not found"), which the SDK treats
-	// as fatal and tears the connection down. Setting the flag lets those
-	// servers connect at the cost of live list-changed notifications.
 	opts := &mcp.ClientOptions{
 		ProgressNotificationHandler: recordProgress,
 		LoggingMessageHandler: func(ctx context.Context, req *mcp.LoggingMessageRequest) {
@@ -1010,8 +1036,6 @@ func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m 
 	session, err := client.Connect(mcpCtx, transport, nil)
 	if err != nil {
 		err = maybeStdioErr(err, transport)
-		updateState(name, StateError, maybeTimeoutErr(err, timeout), nil, Counts{})
-		slog.Error("MCP client failed to initialize", "error", err, "name", name)
 		cancel()
 		cancelTimer.Stop()
 		return nil, err
@@ -1020,11 +1044,6 @@ func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m 
 	cancelTimer.Stop()
 	slog.Debug("MCP client initialized", "name", name)
 
-	// Resolve the channel gate: open only for a server that both declares
-	// the claude/channel capability and was opted in via --channels.
-	// Otherwise close it (fail closed). Resolving drains buffered messages
-	// that arrived during negotiation so a fast server does not lose early
-	// events.
 	if channelOptIn && hasChannelCapability(session.InitializeResult()) {
 		buffered := channelGate.resolve(true)
 		for _, raw := range buffered {
@@ -1040,6 +1059,50 @@ func createSession(ctx context.Context, cfg *config.ConfigStore, name string, m 
 		cancel:        cancel,
 		oauthHandler:  oauthHandler,
 	}, nil
+}
+
+var transientRetryDelays = []time.Duration{
+	150 * time.Millisecond,
+	350 * time.Millisecond,
+	750 * time.Millisecond,
+}
+
+func isTransientTransportError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return false
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "rejected by transport") {
+		return false
+	}
+	return strings.Contains(msg, http.StatusText(http.StatusServiceUnavailable)) ||
+		strings.Contains(msg, http.StatusText(http.StatusBadGateway)) ||
+		strings.Contains(msg, http.StatusText(http.StatusGatewayTimeout)) ||
+		strings.Contains(msg, http.StatusText(http.StatusTooManyRequests))
+}
+
+func retryTransientMCP(ctx context.Context, name string, gen uint64, fn func() error) error {
+	for attempt := 0; ; attempt++ {
+		err := fn()
+		if err == nil {
+			return nil
+		}
+		if !isTransientTransportError(err) || attempt >= len(transientRetryDelays) || currentGen(name) != gen {
+			return err
+		}
+		delay := transientRetryDelays[attempt]
+		slog.Debug("Retrying transient MCP transport error", "name", name, "attempt", attempt+1, "delay", delay, "error", err)
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return err
+		case <-timer.C:
+		}
+	}
 }
 
 // transportWrapper is implemented by every transport decorator prime layers

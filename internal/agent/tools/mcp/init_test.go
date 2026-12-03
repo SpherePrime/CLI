@@ -9,8 +9,10 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/internal/env"
@@ -923,4 +925,246 @@ func TestCreateSession_Sessionless(t *testing.T) {
 		require.Contains(t, err.Error(), "session not found")
 		require.GreaterOrEqual(t, listenTotal.Load(), int64(1), "expected the listen stream attempt")
 	})
+}
+
+func TestConnectAndRegister_RetriesTransientServiceUnavailable(t *testing.T) {
+	defer goleak.VerifyNone(t)
+
+	origDelays := transientRetryDelays
+	transientRetryDelays = []time.Duration{5 * time.Millisecond, 10 * time.Millisecond, 20 * time.Millisecond}
+	t.Cleanup(func() { transientRetryDelays = origDelays })
+
+	resolver := config.NewShellVariableResolver(env.NewFromMap(map[string]string{
+		"PATH": os.Getenv("PATH"),
+	}))
+
+	t.Run("retries 503 on notifications/initialized", func(t *testing.T) {
+		var initNotifyCalls atomic.Int64
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			var req struct {
+				ID     any    `json:"id"`
+				Method string `json:"method"`
+			}
+			_ = json.Unmarshal(body, &req)
+
+			writeJSON := func(payload any) {
+				w.Header().Set("Content-Type", "application/json")
+				raw, _ := json.Marshal(payload)
+				_, _ = w.Write(raw)
+			}
+
+			switch req.Method {
+			case "server/discover":
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"error":   map[string]any{"code": -32601, "message": "Method not found"},
+				})
+			case "initialize":
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"result": map[string]any{
+						"protocolVersion": "2025-11-25",
+						"capabilities":    map[string]any{"tools": map[string]any{}},
+						"serverInfo":      map[string]any{"name": "stub", "version": "1.0.0"},
+					},
+				})
+			case "notifications/initialized":
+				if initNotifyCalls.Add(1) == 1 {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				w.WriteHeader(http.StatusAccepted)
+			case "tools/list":
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"result": map[string]any{
+						"tools": []any{
+							map[string]any{
+								"name":        "probe_tool",
+								"inputSchema": map[string]any{"type": "object"},
+							},
+						},
+					},
+				})
+			default:
+				http.Error(w, "unexpected method", http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(srv.Close)
+
+		const name = "retry-initialized-503"
+		t.Cleanup(func() { removeServer(name) })
+
+		sessionless := true
+		mcpCfg := config.MCPConfig{Type: config.MCPHttp, URL: srv.URL, Timeout: 15, Sessionless: &sessionless}
+		cfg := config.NewTestStore(&config.Config{MCP: config.MCPs{name: mcpCfg}})
+
+		sess, err := connectAndRegister(t.Context(), cfg, name, mcpCfg, currentGen(name), resolver, false)
+		require.NoError(t, err)
+		require.NotNil(t, sess)
+		require.Equal(t, int64(2), initNotifyCalls.Load())
+
+		info, ok := GetState(name)
+		require.True(t, ok)
+		require.Equal(t, StateConnected, info.State)
+		require.NoError(t, info.Error)
+		require.Equal(t, 1, info.Counts.Tools)
+	})
+
+	t.Run("retries 503 on tools/list", func(t *testing.T) {
+		var toolsListCalls atomic.Int64
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body, _ := io.ReadAll(r.Body)
+			var req struct {
+				ID     any    `json:"id"`
+				Method string `json:"method"`
+			}
+			_ = json.Unmarshal(body, &req)
+
+			writeJSON := func(payload any) {
+				w.Header().Set("Content-Type", "application/json")
+				raw, _ := json.Marshal(payload)
+				_, _ = w.Write(raw)
+			}
+
+			switch req.Method {
+			case "server/discover":
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"error":   map[string]any{"code": -32601, "message": "Method not found"},
+				})
+			case "initialize":
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"result": map[string]any{
+						"protocolVersion": "2025-11-25",
+						"capabilities":    map[string]any{"tools": map[string]any{}},
+						"serverInfo":      map[string]any{"name": "stub", "version": "1.0.0"},
+					},
+				})
+			case "notifications/initialized":
+				w.WriteHeader(http.StatusAccepted)
+			case "tools/list":
+				if toolsListCalls.Add(1) == 1 {
+					w.WriteHeader(http.StatusServiceUnavailable)
+					return
+				}
+				writeJSON(map[string]any{
+					"jsonrpc": "2.0",
+					"id":      req.ID,
+					"result": map[string]any{
+						"tools": []any{
+							map[string]any{
+								"name":        "recovered_tool",
+								"inputSchema": map[string]any{"type": "object"},
+							},
+						},
+					},
+				})
+			default:
+				http.Error(w, "unexpected method", http.StatusNotFound)
+			}
+		}))
+		t.Cleanup(srv.Close)
+
+		const name = "retry-tools-list-503"
+		t.Cleanup(func() { removeServer(name) })
+
+		sessionless := true
+		mcpCfg := config.MCPConfig{Type: config.MCPHttp, URL: srv.URL, Timeout: 15, Sessionless: &sessionless}
+		cfg := config.NewTestStore(&config.Config{MCP: config.MCPs{name: mcpCfg}})
+
+		sess, err := connectAndRegister(t.Context(), cfg, name, mcpCfg, currentGen(name), resolver, false)
+		require.NoError(t, err)
+		require.NotNil(t, sess)
+		require.Equal(t, int64(2), toolsListCalls.Load())
+
+		info, ok := GetState(name)
+		require.True(t, ok)
+		require.Equal(t, StateConnected, info.State)
+		require.NoError(t, info.Error)
+		require.Equal(t, 1, info.Counts.Tools)
+	})
+}
+
+func TestInitialize_SubsequentCallsReuseConnectedServers(t *testing.T) {
+	defer goleak.VerifyNone(t)
+	defer http.DefaultTransport.(*http.Transport).CloseIdleConnections()
+
+	origInitDone := initDone
+	initDone = make(chan struct{})
+	initOnce = sync.Once{}
+	initMu.Lock()
+	origStarted := initStarted
+	origLoopStarted := initLoopStarted
+	origArmedAt := initArmedAt
+	initStarted = false
+	initLoopStarted = false
+	initMu.Unlock()
+	defer func() {
+		initDone = origInitDone
+		initOnce = sync.Once{}
+		initMu.Lock()
+		initStarted = origStarted
+		initLoopStarted = origLoopStarted
+		initArmedAt = origArmedAt
+		initMu.Unlock()
+	}()
+
+	var connectCount atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		var req struct {
+			ID     any    `json:"id"`
+			Method string `json:"method"`
+		}
+		_ = json.Unmarshal(body, &req)
+
+		writeJSON := func(payload any) {
+			w.Header().Set("Content-Type", "application/json")
+			raw, _ := json.Marshal(payload)
+			_, _ = w.Write(raw)
+		}
+
+		switch req.Method {
+		case "server/discover":
+			connectCount.Add(1)
+			writeJSON(map[string]any{
+				"jsonrpc": "2.0",
+				"id":      req.ID,
+				"result": map[string]any{
+					"supportedVersions": []string{"2026-07-28"},
+					"capabilities":      map[string]any{},
+				},
+			})
+		case "tools/list":
+			writeJSON(map[string]any{
+				"jsonrpc": "2.0",
+				"id":      req.ID,
+				"result":  map[string]any{"tools": []any{}},
+			})
+		default:
+			http.Error(w, "unexpected method", http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+
+	const name = "reuse-connected-on-second-init"
+	defer removeServer(name)
+
+	sessionless := true
+	mcpCfg := config.MCPConfig{Type: config.MCPHttp, URL: srv.URL, Timeout: 15, Sessionless: &sessionless}
+	cfg := config.NewTestStore(&config.Config{MCP: config.MCPs{name: mcpCfg}})
+
+	Initialize(t.Context(), nil, cfg)
+	require.Equal(t, int64(1), connectCount.Load())
+
+	Initialize(t.Context(), nil, cfg)
+	require.Equal(t, int64(1), connectCount.Load())
 }

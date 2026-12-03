@@ -152,7 +152,12 @@ func RefreshTools(ctx context.Context, cfg *config.ConfigStore, name string) {
 		return
 	}
 
-	tools, err := getTools(ctx, session)
+	var tools []*Tool
+	err := retryTransientMCP(ctx, name, currentGen(name), func() error {
+		var listErr error
+		tools, listErr = getTools(ctx, session)
+		return listErr
+	})
 	if err != nil {
 		updateState(name, StateError, err, session, Counts{})
 		return
