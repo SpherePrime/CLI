@@ -309,6 +309,7 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
             std::fs::create_dir_all(&path)?;
             crate::projects::open(app, &state, path, "chat")
         }
+        "personalSessions" => crate::projects::personal_sessions(&state),
         "openDesigner" => {
             let path = crate::projects::designer_directory(&state);
             std::fs::create_dir_all(&path)?;

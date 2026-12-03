@@ -313,6 +313,7 @@ export interface DesktopApi {
   info(): Promise<Json>
   projects(): Promise<Project[]>
   projectSessions(paths: string[]): Promise<Record<string, Session[]>>
+  personalSessions(): Promise<Session[]>
   openChat(): Promise<Project>
   openDesigner(): Promise<Project>
   projectCreationBase(): Promise<string>

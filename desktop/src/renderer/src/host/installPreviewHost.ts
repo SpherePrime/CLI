@@ -622,6 +622,10 @@ export function installPreviewHost() {
       for (const path of paths) result[path] = closedSessions[path] || []
       return result
     },
+    async personalSessions() {
+      const chat = projects.find((item) => item.kind === 'chat')
+      return chat ? sessionsByProject[chat.id] || [] : closedSessions['chat'] || []
+    },
     async openChat() {
       return projects.find((item) => item.kind === 'chat') || projects[0]
     },

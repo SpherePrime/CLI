@@ -20,6 +20,7 @@
   "info": true,
   "projects": true,
   "projectSessions": true,
+  "personalSessions": true,
   "openChat": true,
   "openDesigner": true,
   "projectCreationBase": true,

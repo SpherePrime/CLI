@@ -7,7 +7,8 @@ import type { Project, Session } from '../../../../shared/contracts'
 import type { Workspace } from '../../app/useWorkspace'
 import { isRemoteWorkspace } from '../../../../shared/remoteWorkspace'
 import { isPendingSessionId } from '../../../../shared/pendingSession'
-import { orderedProjectPaths, orderedSessions } from './projectOrder'
+import { orderedProjectPaths } from './projectOrder'
+import { orderTopLevelSessions, resolvePersonalSessions } from './personalChats'
 import { useProjectReorder } from './useProjectReorder'
 import { useSessionReorder } from './useSessionReorder'
 import { watchProjectSessions } from './projectSessionEvents'
@@ -36,6 +37,7 @@ export function SidebarChats({
   const [title, setTitle] = useState('')
   const [otherSessions, setOtherSessions] = useState<Record<string, Session[]>>({})
   const [closedSessions, setClosedSessions] = useState<Record<string, Session[]>>({})
+  const [closedPersonalSessions, setClosedPersonalSessions] = useState<Session[]>([])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [deletingPath, setDeletingPath] = useState<string | null>(null)
   const [removedPaths, setRemovedPaths] = useState<string[]>([])
@@ -75,6 +77,7 @@ export function SidebarChats({
   }, [menu])
   const needle = search.trim().toLocaleLowerCase()
   const personal = w.projects.find((project) => project.kind === 'chat')
+  const personalId = personal?.id
   const designer = w.projects.find((project) => project.kind === 'designer')
   const folders = w.projects.filter(
     (project) => project.kind !== 'chat' && project.kind !== 'designer'
@@ -110,12 +113,21 @@ export function SidebarChats({
       cancelled = true
     }
   }, [closedKey, runtimeReady])
-  const orderSessions = (project: Project, sessions: Session[]) => {
-    const deduped = [...new Map(sessions.map((session) => [session.id, session])).values()].filter(
-      (session) => !session.parent_session_id
-    )
-    return orderedSessions(deduped, w.preferences.pinned, w.preferences.sessionOrder?.[project.id])
-  }
+  useEffect(() => {
+    if (personalId || !runtimeReady) return
+    let cancelled = false
+    window.prime
+      .personalSessions()
+      .then((result) => {
+        if (!cancelled) setClosedPersonalSessions(Array.isArray(result) ? result : [])
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [personalId, runtimeReady])
+  const orderSessions = (project: Project, sessions: Session[]) =>
+    orderTopLevelSessions(sessions, w.preferences.pinned, w.preferences.sessionOrder?.[project.id])
   const sessionsOf = (project: Project) =>
     orderSessions(project, project.id === w.project?.id ? w.sessions : otherSessions[project.id] || [])
   const closedSessionsOf = (path: string) => {
@@ -172,6 +184,15 @@ export function SidebarChats({
       w.errorHandler(error)
     }
   }
+  const deleteClosedPersonalSession = async (session: Session) => {
+    try {
+      setClosedPersonalSessions((items) => items.filter((item) => item.id !== session.id))
+      await w.openPersonalSession(session, personalChats)
+      await w.deleteSession(session.id)
+    } catch (error) {
+      w.errorHandler(error)
+    }
+  }
   const removeProject = async (path: string) => {
     const target = w.projects.find((project) => project.path === path)
     const removed = (target ? sessionsOf(target) : closedSessionsOf(path)).map(
@@ -212,13 +233,19 @@ export function SidebarChats({
     }
     if (warnings.length) notifyWarning(t('Проект удалён не полностью'), warnings.join('; '))
   }
-  const recentChats = [personal]
-    .filter((project): project is Project => Boolean(project))
-    .flatMap((project) => sessionsOf(project).map((session) => ({ project, session })))
-    .filter(
-      ({ session }) =>
-        !needle || sessionTitle(session.title, t('Новый чат')).toLocaleLowerCase().includes(needle)
-    )
+  const personalChats = resolvePersonalSessions({
+    personal,
+    activeProjectId: w.project?.id,
+    activeSessions: w.sessions,
+    otherSessions,
+    closedPersonalSessions,
+    pinned: w.preferences.pinned,
+    sessionOrder: w.preferences.sessionOrder
+  })
+  const recentChats = personalChats.filter(
+    (session) =>
+      !needle || sessionTitle(session.title, t('Новый чат')).toLocaleLowerCase().includes(needle)
+  )
 
   const isWorking = (project: Project, session: Session) =>
     (project.id === w.project?.id && session.id === w.session?.id && w.busy) ||
@@ -315,6 +342,24 @@ export function SidebarChats({
       onCancelRename={() => {}}
       onOpen={() => void w.openProjectSession(path, session, closedSessionsOf(path))}
       onDelete={() => void deleteClosedSession(path, session)}
+      onMenu={() => {}}
+    />
+  )
+  const renderClosedPersonalSession = (session: Session) => (
+    <SidebarSession
+      key={session.id}
+      session={session}
+      personal={true}
+      active={false}
+      busy={Boolean(session.is_busy)}
+      pinned={w.preferences.pinned.includes(session.id)}
+      renaming={false}
+      title={title}
+      onTitle={setTitle}
+      onRename={async () => {}}
+      onCancelRename={() => {}}
+      onOpen={() => void w.openPersonalSession(session, personalChats)}
+      onDelete={() => void deleteClosedPersonalSession(session)}
       onMenu={() => {}}
     />
   )
@@ -500,7 +545,7 @@ export function SidebarChats({
               <span>
                 <MessagesSquare size={13} />
                 {t('ЛИЧНЫЕ ЧАТЫ')}
-                <b>{personal ? sessionsOf(personal).length : 0}</b>
+                <b>{personalChats.length}</b>
               </span>
               <button
                 className="icon small"
@@ -513,7 +558,11 @@ export function SidebarChats({
               </button>
             </div>
             <p className="personal-chat-hint">{t('Без проекта')}</p>
-            {recentChats.map(({ project, session }) => renderSession(project, session, true))}
+            {recentChats.map((session) =>
+              personal
+                ? renderSession(personal, session, true)
+                : renderClosedPersonalSession(session)
+            )}
             {!needle && !recentChats.length && (
               <button className="personal-empty-chat" onClick={() => void createProjectChat()}>
                 <Plus size={14} />

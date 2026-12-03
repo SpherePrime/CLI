@@ -616,6 +616,32 @@ pub fn chats_directory(state: &AppState) -> PathBuf {
     state.directory.join("Chats")
 }
 
+pub fn personal_sessions(state: &AppState) -> HostResult<Value> {
+    let directory = chats_directory(state);
+    if !directory.is_dir() {
+        return Ok(json!([]));
+    }
+    let path = dunce::canonicalize(&directory)?.to_string_lossy().into_owned();
+    let engine = state.require_engine()?;
+    if let Some(existing) = find_project(state, &path) {
+        if let Some(id) = existing["id"].as_str() {
+            if let Ok(entries) = engine.request("GET", &format!("/v1/workspaces/{id}/sessions"), None) {
+                return Ok(entries);
+            }
+        }
+    }
+    if state.isolated || path.contains(',') {
+        return sessions(state, &path);
+    }
+    let encoded: String = url::form_urlencoded::byte_serialize(path.as_bytes()).collect();
+    let response = engine.request("GET", &format!("/v1/project-sessions?paths={encoded}"), None)?;
+    Ok(response["projects"]
+        .as_object()
+        .and_then(|projects| projects.get(&path))
+        .cloned()
+        .unwrap_or_else(|| json!([])))
+}
+
 pub fn designer_directory(state: &AppState) -> PathBuf {
     state.directory.join("Designer")
 }
@@ -850,5 +876,31 @@ mod tests {
         engine
             .request("DELETE", &format!("/v1/clients/{new_client}"), None)
             .unwrap();
+    }
+
+    #[test]
+    fn personal_sessions_returns_empty_when_chats_directory_missing() {
+        let directory = tempfile::tempdir().unwrap();
+        let state = AppState::new(directory.path().to_path_buf()).unwrap();
+        let entries = personal_sessions(&state).unwrap();
+        assert_eq!(entries, json!([]));
+    }
+
+    #[test]
+    fn personal_sessions_reads_closed_personal_chats() {
+        let directory = tempfile::tempdir().unwrap();
+        let Some((state, engine)) = test_state(directory.path()) else {
+            return;
+        };
+        let chats_dir = chats_directory(&state);
+        std::fs::create_dir_all(&chats_dir).unwrap();
+        let path = project_path(&chats_dir);
+        let (_, client) = start_workspace(&state, &engine, &path);
+        engine
+            .request("DELETE", &format!("/v1/clients/{client}"), None)
+            .unwrap();
+        let entries = personal_sessions(&state).unwrap();
+        assert_eq!(entries.as_array().map(Vec::len).unwrap_or(0), 1);
+        assert!(state.projects.lock().unwrap().is_empty());
     }
 }

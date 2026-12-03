@@ -423,6 +423,10 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
       setActiveView('workspace')
       return w.openChat()
     },
+    openPersonalSession: async (selected, known) => {
+      setActiveView('workspace')
+      return w.openPersonalSession(selected, known)
+    },
     newPersonalChat: async () => {
       setActiveView('workspace')
       return w.newPersonalChat()

@@ -930,7 +930,7 @@ export function useWorkspace() {
     setBusy(Boolean(selected.is_busy))
     setQueue([])
   }
-  async function selectSession(selected: Session) {
+  async function selectSession(selected: Session, known?: Session[]) {
     const project = current.current.project
     if (!project) return
     setDraftReasoningMode(null)
@@ -939,13 +939,17 @@ export function useWorkspace() {
     setDraftStrictVerify(null)
     setPermissions([])
     setQuestions([])
-    showSession(project, selected)
+    showSession(
+      project,
+      selected,
+      known?.length && !sessionsRef.current.length ? known : undefined
+    )
     if (isPendingSessionId(selected.id)) return
     void call('currentSession', { sessionId: selected.id }).catch(errorHandler)
     void scheduleRefresh(true, false).catch(errorHandler)
   }
   async function openSession(target: Project, selected: Session, known?: Session[]) {
-    if (target.id === current.current.project?.id) return selectSession(selected)
+    if (target.id === current.current.project?.id) return selectSession(selected, known)
     ++workspaceSeq.current
     setDraftReasoningMode(null)
     setDraftOrchestrator(null)
@@ -961,6 +965,16 @@ export function useWorkspace() {
       .call(target.id, 'currentSession', { sessionId: selected.id })
       .catch(errorHandler)
     void refresh().catch(errorHandler)
+  }
+  async function openPersonalSession(selected: Session, known?: Session[]) {
+    const existing = projects.find((item) => item.kind === 'chat')
+    if (existing) {
+      await openSession(existing, selected, known)
+      return
+    }
+    const opened = await openWorkspace(() => window.prime.openChat())
+    if (!opened || current.current.project?.id !== opened.id) return
+    await openSession(opened, selected, known)
   }
   async function openChat() {
     const seq = ++workspaceSeq.current
@@ -2029,6 +2043,7 @@ export function useWorkspace() {
     call,
     refresh,
     openChat,
+    openPersonalSession,
     newPersonalChat: createPersonalChat,
     openDesigner,
     newDesignerChat: createDesignerChat,
