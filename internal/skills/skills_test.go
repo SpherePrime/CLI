@@ -312,6 +312,15 @@ func TestToPromptXML(t *testing.T) {
 	require.Contains(t, xml, "&amp;") // XML escaping
 }
 
+func TestToPromptXMLBoundsDescriptionsAndPreservesLocation(t *testing.T) {
+	skill := &Skill{Name: "docs", Description: strings.Repeat("поиск ", 500), SkillFilePath: "/docs/SKILL.md", Instructions: "PRIVATE_BODY"}
+	xml := ToPromptXML([]*Skill{skill})
+	require.Less(t, len(xml), 650)
+	require.Contains(t, xml, "поиск")
+	require.Contains(t, xml, skill.SkillFilePath)
+	require.NotContains(t, xml, skill.Instructions)
+}
+
 func TestToPromptXMLDisableModelInvocation(t *testing.T) {
 	t.Parallel()
 

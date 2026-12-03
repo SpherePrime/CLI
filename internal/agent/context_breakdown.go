@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"errors"
-	"strings"
 
 	"github.com/SpherePrime/CLI/internal/agent/tools/mcp"
 	"github.com/SpherePrime/CLI/internal/message"
@@ -153,22 +152,22 @@ func (a *sessionAgent) addBaseContextCategories(add func(string, int64), include
 		systemTokens += approxTokenCount(a.systemPromptPrefix.Get())
 	}
 	add(ContextSystemPrompt, systemTokens)
-	for _, server := range mcp.GetStates() {
-		if server.State != mcp.StateConnected || server.Client == nil {
-			continue
-		}
-		if result := server.Client.InitializeResult(); result != nil {
-			add(ContextMCPInstructions, approxTokenCount(result.Instructions))
-		}
+	var all []fantasy.AgentTool
+	if a.tools != nil {
+		all = a.tools.Copy()
 	}
-	if includeTools && a.tools != nil {
-		for _, tool := range a.tools.Copy() {
-			key := ContextTools
-			if strings.HasPrefix(tool.Info().Name, "mcp_") {
-				key = ContextMCPTools
+	catalog := buildMCPCatalog(all, a.agent, mcp.GetStates())
+	if catalog.prompt != "" {
+		add(ContextMCPInstructions, approxTokenCount(catalog.prompt))
+	}
+	if includeTools {
+		var view preparedContextView
+		for _, tool := range presentMCPTools(smartToolSelection(all, nil)).Visible {
+			if definition, _, err := compactToolDefinition(tool); err == nil {
+				view.Definitions = append(view.Definitions, definition)
 			}
-			add(key, estimateToolDefinitionTokens([]fantasy.AgentTool{tool}))
 		}
+		addPreparedToolDefinitions(view, add)
 	}
 }
 

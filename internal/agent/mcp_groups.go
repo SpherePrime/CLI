@@ -34,11 +34,19 @@ type mcpPresentation struct {
 }
 
 func mcpIdentity(tool fantasy.AgentTool) (mcpServerTool, bool) {
-	if hooked, ok := tool.(*hookedTool); ok {
-		tool = hooked.inner
+	for {
+		switch wrapped := tool.(type) {
+		case *verifyTrackerTool:
+			tool = wrapped.inner
+		case *placeholderGuardTool:
+			tool = wrapped.inner
+		case *hookedTool:
+			tool = wrapped.inner
+		default:
+			server, ok := tool.(mcpServerTool)
+			return server, ok
+		}
 	}
-	server, ok := tool.(mcpServerTool)
-	return server, ok
 }
 
 // presentMCPTools collapses large MCP servers into a single mcp_call card
@@ -133,6 +141,10 @@ func newMCPCallTool(grouped []fantasy.AgentTool) *mcpCallTool {
 		}
 	}
 	slices.Sort(call.names)
+	if len(call.names) > 16 {
+		call.description = "Call a listed MCP tool by exact name with its arguments object. Use read_tool_documentation with that name for its description and input schema."
+		return call
+	}
 	servers := make([]string, 0, len(byServer))
 	for server := range byServer {
 		servers = append(servers, server)
@@ -201,7 +213,7 @@ func (t *mcpCallTool) Run(ctx context.Context, call fantasy.ToolCall) (fantasy.T
 	}
 	target, ok := t.tools[params.Tool]
 	if !ok {
-		return fantasy.NewTextErrorResponse(fmt.Sprintf("No grouped MCP tool named %q. Available: %s.", params.Tool, strings.Join(t.names, ", "))), nil
+		return fantasy.NewTextErrorResponse(fmt.Sprintf("No grouped MCP tool named %q. Choose a name from the tool parameter.", params.Tool)), nil
 	}
 	arguments := strings.TrimSpace(string(params.Arguments))
 	if arguments == "" || arguments == "null" {

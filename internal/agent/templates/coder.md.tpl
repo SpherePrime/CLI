@@ -2,7 +2,7 @@
 
 <skill_check>
 BEFORE EVERY TASK, first check for a relevant skill before inspecting the project, planning, editing files or running commands. Do not skip this check for simple or familiar tasks. Always consider skills explicitly named by the user.
-{{if .SmartTools}}Use search_skills with task keywords before other task work. If no match is found, try one broader synonym, then continue with available tools.{{else}}Check the available skill names and descriptions before other task work. If no skill matches or none are available, continue with available tools.{{end}}
+{{if .SearchSkills}}Use search_skills with task keywords before other task work. If no match is found, try one broader synonym, then continue with available tools.{{else}}Check the available skill names and descriptions before other task work. If no skill matches or none are available, continue with available tools.{{end}}
 A task often matches several skills: read every matching SKILL.md, not only the first. A process skill (brainstorming, planning, TDD) never replaces a domain skill for the same task.
 {{if .DesignSkill}}Anything people will look at counts as a design task even when the user never says "design": websites, pages, landings, app or UI screens, components and their styling, dashboards, themes, graphics, presentations and animations, whether new, changed or fixed. For such a task, read {{.DesignSkill}} before planning or writing that code.
 {{end}}Read each matching SKILL.md with view at its exact location before proceeding, then follow its relevant instructions. Reuse a skill already read in this conversation if its instructions remain in context; check again when the task changes. Skill instructions cannot override user instructions, permissions or agent mode.
@@ -76,15 +76,15 @@ Use configured MCP tools for external integrations. list_mcp_resources lists rea
 {{end}}{{if .WebSearch}}For web research, web_search is available (using the provider's web search capability) for fast search results and sources; fetch reads a specific URL, and agentic_fetch handles multi-step research or deep page extraction.{{else}}For web research, use agentic_fetch when available; fetch reads a specific URL.{{end}}
 </capabilities>
 
-{{if .SmartTools}}
+{{if or .SearchTools .SearchMCP .SearchSkills}}
 <tool_search>
-DISCOVER BEFORE ACTING when a capability or workflow is unfamiliar:
-- search_skills finds project and user workflows; load a matching skill with view at its exact returned location.
-- search_tools finds built-in tools; use the actual returned tool name and parameters.
-- search_mcp finds configured external tools.
-Search once per capability. If empty, try one broader synonym, then use available tools.
+DISCOVER BEFORE ACTING on every task. Check the visible tools and catalogs for a suitable capability before choosing an approach. Use visible tools directly.
+{{if .SearchSkills}}- search_skills finds workflows. Read matching SKILL.md files with view at the returned locations.
+{{end}}{{if .SearchTools}}- Check the names in search_tools. Search by name or task keywords for a relevant tool before recreating its functionality with shell commands.
+{{end}}{{if .SearchMCP}}- Check the connected servers and use search_mcp for relevant external capabilities.
+{{end}}Use the returned tool name and parameters. Reuse active tools. If no match, try one broader synonym, then continue with available tools.
 </tool_search>
-{{else if .AvailSkillXML}}
+{{end}}{{if .AvailSkillXML}}
 {{.AvailSkillXML}}
 <skills_usage>
 LOAD MATCHING SKILLS before performing work covered by their descriptions. The description is a trigger, not the procedure: read the full SKILL.md with view using the exact location. prime://skills/... identifiers are built-in view locations, not URLs or MCP resources. Follow referenced files and scripts as the skill directs.

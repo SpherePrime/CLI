@@ -837,10 +837,11 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	if orch != nil {
 		largeModel = orch.cfg.Planner.Model
 	}
+	catalog := buildMCPCatalog(agentTools, a.agent, mcp.GetStates())
 	systemPrompt := a.systemPrompt.Get()
 	promptPrefix := a.systemPromptPrefix.Get()
 	if a.agent.ID != config.AgentDesigner {
-		systemPrompt += mcpInstructionsBlock(connectedMCPInstructions(mcp.GetStates(), a.agent))
+		systemPrompt += catalog.prompt
 		if orch == nil {
 			systemPrompt += visualCheckBlock(!a.isSubAgent && largeModel.CatwalkCfg.SupportsImages)
 			systemPrompt += reviewPolicyBlock(!a.isSubAgent && hasAgentTool(agentTools), coordinatorReasoningMode(ctx, largeModel.ModelCfg))
@@ -1185,6 +1186,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			if documentErr != nil {
 				return callContext, prepared, documentErr
 			}
+			catalog.addDocuments(scope, documents)
 			definitions := make([]fantasy.Tool, 0, len(presentation.Visible))
 			for _, tool := range presentation.Visible {
 				definition, _, definitionErr := compactToolDefinition(tool)

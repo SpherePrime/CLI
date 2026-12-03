@@ -31,6 +31,7 @@ func TestSmartToolsPersistsAcrossDesktopBackendRestart(t *testing.T) {
 				return b, ws
 			}
 			b, ws := open()
+			require.True(t, ws.Cfg.Config().Options.SmartTools)
 			for _, enabled := range []bool{true, false, true} {
 				require.NoError(t, b.SetConfigField(ws.ID, scope, "options.smart_tools", enabled))
 				require.Equal(t, enabled, ws.Cfg.Config().Options.SmartTools)

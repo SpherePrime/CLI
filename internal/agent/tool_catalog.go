@@ -11,7 +11,7 @@ import (
 const (
 	readToolDocumentationName = "read_tool_documentation"
 	readToolResultName        = "read_tool_result"
-	toolCardSummaryRunes      = 240
+	toolCardSummaryRunes      = 140
 )
 
 func canonicalToolSchema(info fantasy.ToolInfo) (map[string]any, error) {
@@ -71,7 +71,7 @@ func compactToolDefinition(tool fantasy.AgentTool) (fantasy.FunctionTool, bool, 
 	summary := shortToolSummary(info.Name, info.Description)
 	complete := summary == strings.TrimSpace(info.Description) && schemasEqual(compacted, canonical)
 	if !complete {
-		summary += " Full documentation is available via " + readToolDocumentationName + " if needed."
+		summary += " Docs: " + readToolDocumentationName + "."
 	}
 	definition.Description = summary
 	definition.InputSchema = compacted

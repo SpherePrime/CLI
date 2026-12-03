@@ -41,6 +41,20 @@ func TestMain(m *testing.M) {
 	os.Exit(exitVal)
 }
 
+func TestSmartToolsDefaultAndOverride(t *testing.T) {
+	for _, input := range [][][]byte{nil, {[]byte("{}")}, {[]byte(`{"options":{"debug":true}}`)}} {
+		cfg, err := loadFromBytes(input)
+		require.NoError(t, err)
+		require.NotNil(t, cfg.Options)
+		require.True(t, cfg.Options.SmartTools)
+	}
+	cfg, err := loadFromBytes([][]byte{[]byte(`{"options":{"smart_tools":false}}`)})
+	require.NoError(t, err)
+	reloaded, err := loadFromBytes([][]byte{mustMarshalConfig(cfg), []byte(`{"options":{"debug":true}}`)})
+	require.NoError(t, err)
+	require.False(t, reloaded.Options.SmartTools)
+}
+
 func TestConfig_LoadFromBytes(t *testing.T) {
 	data1 := []byte(`{"providers": {"openai": {"api_key": "key1", "base_url": "https://api.openai.com/v1"}}}`)
 	data2 := []byte(`{"providers": {"openai": {"api_key": "key2", "base_url": "https://api.openai.com/v2"}}}`)
@@ -919,7 +933,7 @@ func TestConfig_setupAgentsWithNoDisabledTools(t *testing.T) {
 
 	planAgent, ok := cfg.Agents[AgentPlan]
 	require.True(t, ok)
-	assert.Equal(t, []string{"agent_message", "lsp_symbols", "lsp_definition", "lsp_call_hierarchy", "glob", "grep", "ls", "question", "sourcegraph", "view", "search_instructions", "read_instruction"}, planAgent.AllowedTools)
+	assert.Equal(t, []string{"agent_message", "lsp_symbols", "lsp_definition", "lsp_call_hierarchy", "glob", "grep", "ls", "question", "sourcegraph", "view", "search_instructions", "read_instruction", "search_skills"}, planAgent.AllowedTools)
 }
 
 func TestConfig_setupAgentsWithDisabledTools(t *testing.T) {
@@ -945,7 +959,7 @@ func TestConfig_setupAgentsWithDisabledTools(t *testing.T) {
 
 	planAgent, ok := cfg.Agents[AgentPlan]
 	require.True(t, ok)
-	assert.Equal(t, []string{"agent_message", "lsp_symbols", "lsp_definition", "lsp_call_hierarchy", "glob", "ls", "question", "sourcegraph", "view", "search_instructions", "read_instruction"}, planAgent.AllowedTools)
+	assert.Equal(t, []string{"agent_message", "lsp_symbols", "lsp_definition", "lsp_call_hierarchy", "glob", "ls", "question", "sourcegraph", "view", "search_instructions", "read_instruction", "search_skills"}, planAgent.AllowedTools)
 }
 
 func TestConfig_setupAgentsWithEveryReadOnlyToolDisabled(t *testing.T) {
@@ -2694,4 +2708,3 @@ func TestDefaultSkillsDirsExcludeClaude(t *testing.T) {
 	require.Contains(t, projectDirs, filepath.Join("repo", "sub", ".prime", "skills"))
 	require.Contains(t, projectDirs, filepath.Join("repo", "sub", ".agents", "skills"))
 }
-

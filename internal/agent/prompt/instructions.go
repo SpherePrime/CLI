@@ -6,7 +6,7 @@ import (
 	"github.com/SpherePrime/CLI/internal/config"
 )
 
-func instructionToolsAvailable(cfg config.Config, promptName string) bool {
+func promptAllowedTools(cfg config.Config, promptName string) []string {
 	agentName := map[string]string{
 		"coder":   config.AgentGeneral,
 		"code":    config.AgentCode,
@@ -15,6 +15,10 @@ func instructionToolsAvailable(cfg config.Config, promptName string) bool {
 		"explore": config.AgentExplore,
 		"review":  config.AgentReview,
 	}[promptName]
-	allowed := cfg.Agents[agentName].AllowedTools
+	return cfg.Agents[agentName].AllowedTools
+}
+
+func instructionToolsAvailable(cfg config.Config, promptName string) bool {
+	allowed := promptAllowedTools(cfg, promptName)
 	return slices.Contains(allowed, "search_instructions") && slices.Contains(allowed, "read_instruction")
 }

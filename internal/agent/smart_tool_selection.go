@@ -8,23 +8,18 @@ import (
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
-// smartToolSelection keeps every tool discovered earlier in the session.
-// Always-available tools come first in name order and discovered tools
-// follow in discovery order, so a new discovery only appends to the list and
-// the request prefix that providers cache stays intact.
+const maxDiscoveredTools = 12
+
 func smartToolSelection(all []fantasy.AgentTool, steps []fantasy.StepResult, messages ...fantasy.Message) []fantasy.AgentTool {
-	smart := false
+	smart, searchMCP, searchTools := false, false, false
 	for _, tool := range all {
-		if isSmartSearch(tool.Info().Name) {
-			smart = true
-			break
-		}
+		name := tool.Info().Name
+		smart = smart || isSmartSearch(name)
+		searchMCP = searchMCP || name == "search_mcp"
+		searchTools = searchTools || name == "search_tools"
 	}
 	if !smart {
 		return all
-	}
-	base := map[string]bool{
-		"view": true, "search_instructions": true, "read_instruction": true,
 	}
 	discovered := discoveredToolNames(steps, messages)
 	byName := make(map[string]fantasy.AgentTool, len(all))
@@ -32,7 +27,9 @@ func smartToolSelection(all []fantasy.AgentTool, steps []fantasy.StepResult, mes
 	for _, tool := range all {
 		name := tool.Info().Name
 		byName[name] = tool
-		if base[name] || basicTool(name) || isSmartSearch(name) || inlineDocumentedTool(name) {
+		_, external := mcpIdentity(tool)
+		canDiscover := (external && searchMCP) || (!external && searchTools)
+		if !canDiscover || basicTool(name) || inlineDocumentedTool(name) {
 			active = append(active, tool)
 		}
 	}
@@ -43,18 +40,19 @@ func smartToolSelection(all []fantasy.AgentTool, steps []fantasy.StepResult, mes
 	for _, tool := range active {
 		included[tool.Info().Name] = true
 	}
+	var recent []fantasy.AgentTool
 	for _, name := range discovered {
 		if tool, ok := byName[name]; ok && !included[name] {
-			active = append(active, tool)
+			recent = append(recent, tool)
 			included[name] = true
 		}
 	}
-	return active
+	return append(active, recent[max(0, len(recent)-maxDiscoveredTools):]...)
 }
 
 func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message) []string {
 	var names []string
-	seen := map[string]bool{}
+	last := map[string]int{}
 	add := func(toolName, metadata string) {
 		if toolName != "search_tools" && toolName != "search_mcp" {
 			return
@@ -66,10 +64,8 @@ func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message)
 			return
 		}
 		for _, name := range parsed.DiscoveredTools {
-			if !seen[name] {
-				seen[name] = true
-				names = append(names, name)
-			}
+			last[name] = len(names)
+			names = append(names, name)
 		}
 	}
 	callNames := toolCallNames(messages)
@@ -92,7 +88,13 @@ func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message)
 			add(result.ToolName, result.ClientMetadata)
 		}
 	}
-	return names
+	recent := names[:0]
+	for i, name := range names {
+		if last[name] == i {
+			recent = append(recent, name)
+		}
+	}
+	return recent
 }
 
 func isSmartSearch(name string) bool {

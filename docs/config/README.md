@@ -292,6 +292,12 @@ echo "coding with: $(model large)"   # prints: openai/gpt-4o
 
 Manage Model Context Protocol servers.
 
+Both modes list available servers. Read server instructions on demand with
+`read_tool_documentation` and `tool_name="mcp:<server>"`. Smart Tools is on by
+default. Basic tools stay available. Search loads three matches by default
+and keeps up to twelve recently discovered tools active. Search again by
+exact name to restore a tool. Set `option smart-tools false` for Standard mode.
+
 In Standard mode a server with eight or more tools, or with tool cards above
 about 1000 tokens, is listed by name inside one `mcp_call` card instead of one
 card per tool. Set `"context"` on a server in `prime.json` to `inline` to keep
@@ -508,7 +514,7 @@ Boolean Keys:
   debug-lsp                      enable LSP debug logging
   auto-lsp                       automatically configure language servers
   progress                       show progress indicators
-  smart-tools                    discover skills, MCP tools, and built-in tools
+  smart-tools                    discover skills and tools on demand (default: true)
                                  by keyword instead of listing them up front
   metrics                        send anonymous usage metrics
   auto-summarize                 automatically summarize long conversations

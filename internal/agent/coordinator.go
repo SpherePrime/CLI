@@ -1320,10 +1320,6 @@ func (c *coordinator) buildTools(ctx context.Context, agent config.Agent, isSubA
 		)
 	}
 
-	if c.cfg.Config().Options.SmartTools {
-		allTools = c.appendSmartSearchTools(allTools, agent)
-	}
-
 	var filteredTools []fantasy.AgentTool
 	for _, tool := range allTools {
 		if slices.Contains(agent.AllowedTools, tool.Info().Name) {
@@ -1333,29 +1329,8 @@ func (c *coordinator) buildTools(ctx context.Context, agent config.Agent, isSubA
 
 	if agent.ID != config.AgentDesigner {
 		for _, tool := range tools.GetMCPTools(c.permissions, c.cfg, c.cfg.WorkingDir(), c.wakeOnMCPJob) {
-			if roleDeniesMCP(agent, tool.MCP()) {
-				continue
-			}
-			if agent.AllowedMCP == nil {
-				// No MCP restrictions
+			if agentAllowsMCPTool(agent, tool) {
 				filteredTools = append(filteredTools, tool)
-				continue
-			}
-			if len(agent.AllowedMCP) == 0 {
-				// No MCPs allowed
-				slog.Debug("No MCPs allowed", "tool", tool.Name(), "agent", agent.Name)
-				break
-			}
-
-			for mcp, tools := range agent.AllowedMCP {
-				if mcp != tool.MCP() {
-					continue
-				}
-				if len(tools) == 0 || slices.Contains(tools, tool.MCPToolName()) {
-					filteredTools = append(filteredTools, tool)
-					break
-				}
-				slog.Debug("MCP not allowed", "tool", tool.Name(), "agent", agent.Name)
 			}
 		}
 	}
@@ -1366,6 +1341,9 @@ func (c *coordinator) buildTools(ctx context.Context, agent config.Agent, isSubA
 				filteredTools = append(filteredTools, tool)
 			}
 		}
+	}
+	if c.cfg.Config().Options.SmartTools {
+		filteredTools = c.appendSmartSearchTools(filteredTools, agent)
 	}
 	slices.SortFunc(filteredTools, func(a, b fantasy.AgentTool) int {
 		return strings.Compare(a.Info().Name, b.Info().Name)
@@ -1389,28 +1367,25 @@ func (c *coordinator) buildTools(ctx context.Context, agent config.Agent, isSubA
 // mode. Each one scans a catalog built from what the agent could actually call
 // right now, so a search hit is always a tool the model can use next.
 func (c *coordinator) appendSmartSearchTools(allTools []fantasy.AgentTool, agent config.Agent) []fantasy.AgentTool {
-	availableTools := make([]fantasy.AgentTool, 0, len(allTools))
-	for _, tool := range allTools {
-		if slices.Contains(agent.AllowedTools, tool.Info().Name) {
-			availableTools = append(availableTools, tool)
-		}
-	}
-	toolEntries := tools.SmartSearchEntriesFromTools(availableTools)
-
+	var builtins []fantasy.AgentTool
 	var mcpEntries []tools.SmartSearchEntry
-	for _, tool := range tools.GetMCPTools(c.permissions, c.cfg, c.cfg.WorkingDir(), c.wakeOnMCPJob) {
-		if !agentAllowsMCPTool(agent, tool) {
-			continue
+	for _, tool := range allTools {
+		if external, ok := tool.(*tools.Tool); ok {
+			mcpEntries = append(mcpEntries, external.SmartSearchEntry())
+		} else if name := tool.Info().Name; !basicTool(name) && !inlineDocumentedTool(name) {
+			builtins = append(builtins, tool)
 		}
-		mcpEntries = append(mcpEntries, tool.SmartSearchEntry())
 	}
-
-	return append(
-		allTools,
-		tools.NewSearchSkillsTool(c.allSkills, c.cfg.Config().Options.DisabledSkills),
-		tools.NewSearchMCPTool(mcpEntries),
-		tools.NewSearchToolsTool(toolEntries),
-	)
+	if slices.Contains(agent.AllowedTools, "search_skills") {
+		allTools = append(allTools, tools.NewSearchSkillsTool(c.allSkills, c.cfg.Config().Options.DisabledSkills))
+	}
+	if slices.Contains(agent.AllowedTools, "search_mcp") {
+		allTools = append(allTools, tools.NewSearchMCPTool(mcpEntries))
+	}
+	if slices.Contains(agent.AllowedTools, "search_tools") {
+		allTools = append(allTools, tools.NewSearchToolsTool(tools.SmartSearchEntriesFromTools(builtins)))
+	}
+	return allTools
 }
 
 // agentAllowsMCPTool reports whether an agent may call an MCP tool, applying

@@ -42,7 +42,7 @@ export function PrimeSettings({ workspace: w }: { workspace: Workspace }) {
       </label>
       <fieldset className="settings-fields" disabled={saving || !w.project}>
         <ToolModeSetting
-          smart={!!options.smart_tools}
+          smart={options.smart_tools !== false}
           disabled={w.busy}
           onChange={(value) => void save('smart_tools', value)}
         />

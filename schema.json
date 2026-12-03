@@ -731,8 +731,8 @@
         },
         "smart_tools": {
           "type": "boolean",
-          "description": "Enable tool search mode: expose search_skills",
-          "default": false
+          "description": "Discover skills and tools on demand",
+          "default": true
         },
         "request_timeout": {
           "type": "integer",

@@ -41,7 +41,9 @@ type PromptDat struct {
 	ContextFiles       []ContextFile
 	GlobalContextFiles []ContextFile
 	AvailSkillXML      string
-	SmartTools         bool
+	SearchSkills       bool
+	SearchTools        bool
+	SearchMCP          bool
 	InstructionTools   bool
 	Desktop            bool
 	DesignSkill        string
@@ -231,7 +233,9 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 	// Filter out disabled skills.
 	allSkills = skills.Filter(allSkills, cfg.Options.DisabledSkills)
 
-	if len(allSkills) > 0 {
+	allowed := promptAllowedTools(*cfg, p.name)
+	searchSkills := cfg.Options.SmartTools && slices.Contains(allowed, "search_skills")
+	if !searchSkills && len(allSkills) > 0 {
 		availSkillXML = skills.ToPromptXML(allSkills)
 	}
 
@@ -245,7 +249,9 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 		Platform:         platform,
 		Date:             p.now().Format("1/2/2006"),
 		AvailSkillXML:    availSkillXML,
-		SmartTools:       cfg.Options.SmartTools,
+		SearchSkills:     searchSkills,
+		SearchTools:      cfg.Options.SmartTools && slices.Contains(allowed, "search_tools"),
+		SearchMCP:        cfg.Options.SmartTools && slices.Contains(allowed, "search_mcp"),
 		InstructionTools: instructionToolsAvailable(*cfg, p.name),
 		Desktop:          os.Getenv("PRIME_DESKTOP") == "1",
 		DesignSkill:      designSkillLocation(allSkills),

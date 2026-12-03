@@ -154,7 +154,7 @@ func TestSmartSearchEntriesFromToolsSkipsUnnamed(t *testing.T) {
 	require.Contains(t, string(payload), `"kind":"tool"`)
 }
 
-func TestSmartSearchEntriesFromSkillsSummarizesInstructions(t *testing.T) {
+func TestSmartSearchSkillsDefersInstructions(t *testing.T) {
 	t.Parallel()
 
 	long := strings.Repeat("word ", 200)
@@ -164,7 +164,8 @@ func TestSmartSearchEntriesFromSkillsSummarizesInstructions(t *testing.T) {
 
 	require.Len(t, entries, 1)
 	require.Less(t, len(entries[0].Instruction), len(long))
-	require.True(t, strings.HasSuffix(entries[0].Instruction, "…"))
+	require.NotContains(t, entries[0].Instruction, "word")
+	require.Contains(t, entries[0].Instruction, "/big/SKILL.md")
 }
 
 // unnamedTool implements fantasy.AgentTool with an empty name to make sure
@@ -180,3 +181,15 @@ func (unnamedTool) Run(context.Context, fantasy.ToolCall) (fantasy.ToolResponse,
 func (unnamedTool) ProviderOptions() fantasy.ProviderOptions { return nil }
 
 func (unnamedTool) SetProviderOptions(fantasy.ProviderOptions) {}
+
+func TestSmartSearchRankAndLimit(t *testing.T) {
+	var entries []SmartSearchEntry
+	for i := range 30 {
+		entries = append(entries, SmartSearchEntry{Name: "docs_" + string(rune('a'+i)), Description: "справка"})
+	}
+	entries = append(entries, SmartSearchEntry{Name: "docs", Description: "поиск"})
+	require.Equal(t, "docs", smartSearchMatches(entries, "docs", 1)[0].Entry.Name)
+	require.Len(t, smartSearchMatches(entries, "поиск", 5), 1)
+	require.Empty(t, smartSearchMatches(entries, "?!", 10))
+	require.LessOrEqual(t, len(smartSearchMatches(entries, "docs", 10000)), 8)
+}

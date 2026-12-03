@@ -159,5 +159,29 @@ func TestPlanPromptRequiresSkillCheckInBothToolModes(t *testing.T) {
 		built, err := p.Build(context.Background(), "mock", "mock-model", cfg)
 		require.NoError(t, err)
 		require.Contains(t, built, "BEFORE EVERY TASK, first check for a relevant skill")
+		if smart {
+			require.Contains(t, cfg.Config().Agents[config.AgentPlan].AllowedTools, "search_skills")
+			require.Contains(t, built, "search_skills")
+			require.NotContains(t, built, "<available_skills>")
+		} else {
+			require.NotContains(t, built, "search_skills")
+			require.Contains(t, built, "<available_skills>")
+		}
+	}
+}
+
+func TestSkillsRemainVisibleWithoutSearch(t *testing.T) {
+	env := testEnv(t)
+	cfg := writeSmartToolsConfig(t, env.workingDir)
+	cfg.Config().Options.SmartTools = true
+	cfg.Config().Options.DisabledTools = []string{"search_skills"}
+	cfg.SetupAgents()
+	for _, build := range []func(...prompt.Option) (*prompt.Prompt, error){coderPrompt, planPrompt} {
+		p, err := build(prompt.WithWorkingDir(env.workingDir))
+		require.NoError(t, err)
+		body, err := p.Build(t.Context(), "mock", "mock-model", cfg)
+		require.NoError(t, err)
+		require.NotContains(t, body, "search_skills")
+		require.Contains(t, body, "<available_skills>")
 	}
 }

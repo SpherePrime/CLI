@@ -14,8 +14,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/SpherePrime/CLI/vendordeps/charlievieth/fastwalk"
 	"github.com/SpherePrime/CLI/internal/pubsub"
+	"github.com/SpherePrime/CLI/vendordeps/charlievieth/fastwalk"
 	"github.com/SpherePrime/CLI/vendordeps/yaml.v3"
 )
 
@@ -313,7 +313,11 @@ func ToPromptXML(skills []*Skill) string {
 		}
 		sb.WriteString("  <skill>\n")
 		fmt.Fprintf(&sb, "    <name>%s</name>\n", escape(s.Name))
-		fmt.Fprintf(&sb, "    <description>%s</description>\n", escape(s.Description))
+		description := strings.Join(strings.Fields(s.Description), " ")
+		if runes := []rune(description); len(runes) > 180 {
+			description = string(runes[:180]) + "…"
+		}
+		fmt.Fprintf(&sb, "    <description>%s</description>\n", escape(description))
 		fmt.Fprintf(&sb, "    <location>%s</location>\n", escape(s.SkillFilePath))
 		if s.Builtin {
 			sb.WriteString("    <type>builtin</type>\n")

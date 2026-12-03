@@ -4,19 +4,13 @@ import (
 	"context"
 	"testing"
 
+	"github.com/SpherePrime/CLI/internal/agent/tools"
 	"github.com/SpherePrime/CLI/internal/agent/tools/mcp"
 	"github.com/SpherePrime/CLI/internal/config"
+	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	sdkmcp "github.com/SpherePrime/CLI/vendordeps/modelcontextprotocol/go-sdk/mcp"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 )
-
-func TestMCPInstructionsBlockIsOrderIndependent(t *testing.T) {
-	first := mcpInstructionsBlock([]mcpInstruction{{Server: "docs", Text: "Docs."}, {Server: "desktop", Text: "Desktop."}})
-	second := mcpInstructionsBlock([]mcpInstruction{{Server: "desktop", Text: "Desktop."}, {Server: "docs", Text: "Docs."}})
-	require.Equal(t, first, second)
-	require.Equal(t, "\n\n<mcp-instructions>\nDesktop.\n\nDocs.\n\n\n</mcp-instructions>", first)
-	require.Empty(t, mcpInstructionsBlock(nil))
-}
 
 func TestConnectedMCPInstructionsFilteredByRole(t *testing.T) {
 	newClientInfo := func(t *testing.T, name, instructions string) mcp.ClientInfo {
@@ -52,30 +46,32 @@ func TestConnectedMCPInstructionsFilteredByRole(t *testing.T) {
 		"context7":                newClientInfo(t, "context7", "Context7 docs."),
 	}
 
-	codeBlock := mcpInstructionsBlock(connectedMCPInstructions(states, config.Agent{ID: config.AgentCode}))
-	require.Contains(t, codeBlock, "Context7 docs.")
-	require.Contains(t, codeBlock, "Browser instructions.")
-	require.Contains(t, codeBlock, "Apps instructions.")
-	require.Contains(t, codeBlock, "Windows instructions.")
-	require.Contains(t, codeBlock, "Browser 2 instructions.")
+	all := append(fakeServer("browser", "", 140, nil), fakeServer("context7", "", 2, nil)...)
+	standard := buildMCPCatalog(all, config.Agent{ID: config.AgentCode}, states)
+	require.NotContains(t, standard.prompt, "Browser instructions.")
+	require.Contains(t, standard.prompt, "browser")
+	require.NotContains(t, standard.prompt, "search_mcp")
+	require.Equal(t, "Browser instructions.", standard.instructions["mcp:browser"])
+	all = append(all, tools.NewSearchMCPTool(nil))
+	catalog := buildMCPCatalog(all, config.Agent{ID: config.AgentCode}, states)
+	require.Contains(t, catalog.prompt, "browser* (140)")
+	require.Contains(t, catalog.prompt, "context7* (2)")
+	require.NotContains(t, catalog.prompt, "Browser instructions.")
+	require.NotContains(t, catalog.prompt, "t139")
+	require.NotContains(t, catalog.prompt, "windows")
+	docs := map[string]toolDocument{}
+	catalog.addDocuments("session", docs)
+	require.Len(t, docs, 2)
+	response, err := newReadToolDocumentationTool().Run(withToolDocumentation(t.Context(), "session", docs), fantasy.ToolCall{Input: `{"tool_name":"mcp:browser"}`})
+	require.NoError(t, err)
+	require.Contains(t, response.Content, "Browser instructions.")
+	require.NotContains(t, response.Content, "Context7 docs.")
+	restricted := buildMCPCatalog(all, config.Agent{AllowedMCP: map[string][]string{"context7": nil}}, states)
+	require.NotContains(t, restricted.prompt, "browser")
+	require.NotContains(t, restricted.instructions, "mcp:browser")
 
-	codeRestrictedBlock := mcpInstructionsBlock(connectedMCPInstructions(states, config.Agent{
-		ID:         config.AgentCode,
-		AllowedMCP: map[string][]string{"context7": nil},
-	}))
-	require.Contains(t, codeRestrictedBlock, "Context7 docs.")
-	require.NotContains(t, codeRestrictedBlock, "Browser instructions.")
-	require.NotContains(t, codeRestrictedBlock, "Apps instructions.")
-	require.NotContains(t, codeRestrictedBlock, "Windows instructions.")
-	require.NotContains(t, codeRestrictedBlock, "Browser 2 instructions.")
-
-	exploreBlock := mcpInstructionsBlock(connectedMCPInstructions(states, config.Agent{ID: config.AgentExplore, AllowedMCP: map[string][]string{}}))
-	require.Empty(t, exploreBlock)
-
-	reviewBlock := mcpInstructionsBlock(connectedMCPInstructions(states, config.Agent{ID: config.AgentReview}))
-	require.Contains(t, reviewBlock, "Context7 docs.")
-	require.Contains(t, reviewBlock, "Browser instructions.")
-	require.Contains(t, reviewBlock, "Apps instructions.")
-	require.Contains(t, reviewBlock, "Windows instructions.")
-	require.Contains(t, reviewBlock, "Browser 2 instructions.")
+	require.Equal(t, 5, len(connectedMCPInstructions(states, config.Agent{ID: config.AgentCode})))
+	require.Equal(t, []mcpInstruction{{Server: "context7", Text: "Context7 docs."}}, connectedMCPInstructions(states, config.Agent{ID: config.AgentCode, AllowedMCP: map[string][]string{"context7": nil}}))
+	require.Empty(t, connectedMCPInstructions(states, config.Agent{ID: config.AgentExplore, AllowedMCP: map[string][]string{}}))
+	require.Len(t, connectedMCPInstructions(states, config.Agent{ID: config.AgentReview}), 5)
 }

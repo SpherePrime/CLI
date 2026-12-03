@@ -1258,15 +1258,15 @@ func addTopLevelKeys(m map[string]map[string]bool, dir string, data []byte) {
 }
 
 func loadFromBytes(configs [][]byte) (*Config, error) {
+	config := Config{Options: &Options{SmartTools: true}}
 	if len(configs) == 0 {
-		return &Config{}, nil
+		return &config, nil
 	}
 
 	data, err := jsons.Merge(configs)
 	if err != nil {
 		return nil, err
 	}
-	var config Config
 	if err := json.Unmarshal(data, &config); err != nil {
 		return nil, err
 	}
