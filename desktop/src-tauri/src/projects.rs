@@ -565,6 +565,24 @@ fn clear_project_preferences(
     Ok(())
 }
 
+pub fn is_missing_workspace_error(error: &HostError) -> bool {
+    error.code == "ENGINE_HTTP_404"
+        && error.message.trim().eq_ignore_ascii_case("workspace not found")
+}
+
+pub fn evict_missing_workspace(app: Option<&tauri::AppHandle>, state: &AppState, id: &str) {
+    let removed = state.projects.lock().unwrap().remove(id);
+    if let Some(project) = removed.as_ref() {
+        let mut warnings = Vec::new();
+        detach_project(state, app, project, &mut warnings);
+        if let Some(app) = app {
+            events::emit(app, "", "projectsChanged", json!({}));
+        }
+    } else if let Ok(engine) = state.require_engine() {
+        engine.unsubscribe(id);
+    }
+}
+
 pub fn call(state: &AppState, id: &str, route: &Value) -> HostResult<Value> {
     state.root(id)?;
     let route = route
@@ -901,6 +919,27 @@ mod tests {
             .unwrap();
         let entries = personal_sessions(&state).unwrap();
         assert_eq!(entries.as_array().map(Vec::len).unwrap_or(0), 1);
+        assert!(state.projects.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn evict_missing_workspace_removes_stale_project_entry() {
+        let directory = tempfile::tempdir().unwrap();
+        let state = AppState::new(directory.path().to_path_buf()).unwrap();
+        state
+            .projects
+            .lock()
+            .unwrap()
+            .insert("ws-missing".into(), json!({"id":"ws-missing","path":"/tmp/p"}));
+        assert!(is_missing_workspace_error(&HostError::new(
+            "ENGINE_HTTP_404",
+            "workspace not found",
+        )));
+        assert!(!is_missing_workspace_error(&HostError::new(
+            "ENGINE_HTTP_404",
+            "session not found",
+        )));
+        evict_missing_workspace(None, &state, "ws-missing");
         assert!(state.projects.lock().unwrap().is_empty());
     }
 }

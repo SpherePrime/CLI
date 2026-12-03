@@ -55,7 +55,20 @@ impl NativeAdapter {
             })
             .cloned();
         if let Some(project) = existing {
-            return Ok(project);
+            let live = project["id"]
+                .as_str()
+                .is_some_and(|id| {
+                    state
+                        .require_engine()
+                        .and_then(|engine| engine.request("GET", &format!("/v1/workspaces/{id}"), None))
+                        .is_ok()
+                });
+            if live {
+                return Ok(project);
+            }
+            if let Some(id) = project["id"].as_str() {
+                crate::projects::evict_missing_workspace(Some(&self.app), &state, id);
+            }
         }
         let project = crate::projects::open(&self.app, &state, PathBuf::from(root), "project")?;
         crate::events::emit(&self.app, "", "projectsChanged", json!({}));

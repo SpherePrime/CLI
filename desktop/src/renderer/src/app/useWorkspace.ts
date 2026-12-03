@@ -31,6 +31,7 @@ import { useMessageHistory } from '../features/chat/useMessageHistory'
 import { updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
 import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/messageEvents'
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
+import { createWorkspaceRecoveryTracker, isMissingWorkspaceError } from './workspaceRecovery'
 import {
   reconcileObservedBusy,
   recordCompletedMessageId,
@@ -84,6 +85,8 @@ export function useWorkspace() {
   const [startupReady, setStartupReady] = useState(false)
   const startupRestore = useRef<Promise<void> | null>(null)
   const restoreWorkspaceRef = useRef<(() => Promise<void>) | null>(null)
+  const workspaceRecoveryTracker = useRef(createWorkspaceRecoveryTracker())
+  const recoverWorkspaceRef = useRef<(lost: Project, cause: unknown) => void>(() => {})
   const [account, setAccount] = useState<AccountState>(initialAccountState)
   const [accountLoaded, setAccountLoaded] = useState(false)
   const [primeLimits, setPrimeLimits] = useState<PrimeAILimits | null>(null)
@@ -206,9 +209,14 @@ export function useWorkspace() {
     []
   )
   const call = useCallback(async (operation: Operation, args?: Json) => {
-    const id = current.current.project?.id
-    if (!id) throw new Error(translate(language.current, 'Сначала откройте проект'))
-    return window.prime.call(id, operation, args)
+    const active = current.current.project
+    if (!active?.id) throw new Error(translate(language.current, 'Сначала откройте проект'))
+    try {
+      return await window.prime.call(active.id, operation, args)
+    } catch (error) {
+      if (isMissingWorkspaceError(error)) recoverWorkspaceRef.current(active, error)
+      throw error
+    }
   }, [])
   const pendingFetches = useRef(new Map<string, Promise<void>>())
   const openingProject = useRef<Promise<Project | null> | null>(null)
@@ -220,40 +228,45 @@ export function useWorkspace() {
     if (existing) return existing
     const requestSnapshotSequence = requestSequence.current
     const request = (async () => {
-      const snapshot = await window.prime.call(project.id, 'pending')
-      if (current.current.project?.id !== project.id) return
-      let pendingPermissions: any[] = snapshot.permissions || []
-      const q = snapshot.questions || snapshot.question
-      let pendingQuestions: any[] = Array.isArray(q) ? q : q ? [q] : []
-      for (const event of requestEvents.current) {
-        if (event.sequence <= requestSnapshotSequence || event.workspaceId !== project.id) continue
-        if (event.type === 'permission_request')
-          pendingPermissions = [
-            ...pendingPermissions.filter((item) => item.id !== event.data.id),
-            event.data
-          ]
-        if (event.type === 'permission_notification' && (event.data.granted || event.data.denied))
-          pendingPermissions = pendingPermissions.filter(
-            (item) => item.tool_call_id !== event.data.tool_call_id
+      try {
+        const snapshot = await window.prime.call(project.id, 'pending')
+        if (current.current.project?.id !== project.id) return
+        let pendingPermissions: any[] = snapshot.permissions || []
+        const q = snapshot.questions || snapshot.question
+        let pendingQuestions: any[] = Array.isArray(q) ? q : q ? [q] : []
+        for (const event of requestEvents.current) {
+          if (event.sequence <= requestSnapshotSequence || event.workspaceId !== project.id) continue
+          if (event.type === 'permission_request')
+            pendingPermissions = [
+              ...pendingPermissions.filter((item) => item.id !== event.data.id),
+              event.data
+            ]
+          if (event.type === 'permission_notification' && (event.data.granted || event.data.denied))
+            pendingPermissions = pendingPermissions.filter(
+              (item) => item.tool_call_id !== event.data.tool_call_id
+            )
+          if (event.type === 'question_batch_request')
+            pendingQuestions = [
+              ...pendingQuestions.filter((item) => item.id !== event.data.id),
+              event.data
+            ]
+          if (event.type === 'question_batch_notification')
+            pendingQuestions = pendingQuestions.filter((item) => item.id !== event.data.batch_id)
+        }
+        setPermissions(
+          pendingPermissions.filter(
+            (item) => !resolvedPermissions.current.has(`${project.id}:${item.tool_call_id}`)
           )
-        if (event.type === 'question_batch_request')
-          pendingQuestions = [
-            ...pendingQuestions.filter((item) => item.id !== event.data.id),
-            event.data
-          ]
-        if (event.type === 'question_batch_notification')
-          pendingQuestions = pendingQuestions.filter((item) => item.id !== event.data.batch_id)
+        )
+        setQuestions(
+          pendingQuestions.filter(
+            (item) => !resolvedQuestions.current.has(`${project.id}:${item.id}`)
+          )
+        )
+      } catch (error) {
+        if (isMissingWorkspaceError(error)) recoverWorkspaceRef.current(project, error)
+        throw error
       }
-      setPermissions(
-        pendingPermissions.filter(
-          (item) => !resolvedPermissions.current.has(`${project.id}:${item.tool_call_id}`)
-        )
-      )
-      setQuestions(
-        pendingQuestions.filter(
-          (item) => !resolvedQuestions.current.has(`${project.id}:${item.id}`)
-        )
-      )
     })()
     pendingFetches.current.set(project.id, request)
     requestSnapshots.current++
@@ -272,9 +285,14 @@ export function useWorkspace() {
     const existing = queueFetches.current.get(key)
     if (existing) return existing
     const request = (async () => {
-      const entries = await window.prime.call(project.id, 'queue', { sessionId: session.id })
-      if (current.current.project?.id === project.id && current.current.session?.id === session.id)
-        setQueue(Array.isArray(entries) ? entries : [])
+      try {
+        const entries = await window.prime.call(project.id, 'queue', { sessionId: session.id })
+        if (current.current.project?.id === project.id && current.current.session?.id === session.id)
+          setQueue(Array.isArray(entries) ? entries : [])
+      } catch (error) {
+        if (isMissingWorkspaceError(error)) recoverWorkspaceRef.current(project, error)
+        throw error
+      }
     })()
     queueFetches.current.set(key, request)
     try {
@@ -313,6 +331,15 @@ export function useWorkspace() {
       const results = await Promise.allSettled(tasks.map(([, task]) => task))
       if (current.current.project?.id !== project.id) {
         if (messageRequest && --messageSnapshots.current === 0) messageEvents.current.clear()
+        return
+      }
+      const missingResult = results.find(
+        (result): result is PromiseRejectedResult =>
+          result.status === 'rejected' && isMissingWorkspaceError(result.reason)
+      )
+      if (missingResult) {
+        if (messageRequest && --messageSnapshots.current === 0) messageEvents.current.clear()
+        recoverWorkspaceRef.current(project, missingResult.reason)
         return
       }
       const values: Record<string, Json> = {}
@@ -826,6 +853,38 @@ export function useWorkspace() {
   }
   async function openRemote(profileId: string) {
     await openWorkspace(() => window.prime.openRemote(profileId))
+  }
+  recoverWorkspaceRef.current = (lost: Project, cause: unknown) => {
+    if (!lost?.id || current.current.project?.id !== lost.id) return
+    setBusy(false)
+    setObservedBusy(null)
+    if (!workspaceRecoveryTracker.current.claim(lost.id)) return
+    void (async () => {
+      try {
+        if (lost.kind === 'chat') {
+          await openChat()
+          return
+        }
+        if (lost.remote?.profileId) {
+          await openRemote(lost.remote.profileId)
+          return
+        }
+        if (lost.path) {
+          const reopened = await openProject(lost.path)
+          if (reopened) return
+        }
+      } catch {}
+      if (current.current.project?.id === lost.id) {
+        current.current = { project: null, session: null }
+        setProject(null)
+        setSession(null)
+        setSessions([])
+        setQueue([])
+        setPermissions([])
+        setQuestions([])
+        errorHandler(cause)
+      }
+    })()
   }
   async function waitForProject() {
     if (current.current.project) return

@@ -11,6 +11,29 @@ const RUNTIME_SHA256: &str = "579b636403983254346a5c1d80bd28f1519cd1e284cd204f8d
 const ARCHIVE_SHA256: &str = "174c616efc0271194488642a72f1a514e01487da4dfe84c49296d66e40ebe0da";
 const RUNTIME_SIZE: u64 = 12418080;
 const ARCHIVE_SIZE: u64 = 72368545;
+const NUPKG_SIZE: u64 = 121402697;
+
+pub(crate) struct RuntimeSource<'a> {
+    pub(crate) url: &'a str,
+    pub(crate) entry_path: &'a str,
+    pub(crate) archive_limit: u64,
+    pub(crate) archive_sha256: Option<&'a str>,
+}
+
+const WINDOWS_X64_SOURCES: &[RuntimeSource<'static>] = &[
+    RuntimeSource {
+        url: "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/microsoft.ml.onnxruntime.1.22.0.nupkg",
+        entry_path: "runtimes/win-x64/native/onnxruntime.dll",
+        archive_limit: NUPKG_SIZE,
+        archive_sha256: None,
+    },
+    RuntimeSource {
+        url: "https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-win-x64-1.22.0.zip",
+        entry_path: "onnxruntime-win-x64-1.22.0/lib/onnxruntime.dll",
+        archive_limit: ARCHIVE_SIZE,
+        archive_sha256: Some(ARCHIVE_SHA256),
+    },
+];
 
 pub fn initialize(stop: &AtomicBool) -> HostResult<()> {
     let library = ensure(stop)?;
@@ -62,52 +85,103 @@ pub fn ensure(stop: &AtomicBool) -> HostResult<PathBuf> {
         atomic_copy(&source, &library)?;
         return Ok(library);
     }
-    let mut archive = tempfile::NamedTempFile::new_in(&root)?;
-    let url = "https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-win-x64-1.22.0.zip";
+    download_from_sources(
+        &root,
+        &library,
+        WINDOWS_X64_SOURCES,
+        RUNTIME_SIZE,
+        RUNTIME_SHA256,
+        stop,
+    )?;
+    Ok(library)
+}
+
+pub(crate) fn download_from_sources(
+    root: &Path,
+    library: &Path,
+    sources: &[RuntimeSource<'_>],
+    expected_size: u64,
+    expected_sha256: &str,
+    stop: &AtomicBool,
+) -> HostResult<()> {
+    let client = assets::client()?;
+    let mut last_error = None;
+    for source in sources {
+        if stop.load(std::sync::atomic::Ordering::Acquire) {
+            return Err(assets::cancelled());
+        }
+        match download_single_source(&client, root, library, source, expected_size, expected_sha256, stop) {
+            Ok(()) => return Ok(()),
+            Err(error) => {
+                let cancelled = error.code == "SPEECH_CANCELLED";
+                last_error = Some(error);
+                if cancelled {
+                    break;
+                }
+            }
+        }
+    }
+    Err(last_error.unwrap_or_else(|| HostError::new("SPEECH_RUNTIME", "No ONNX Runtime sources configured")))
+}
+
+fn download_single_source(
+    client: &reqwest::Client,
+    root: &Path,
+    library: &Path,
+    source: &RuntimeSource<'_>,
+    expected_size: u64,
+    expected_sha256: &str,
+    stop: &AtomicBool,
+) -> HostResult<()> {
+    let mut archive = tempfile::NamedTempFile::new_in(root)?;
     assets::download(
-        &assets::client()?,
-        url,
+        client,
+        source.url,
         &mut archive,
-        ARCHIVE_SIZE,
+        source.archive_limit,
         stop,
         |_| {},
     )?;
-    if assets::sha256(archive.path())? != ARCHIVE_SHA256 {
-        return Err(HostError::new(
-            "SPEECH_RUNTIME_CHECKSUM",
-            "ONNX Runtime archive checksum mismatch",
-        ));
+    if let Some(expected_archive_sha) = source.archive_sha256 {
+        if assets::sha256(archive.path())? != expected_archive_sha {
+            return Err(HostError::new(
+                "SPEECH_RUNTIME_CHECKSUM",
+                "ONNX Runtime archive checksum mismatch",
+            ));
+        }
     }
     let mut zip = zip::ZipArchive::new(archive.reopen()?).map_err(runtime_error)?;
-    let mut source = zip
-        .by_name("onnxruntime-win-x64-1.22.0/lib/onnxruntime.dll")
-        .map_err(runtime_error)?;
-    if source.size() != RUNTIME_SIZE {
+    let mut entry = zip.by_name(source.entry_path).map_err(runtime_error)?;
+    if entry.size() != expected_size {
         return Err(HostError::new(
             "SPEECH_RUNTIME_CHECKSUM",
             "Unexpected ONNX Runtime library size",
         ));
     }
-    let mut target = tempfile::NamedTempFile::new_in(&root)?;
-    let copied = std::io::copy(&mut source.by_ref().take(RUNTIME_SIZE + 1), &mut target)?;
-    if copied != RUNTIME_SIZE || !valid(target.path())? {
+    let mut target = tempfile::NamedTempFile::new_in(root)?;
+    let copied = std::io::copy(&mut entry.by_ref().take(expected_size + 1), &mut target)?;
+    if copied != expected_size || !valid_binary(target.path(), expected_size, expected_sha256)? {
         return Err(HostError::new(
             "SPEECH_RUNTIME_CHECKSUM",
             "ONNX Runtime library checksum mismatch",
         ));
     }
     target.as_file().sync_all()?;
-    target.persist(&library).map_err(|error| error.error)?;
-    Ok(library)
+    target.persist(library).map_err(|error| error.error)?;
+    Ok(())
 }
 
 fn valid(path: &Path) -> HostResult<bool> {
+    valid_binary(path, RUNTIME_SIZE, RUNTIME_SHA256)
+}
+
+fn valid_binary(path: &Path, expected_size: u64, expected_sha256: &str) -> HostResult<bool> {
     if !fs::metadata(path)
-        .is_ok_and(|metadata| metadata.is_file() && metadata.len() == RUNTIME_SIZE)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.len() == expected_size)
     {
         return Ok(false);
     }
-    Ok(assets::sha256(path)? == RUNTIME_SHA256)
+    Ok(assets::sha256(path)? == expected_sha256)
 }
 
 fn atomic_copy(source: &Path, target: &Path) -> HostResult<()> {

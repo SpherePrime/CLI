@@ -214,3 +214,77 @@ fn cached_supertonic_inference_outputs_wav_speed_and_idle_release() {
         .request(json!({"action":"prepare"}), Arc::new(|_| {}))
         .is_err());
 }
+
+#[test]
+fn fallback_source_downloads_and_verifies_runtime_after_404() {
+    use sha2::{Digest, Sha256};
+
+    let payload = b"fake-onnxruntime-dll-payload";
+    let expected_sha = format!("{:x}", Sha256::digest(payload));
+    let mut zip_bytes = Vec::new();
+    {
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
+        writer
+            .start_file(
+                "runtimes/win-x64/native/onnxruntime.dll",
+                zip::write::SimpleFileOptions::default(),
+            )
+            .unwrap();
+        writer.write_all(payload).unwrap();
+        writer.finish().unwrap();
+    }
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let served_zip = zip_bytes.clone();
+    let server = std::thread::spawn(move || {
+        for index in 0..2 {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buffer = [0; 1024];
+            let _ = stream.read(&mut buffer);
+            if index == 0 {
+                stream
+                    .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    .unwrap();
+            } else {
+                let header = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    served_zip.len()
+                );
+                stream.write_all(header.as_bytes()).unwrap();
+                stream.write_all(&served_zip).unwrap();
+            }
+        }
+    });
+
+    let directory = tempfile::tempdir().unwrap();
+    let target = directory.path().join("onnxruntime.dll");
+    let first_url = format!("http://{address}/missing.zip");
+    let second_url = format!("http://{address}/nuget.nupkg");
+    let sources = [
+        runtime::RuntimeSource {
+            url: &first_url,
+            entry_path: "missing/onnxruntime.dll",
+            archive_limit: 1024,
+            archive_sha256: None,
+        },
+        runtime::RuntimeSource {
+            url: &second_url,
+            entry_path: "runtimes/win-x64/native/onnxruntime.dll",
+            archive_limit: zip_bytes.len() as u64,
+            archive_sha256: None,
+        },
+    ];
+    let stop = AtomicBool::new(false);
+    runtime::download_from_sources(
+        directory.path(),
+        &target,
+        &sources,
+        payload.len() as u64,
+        &expected_sha,
+        &stop,
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(&target).unwrap(), payload);
+    server.join().unwrap();
+}

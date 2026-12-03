@@ -4,6 +4,7 @@ use crate::{
 };
 use libloading::Library;
 use serde_json::{json, Value};
+use tauri::Manager;
 use std::{
     collections::HashMap,
     ffi::{c_char, CStr, CString},
@@ -318,8 +319,21 @@ impl Engine {
                 (engine.release)(engine.handle, id);
             }
             let mut subscriptions = engine.subscriptions.lock().unwrap();
-            if subscriptions.get(&workspace) == Some(&id) {
+            let was_active = subscriptions.get(&workspace) == Some(&id);
+            if was_active {
                 subscriptions.remove(&workspace);
+            }
+            drop(subscriptions);
+            if was_active && !engine.closed.load(Ordering::Acquire) {
+                if let Err(ref error) =
+                    engine.request("GET", &format!("/v1/workspaces/{workspace}"), None)
+                {
+                    if crate::projects::is_missing_workspace_error(error) {
+                        if let Some(state) = app.try_state::<crate::state::AppState>() {
+                            crate::projects::evict_missing_workspace(Some(&app), &state, &workspace);
+                        }
+                    }
+                }
             }
         });
         Ok(())

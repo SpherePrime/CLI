@@ -439,11 +439,21 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
                 };
                 *route_path = json!(format!("current-session?client_id={client}"));
             }
-            let result = if operation == "shell" {
+            let target_id = string(args, 0)?;
+            let call_result = if operation == "shell" {
                 let _running = crate::state::ShellGuard::new(&state.running_shells);
-                crate::projects::call(&state, string(args, 0)?, &route)?
+                crate::projects::call(&state, target_id, &route)
             } else {
-                crate::projects::call(&state, string(args, 0)?, &route)?
+                crate::projects::call(&state, target_id, &route)
+            };
+            let result = match call_result {
+                Ok(value) => value,
+                Err(error) => {
+                    if crate::projects::is_missing_workspace_error(&error) {
+                        crate::projects::evict_missing_workspace(Some(app), &state, target_id);
+                    }
+                    return Err(error);
+                }
             };
             if operation == "currentSession" {
                 let id = string(args, 0)?;
