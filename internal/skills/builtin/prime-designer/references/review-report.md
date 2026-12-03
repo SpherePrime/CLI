@@ -1,39 +1,14 @@
-# Review report template
+# Report what someone can reproduce
 
-Copy into the final answer (or a `DESIGN-QA.md` file in the project) and fill every row. Write in the user's language. Keep it short: facts and evidence, no praise.
+For a small fix, give the screen or file, the original trigger and the observed result after the fix. For a visual deliverable, link the finished files or identify the actual concepts. Include every requested variant. Answer in the user's language.
 
-```markdown
-## Design QA — <page or feature>
+For a broad review, lead with issues in order of user impact. For each issue record where it appears, how to trigger it, who loses access to what, and the supporting screenshot, export or measurement. Call a result verified only after observing it. Report verification limits where they affect the conclusion.
 
-**Verdict:** PASS | PASS WITH ACCEPTED ISSUES | FAIL
-**Checked:** <date>, <browser + version>, widths 320 / 390 / 768 / 1280 / 1440 / 1920, light + dark, reduced motion
+| Situation | Example of the right detail |
+| --- | --- |
+| A component fix | “At the smallest supported window the long part number now wraps. Its price and action stay in view. I repeated the check with a short part number.” Include the actual width when known. |
+| Two poster variants | Identify both exports. Explain what leads the eye in each. Give the dimensions read from the finished files. |
+| A web audit | Give tested widths, flow and result. Link the report or screenshots where available. Explain remaining warnings that affect use. |
+| A missing dependency | Name the exact check you could run and which check still needs the unavailable tool or asset. |
 
-### Design contract
-- Intent: <who, what they must understand or do>
-- Signature: <the one memorable idea>
-- System: <type pairing, scale ratio, palette roles, spacing base, motion character>
-
-### Automated audit
-- Command: `node scripts/audit.mjs <url> --dark`
-- Result: <errors> errors, <warnings> warnings, CLS <value>
-- Report: <path to report.md>
-
-### Gate results
-| Area | Status | Evidence |
-| --- | --- | --- |
-| Layout integrity (L1–L10) | ✅ / ❌ / ⚠ not verified | <screenshot file or rule output> |
-| Content resilience (C1–C7) | | <stress strings used, states shown> |
-| Accessibility (A1–A13) | | <contrast pairs, focus walk, zoom test> |
-| Visual quality (V1–V14) | | <what was judged on which screenshot> |
-| Interaction and motion (I1–I7) | | <actions performed and observed> |
-| Runtime and performance (R1–R7) | | <console, measured LCP/CLS> |
-
-### Fixed during QA
-- <defect> → <root-cause fix> (<file>)
-
-### Open issues
-- P1/P2 <issue>, <why not fixed>, <suggested fix>
-
-### Not verified
-- <check>, <reason>
-```
+A design review ends with findings. An implementation request ends with the changed deliverable and the checks that matter to its user.

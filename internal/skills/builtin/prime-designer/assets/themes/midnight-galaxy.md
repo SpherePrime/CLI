@@ -1,39 +1,19 @@
 # Midnight Galaxy
 
-A dramatic and cosmic theme with deep purples and mystical tones for impactful presentations.
+Give a repertory cinema one large, quiet film still. Preserve the frame from edge to edge, with the film title beneath its left edge and the next screening time beneath its right. Keep all lettering on a solid matte. The still holds while the visitor reads the programme.
 
 ## Color Palette
 
-- **Deep Purple**: `#2b1e3e` - Rich dark base
-- **Cosmic Blue**: `#4a4e8f` - Mystical mid-tone
-- **Lavender**: `#a490c2` - Soft accent color
-- **Silver**: `#e6e6fa` - Light highlights and text
+Canvas `#17151E` for the matte. Ink `#EDE8E4` for title and credits. Accent `#C6B3CD` for the selected showing.
 
 ## Typography
 
-- **Headers**: FreeSans Bold
-- **Body Text**: FreeSans
+Instrument Serif gives the title the scale of an end credit. Instrument Sans sets director, runtime, print format and ticket controls on one baseline.
 
 ## Best Used For
 
-Entertainment industry, gaming presentations, nightlife venues, luxury brands, creative agencies.
+For a late 35 mm screening, put the format beside the time and the curator’s note below the title. On a phone, keep the full frame and bring the showing directly beneath the title. A star field competes with the grain. Use empty matte around the still.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Deep Purple `#2b1e3e` + Silver `#e6e6fa` — 12.57:1
-- Cosmic Blue `#4a4e8f` + Silver `#e6e6fa` — 6.14:1
-- Deep Purple `#2b1e3e` + Lavender `#a490c2` — 5.41:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- None.
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 14.85:1. Canvas on Accent 9.23:1.

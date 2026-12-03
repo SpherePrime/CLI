@@ -1,38 +1,19 @@
 # Modern Minimalist
 
-A clean and contemporary theme with a sophisticated grayscale palette for maximum versatility.
+Build a type foundry proof around one editable line. Rest it on a visible baseline across the page, with a generous margin above the ascenders. Beneath it, repeat the visitor’s phrase at text size so they can judge the same letters at two scales. Put the family name and controls in a compact footer.
 
 ## Color Palette
 
-- **Charcoal**: `#36454f` - Primary dark color
-- **Slate Gray**: `#708090` - Medium gray for accents
-- **Light Gray**: `#d3d3d3` - Backgrounds and dividers
-- **White**: `#ffffff` - Text and clean backgrounds
+Canvas `#F6F6F2` for the proof sheet. Ink `#1D201F` for the specimens. Accent `#484D49` for the selected weight.
 
 ## Typography
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+Show Bricolage Grotesque Regular and Bold at their actual weights. Keep the controls in DM Mono so labels stay distinct from the face under review.
 
 ## Best Used For
 
-Tech presentations, architecture portfolios, design showcases, modern business proposals, data visualization.
+Try “Copper & Glass” to compare capitals, counters and the ampersand. On a phone, wrap the specimen across baselines and keep the footer controls in reach. A wall of alphabet tiles hides word spacing. Keep the editable phrase in context.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Charcoal `#36454f` + White `#ffffff` — 9.90:1
-- Charcoal `#36454f` + Light Gray `#d3d3d3` — 6.61:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Slate Gray `#708090` + White `#ffffff` — 4.05:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 15.16:1. Canvas on Accent 7.97:1.

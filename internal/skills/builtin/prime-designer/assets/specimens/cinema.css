@@ -1,0 +1,355 @@
+@font-face {
+  font-family: Instrument Serif;
+  src: url("../fonts/InstrumentSerif-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Instrument Serif;
+  src: url("../fonts/InstrumentSerif-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Instrument Sans;
+  src: url("../fonts/InstrumentSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Instrument Sans;
+  src: url("../fonts/InstrumentSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: IBM Plex Mono;
+  src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Big Shoulders;
+  src: url("../fonts/BigShoulders-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #222126;
+}
+
+main {
+  display: grid;
+  gap: clamp(24px, 5vw, 72px);
+  width: min(1120px, calc(100% - clamp(24px, 6vw, 120px)));
+  margin: clamp(12px, 3vw, 48px) auto;
+}
+
+article {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+}
+
+p, h1, h2, figure {
+  margin: 0;
+}
+
+.night {
+  color: #ede8e4;
+  background: #17151e;
+}
+
+.night-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: -2;
+}
+
+.night::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #170f23a8, #21152b30 42%, transparent 65%),
+    linear-gradient(0deg, #100e19cb, transparent 26%);
+  z-index: -1;
+}
+
+.night-type {
+  min-height: 60cqw;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 4.4cqw 5cqw 3.9cqw;
+}
+
+.night-series, .night-details, figcaption, .contact-footer {
+  font-size: clamp(12px, 1.28cqw, 16px);
+  line-height: 1.4;
+}
+
+.night-series, .night-details {
+  font-family: Instrument Sans, Arial, sans-serif;
+}
+
+.night-series {
+  width: fit-content;
+  text-transform: uppercase;
+  letter-spacing: .13em;
+}
+
+.night-title {
+  align-self: end;
+  width: fit-content;
+  padding-bottom: 4.8cqw;
+  font: normal 15.7cqw/.75 Instrument Serif, Georgia, serif;
+  letter-spacing: -.05em;
+}
+
+.night-title span, .night-title em {
+  display: block;
+}
+
+.night-title em {
+  padding-left: .39em;
+  font-weight: 400;
+}
+
+.night-details, .contact-footer, .bill-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5em 2em;
+}
+
+.night-details {
+  border-top: 1px solid #ede8e472;
+  padding-top: 1.45cqw;
+}
+
+.contact {
+  color: #1a251c;
+  background: #dce1d2;
+}
+
+.contact-header, .contact-footer {
+  margin-inline: 5cqw;
+}
+
+.contact-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  padding: 4.8cqw 0 3.2cqw;
+}
+
+.contact-header h2 {
+  font: 700 11.6cqw/.9 Instrument Sans, Arial, sans-serif;
+  letter-spacing: -.058em;
+  word-spacing: .065em;
+}
+
+.contact-header p {
+  margin-bottom: .15em;
+  font: 700 2.7cqw/.97 Instrument Sans, Arial, sans-serif;
+  letter-spacing: -.045em;
+}
+
+.film-strip {
+  display: grid;
+  grid-template-columns: 1fr 1.27fr 1fr;
+  gap: .7cqw;
+  margin-inline: 2cqw;
+  padding: 1.35cqw .85cqw .85cqw;
+  background: #19201a;
+  color: #e4d7a8;
+}
+
+.film-strip img {
+  display: block;
+  width: 100%;
+  height: 23.55cqw;
+  object-fit: cover;
+}
+
+figcaption, .contact-footer {
+  font-family: IBM Plex Mono, monospace;
+}
+
+figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: .7em;
+  padding-top: .6em;
+  font-size: clamp(11px, 1.15cqw, 14px);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+
+figcaption span {
+  color: #efb76e;
+}
+
+.contact-footer {
+  margin-block: 4.5cqw 2.65cqw;
+  padding-top: 1.25cqw;
+  border-top: 2px solid currentColor;
+}
+
+.bill {
+  background: #f0dfb7;
+  color: #282018;
+}
+
+.bill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("paper.webp") repeat;
+  mix-blend-mode: soft-light;
+  opacity: .46;
+  pointer-events: none;
+}
+
+.bill-series, .bill-footer, .bill-title {
+  margin-inline: 5.4cqw;
+}
+
+.bill-series {
+  display: flex;
+  align-items: center;
+  gap: 2.4cqw;
+  padding-block: 3.2cqw;
+  font: italic 4.15cqw/1 Instrument Serif, Georgia, serif;
+  letter-spacing: -.02em;
+}
+
+.bill-series::before, .bill-series::after {
+  content: "";
+  flex: 1;
+  height: .75cqw;
+  border-block: 1px solid;
+}
+
+.bill-title {
+  font: 700 23.7cqw/.85 Big Shoulders, Impact, sans-serif;
+  letter-spacing: -.012em;
+  text-transform: uppercase;
+}
+
+.bill-line {
+  display: flex;
+  align-items: center;
+  gap: 2.3cqw;
+}
+
+.bill-line + .bill-line {
+  margin-top: .65cqw;
+  color: #952f20;
+}
+
+.bill-line:first-child::after, .bill-line:last-child::before {
+  content: "";
+  flex: 1;
+  height: 14.5cqw;
+  background: repeating-linear-gradient(to bottom, currentColor 0 .45cqw, transparent .45cqw 1.65cqw);
+}
+
+.bill-footer {
+  border-block: .45cqw solid currentColor;
+  margin-block: 2.8cqw 3.3cqw;
+  padding: 1.2cqw .1cqw 1.55cqw;
+  font: italic 3.5cqw/1.1 Instrument Serif, Georgia, serif;
+}
+
+.bill-footer strong {
+  font-style: normal;
+  font-weight: 400;
+}
+
+@container (max-width: 580px) {
+  .night-type {
+    min-height: 118cqw;
+    padding: 6cqw;
+  }
+
+  .night-still {
+    object-position: 70% center;
+  }
+
+  .night-title {
+    font-size: 24cqw;
+    padding-bottom: 9cqw;
+  }
+
+  .night-details {
+    padding-top: 3cqw;
+    flex-wrap: wrap;
+  }
+
+  .contact-header {
+    padding-block: 8cqw 5cqw;
+  }
+
+  .contact-header p {
+    font-size: 3.4cqw;
+  }
+
+  .film-strip {
+    grid-template-columns: 1fr 1fr;
+    gap: 3cqw 1.5cqw;
+    padding: 2cqw;
+  }
+
+  .film-strip figure:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .film-strip img {
+    height: 29cqw;
+  }
+
+  .film-strip figure:first-child img {
+    height: 40cqw;
+    object-position: 50% 46%;
+  }
+
+  .contact-footer {
+    margin-block: 6cqw 5cqw;
+    padding-top: 3cqw;
+    flex-wrap: wrap;
+  }
+
+  .bill-series {
+    padding-block: 6cqw 5cqw;
+    font-size: 6.2cqw;
+  }
+
+  .bill-title {
+    font-size: 31cqw;
+  }
+
+  .bill-line:first-child::after, .bill-line:last-child::before {
+    height: 19cqw;
+  }
+
+  .bill-footer {
+    margin-block: 5cqw 6cqw;
+    padding-block: 3cqw;
+    gap: 1em;
+    font-size: 5.1cqw;
+  }
+}

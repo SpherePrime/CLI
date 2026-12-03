@@ -1,37 +1,19 @@
 # Arctic Frost
 
-A cool and crisp winter-inspired theme that conveys clarity, precision, and professionalism.
+Build a Nordic ski finish board around the winning time. Set the digits high on the left, with the event and distance tucked against their baseline. Below, give each finisher one ruled row. Align the time gaps on their decimal point so a spectator can see where the race opened up.
 
 ## Color Palette
 
-- **Ice Blue**: `#d4e4f7` - Light backgrounds and highlights
-- **Steel Blue**: `#4a6fa5` - Primary accent color
-- **Silver**: `#c0c0c0` - Metallic accent elements
-- **Crisp White**: `#fafafa` - Clean backgrounds and text
+Canvas `#EFF5F8` for the board. Ink `#142937` for names and times. Accent `#245398` for the selected split.
 
 ## Typography
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+Big Shoulders Bold sets the winning time. DM Mono keeps fractions lined up. Use Work Sans for long names and let them wrap within their column.
 
 ## Best Used For
 
-Healthcare presentations, technology solutions, winter sports, clean tech, pharmaceutical content.
+For a 10 km result, a split selector switches the same rows between halfway and finish. On a phone, keep rank, name and gap together. Frosted panels blur the digits. Use a solid timing strip.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Steel Blue `#4a6fa5` + Crisp White `#fafafa` — 4.90:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Ice Blue `#d4e4f7` + Steel Blue `#4a6fa5` — 3.95:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- Silver `#c0c0c0`
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 13.61:1. Canvas on Accent 6.90:1.

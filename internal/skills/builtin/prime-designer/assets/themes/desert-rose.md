@@ -1,38 +1,19 @@
 # Desert Rose
 
-A soft and sophisticated theme with dusty, muted tones perfect for elegant presentations.
+Treat a fabric order page as an open swatch book. Give one unretouched weave photograph half the spread. Crop close enough to count threads while leaving one selvedge visible. Across the fold, line up dye lot, bolt width and price per metre above the length field.
 
 ## Color Palette
 
-- **Dusty Rose**: `#d4a5a5` - Soft primary color
-- **Clay**: `#b87d6d` - Earthy accent
-- **Sand**: `#e8d5c4` - Warm neutral backgrounds
-- **Deep Burgundy**: `#5d2e46` - Rich dark contrast
+Canvas `#F5E5DA` for the order sheet. Ink `#3C262A` for specifications. Accent `#8E3F4A` for the sample-order button.
 
 ## Typography
 
-- **Headers**: FreeSans Bold
-- **Body Text**: FreeSans
+Use Young Serif for the cloth name and Instrument Sans for dimensions, prices and controls. Give the weave photograph a scale caption.
 
 ## Best Used For
 
-Fashion presentations, beauty brands, wedding planning, interior design, boutique businesses.
+For a madder linen, choosing a colourway changes the photographed cloth and its named dye lot together. At phone width put the length field directly below the image and price. A pink filter changes the apparent dye. Keep the cloth photograph neutral.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Sand `#e8d5c4` + Deep Burgundy `#5d2e46` — 7.58:1
-- Dusty Rose `#d4a5a5` + Deep Burgundy `#5d2e46` — 5.00:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Clay `#b87d6d` + Deep Burgundy `#5d2e46` — 3.18:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 11.38:1. Canvas on Accent 5.78:1.

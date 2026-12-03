@@ -1,39 +1,19 @@
 # Ocean Depths
 
-A professional and calming maritime theme that evokes the serenity of deep ocean waters.
+Give a harbour tide table one continuous curve across a ruled time axis. Mark each turning point with its local time and height. Place the station, date, time zone and height datum directly above the plot. The table underneath repeats high and low waters in chronological order.
 
 ## Color Palette
 
-- **Deep Navy**: `#1a2332` - Primary background color
-- **Teal**: `#2d8b8b` - Accent color for highlights and emphasis
-- **Seafoam**: `#a8dadc` - Secondary accent for lighter elements
-- **Cream**: `#f1faee` - Text and light backgrounds
+Canvas `#EAF4F0` for the chart paper. Ink `#112E3B` for readings and axes. Accent `#186562` for the selected tide.
 
 ## Typography
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+Use IBM Plex Serif for the station name. Red Hat Mono keeps hours and heights aligned, with units in the column headings.
 
 ## Best Used For
 
-Corporate presentations, financial reports, professional consulting decks, trust-building content.
+Selecting a low-water row marks its point on the curve and exposes the same value to keyboard users. On narrow screens, keep both end times visible and move intermediate labels into the table. Decorative waves imply readings between samples. Plot only the supplied observations or predictions.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Deep Navy `#1a2332` + Cream `#f1faee` — 14.77:1
-- Deep Navy `#1a2332` + Seafoam `#a8dadc` — 10.32:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Deep Navy `#1a2332` + Teal `#2d8b8b` — 3.89:1
-- Teal `#2d8b8b` + Cream `#f1faee` — 3.80:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 12.65:1. Canvas on Accent 6.08:1.

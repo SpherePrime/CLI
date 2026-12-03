@@ -1,40 +1,19 @@
 # Tech Innovation
 
-A neon theme with Electric Blue and Neon Cyan on dark gray. Use it only when the user explicitly asks for a neon look; a tech or AI subject alone is not a reason.
+Use this direction only when the user explicitly requests neon. Build a synth patch editor around one luminous oscilloscope trace on a flat charcoal field. Align the waveform cursor with its time readout below the scope. Put attack, decay, sustain and release on a separate row of labelled controls.
 
 ## Color Palette
 
-- **Electric Blue**: `#0066ff` - Vibrant primary accent
-- **Neon Cyan**: `#00ffff` - Bright highlight color
-- **Dark Gray**: `#1e1e1e` - Deep backgrounds
-- **White**: `#ffffff` - Clean text and contrast
+Canvas `#11151C` for the chassis. Ink `#E1E9EB` for labels and values. Accent `#43F4DB` for the trace and active control.
 
 ## Typography
 
-- **Headers**: DejaVu Sans Bold
-- **Body Text**: DejaVu Sans
+Tektur Medium sets the patch name. JetBrains Mono aligns parameter values, including their units. Keep the scale labels steady as values change.
 
 ## Best Used For
 
-Projects where the user explicitly asked for a neon or cyber look.
+For a bass patch, adjusting attack redraws the onset and updates its value in milliseconds. At phone width, keep the scope above two rows of controls. Glowing type makes small readouts bloom. Confine the light to the trace and give the active control a solid fill.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Dark Gray `#1e1e1e` + White `#ffffff` — 16.67:1
-- Neon Cyan `#00ffff` + Dark Gray `#1e1e1e` — 13.30:1
-- Electric Blue `#0066ff` + White `#ffffff` — 4.83:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Electric Blue `#0066ff` + Neon Cyan `#00ffff` — 3.85:1
-- Electric Blue `#0066ff` + Dark Gray `#1e1e1e` — 3.45:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 14.86:1. Canvas on Accent 13.24:1.

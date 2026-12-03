@@ -1,76 +1,20 @@
-# Motion, 3D, and 2D art
+# Make artwork for its destination
 
-Implementation techniques for UI motion (tokens, springs, enter and exit, FLIP, View Transitions, scroll, text, micro-interactions, performance) are in `motion-craft.md`.
+## Poster, still image or illustration
 
-## Motion spec
+1. Set the intended format and dimensions. Take the title, factual details, supplied art and brand rules from the brief. If a necessary event detail is missing, omit it or ask for it before producing a final that depends on it.
+2. Place the focal subject and title first. Allocate space for the next fact the viewer needs. In a repair notice that might be the service offered and a contact method. Inspect a draft at thumbnail size before adding smaller type.
+3. Choose assets that support the subject. Check rights, resolution and the intended crop. Use an original diagram or type-led layout if suitable pictures are unavailable. Keep literal copy as real text during editing, especially names and Cyrillic.
+4. Export the requested file(s). Open each final PNG, PDF or other asset in an image or document viewer. Inspect at reading size and at full size for cut letters, clipping, unwanted transparency, poor crops and encoding artifacts. Check pixel dimensions for screen or physical size, font handling and the specified print profile for print. A browser is optional for static artwork.
 
-Write one line per important animation before building it:
+## Animated image
 
-| Field | Example |
-| --- | --- |
-| Trigger | Click "Disassemble" |
-| Purpose | Show how 15 modules fit together |
-| Subject and path | Each module moves along its assembly axis, 0.6–1.2 units |
-| Duration / delay / stagger | 700ms, stagger 40ms outer → inner |
-| Easing | `power3.out` in, `power2.inOut` back |
-| Rest state | Exploded view, labels fade in after 200ms |
-| Interruption | Clicking again reverses from the current progress |
-| Reduced motion | Instant switch with a 150ms cross-fade, labels shown |
-| Cost | Transforms only, no shadow map updates during motion |
+Decide what the viewer learns between the first and last frame. Block the key poses first, then add intermediate frames. Preserve a clear silhouette at the delivery size. For an intentional loop, play through the last-to-first join twice and watch for a jump or flash. Check dimensions, total duration, file size and any destination limit on the exported file. Provide a useful still when requested or needed by the delivery surface.
 
-Rules:
+The bundled Python helpers live in `assets/gif-tools/core/`. Install `assets/gif-tools/requirements.txt` into an isolated environment if using them. `gif_builder.py` assembles frames; `validators.py` exposes `validate_gif(path, is_emoji=True)` for the bundled Slack-oriented checks. Inspect the returned fields as well as playback. Use the actual destination's current limits for delivery.
 
-- Motion explains causality, hierarchy, state, or space. If removing an animation loses nothing, remove it.
-- A few deliberate moments beat animating every section on scroll.
-- Animate `transform` and `opacity`, or renderer-native properties. No global `will-change`.
-- Time-based, not frame-based (`delta` from the clock).
-- Interruptible: any animation can be reversed or replaced mid-flight without jumps.
-- Ambient loops need a reason and a pause path; pause in hidden tabs (`visibilitychange`) and offscreen (`IntersectionObserver`).
-- Audio is opt-in, user-initiated, adjustable, and never required to understand content.
-- `prefers-reduced-motion: reduce` in both CSS and JS: remove parallax, camera drift, autoplay loops, and scroll scrubbing; keep state changes as instant or cross-fade.
+## Interactive 3D
 
-Test: repeated triggers, rapid toggling, interruption, resize mid-animation, touch, back/forward navigation, hidden tab, reduced motion.
+Use a scene when depth helps someone understand a shape, material or assembly. Start with a readable silhouette and camera, then add material and light. For an exploded view, spread parts along their assembly axes, attach labels to real parts and give the user reset and reassemble controls. Keep the same information available in text and a still image if the graphics context fails.
 
-## 3D
-
-Use 3D when volume, material, spatial relationship, assembly, or direct manipulation is the subject. A strong photo or illustration is often better.
-
-Design the object before the renderer:
-
-- **Form:** recognizable silhouette, correct proportions and scale, intentional detail budget.
-- **Material:** response appropriate to the subject (paper, metal, glass, fabric, ceramic, plastic). Metals need an environment map to read as metal.
-- **Light:** key direction, softness, environment, contact shadow, separation from background, readable contrast with overlaid UI.
-- **Camera:** position, FOV, framing on desktop and on a 390px portrait screen, orbit limits, initial pose, reset.
-- **Source:** licensed model with attribution, custom model, or procedural geometry. Compress (Draco/Meshopt, KTX2) and record the source.
-- **Interaction:** input mapping, hover/selected states, transitions, reset, loading progress, error, non-WebGL fallback.
-
-Renderer checklist:
-
-- Check the installed library version and its docs before using APIs.
-- Size renderer to the container with `ResizeObserver`; set drawing-buffer size and camera aspect on resize.
-- Cap `devicePixelRatio` (≤ 2, lower on weak GPUs); render on demand when the scene is static.
-- Pause when offscreen or hidden; lazy-load heavy scenes below the fold.
-- Dispose geometries, materials, textures, render targets, controls, observers, and listeners on teardown.
-- Profile before adding shadows, post-processing, large textures, or a second canvas.
-- Labels, controls, and essential information live in semantic HTML, never only in canvas.
-- Touch: one-finger page scroll still works; rotation requires a deliberate gesture or a dedicated area; `touch-action` set accordingly.
-- Fallback: a poster image plus the same information and controls when WebGL or the asset fails.
-
-QA for 3D adds: framing at every test width, resize while animating, context loss, slow-network loading state, GPU memory after repeated open/close, frame time while interacting.
-
-## 2D art, posters, and graphics
-
-- Write a short visual philosophy first (4–6 paragraphs): movement, form and space, color and material, scale and rhythm, composition, hierarchy. Then make the piece express it.
-- Minimal text, clear margins, deliberate negative space, one focal point.
-- Do not imitate a living artist's signature style.
-- Refine the existing composition in a second pass instead of adding elements.
-- Local fonts are in `assets/fonts/` with their licenses; always declare a fallback.
-- Export checks: correct dimensions and DPI for the destination, color profile (sRGB for screen), text converted or embedded for print, file size reasonable.
-
-## Slack GIFs
-
-Tools in `assets/gif-tools/` (`gif_builder.py`, `frame_composer.py`, `easing.py`, `validators.py`).
-
-- Emoji: 128 × 128, under ~3s, 48–128 colors. Message GIF: 480 × 480.
-- 10–30 FPS; use easing, thick lines, layered shapes, strong contrast.
-- Run `validators.validate_gif()` on the output and report its result.
+Fit the camera to the container on resize, cap rendering resolution for the target device, pause invisible work and release graphics resources when leaving the scene. Test the initial view, drag or keyboard alternative, interrupted reversal, reset, resize, reduced motion and unavailable WebGL. Inspect the fallback and controls on the real surface.

@@ -1,38 +1,19 @@
 # Forest Canopy
 
-A natural and grounded theme featuring earth tones inspired by dense forest environments.
+Draw a walking route as a vertical line down the left edge of a trail board. Branch the line only at a real junction. Mark the current junction with a large numbered disk and give the next turn the full width beside it. Distance markers count from the trailhead.
 
 ## Color Palette
 
-- **Forest Green**: `#2d4a2b` - Primary dark green
-- **Sage**: `#7d8471` - Muted green accent
-- **Olive**: `#a4ac86` - Light accent color
-- **Ivory**: `#faf9f6` - Backgrounds and text
+Canvas `#24382F` for the sign face. Ink `#F4F0DC` for directions. Accent `#E3BF77` for the current junction.
 
 ## Typography
 
-- **Headers**: FreeSerif Bold
-- **Body Text**: FreeSans
+National Park Bold carries destination names. Pair arrows with written directions. Set distances in IBM Plex Mono at a consistent width.
 
 ## Best Used For
 
-Environmental presentations, sustainability reports, outdoor brands, wellness content, organic products.
+At the fork to Cedar Pond, label both branches with their destination and distance. On a phone, straighten the branches into indented alternatives under the fork, preserving walking order. Decorative contour lines can read as paths. Leave unused ground on the sign blank.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Forest Green `#2d4a2b` + Ivory `#faf9f6` — 9.38:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Forest Green `#2d4a2b` + Olive `#a4ac86` — 4.15:1
-- Sage `#7d8471` + Ivory `#faf9f6` — 3.69:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- None.
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 10.91:1. Canvas on Accent 7.13:1.

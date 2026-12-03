@@ -1,37 +1,19 @@
 # Botanical Garden
 
-A fresh and organic theme featuring vibrant garden-inspired colors for lively presentations.
+Make a herbarium sheet for a seed bank accession. Mount one pressed specimen diagonally across the left two thirds, leaving air around the leaf tips. A small ruled label in the lower right carries the place, collector and collection date. Keep the scale bar with the specimen at every size.
 
 ## Color Palette
 
-- **Fern Green**: `#4a7c59` - Rich natural green
-- **Marigold**: `#f9a620` - Bright floral accent
-- **Terracotta**: `#b7472a` - Earthy warm tone
-- **Cream**: `#f5f3ed` - Soft neutral backgrounds
+Canvas `#F3EFDF` for the mounting sheet. Ink `#283526` for specimen notes. Accent `#3F6037` for the accession tab.
 
 ## Typography
 
-- **Headers**: DejaVu Serif Bold
-- **Body Text**: DejaVu Sans
+Set the Latin binomial in Crimson Pro Italic, including the lowercase species name. Work Sans handles collection details at a single reading size.
 
 ## Best Used For
 
-Garden centers, food presentations, farm-to-table content, botanical brands, natural products.
+A yarrow record can pair the whole stem with one magnified flower head keyed to a letter on the sheet. On narrow screens the label sits below the image. Replace decorative vines with a close crop of the identifying leaf.
 
 ## Verified contrast pairs
 
-Measured with `scripts/contrast.mjs` (WCAG 2.2). Use only these pairs for text and controls.
-
-**Body text (≥ 4.5:1)**
-
-- Terracotta `#b7472a` + Cream `#f5f3ed` — 4.79:1
-
-**Large text ≥ 24px, icons, borders, focus rings (3–4.5:1)**
-
-- Fern Green `#4a7c59` + Cream `#f5f3ed` — 4.38:1
-
-**Decoration only (fails 3:1 with every other swatch)**
-
-- Marigold `#f9a620`
-
-Pairs not listed fail WCAG for text. Derive tints and shades in OKLCH and re-run the checker before adding new pairs.
+Ink on Canvas 11.20:1. Canvas on Accent 6.20:1.
