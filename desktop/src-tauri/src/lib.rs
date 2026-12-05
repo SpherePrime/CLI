@@ -26,6 +26,7 @@ mod projects;
 mod project_creation;
 mod redact;
 mod remote;
+mod reveal;
 mod settings;
 mod sudo;
 mod speech;

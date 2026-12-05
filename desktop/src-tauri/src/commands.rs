@@ -33,34 +33,6 @@ pub async fn desktop_call(
     result
 }
 
-fn reveal_in_file_manager(target: &std::path::Path) -> HostResult<()> {
-    if target.is_dir() {
-        open::that(target)?;
-        return Ok(());
-    }
-    #[cfg(target_os = "windows")]
-    {
-        std::process::Command::new("explorer")
-            .arg(format!("/select,{}", target.display()))
-            .spawn()?;
-        Ok(())
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg("-R")
-            .arg(target)
-            .spawn()?;
-        Ok(())
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let parent = target.parent().unwrap_or(target);
-        open::that(parent)?;
-        Ok(())
-    }
-}
-
 fn urlencoding(value: &str) -> String {
     url::form_urlencoded::byte_serialize(value.as_bytes()).collect()
 }
@@ -620,7 +592,7 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
             let workspace_id = args.first().and_then(Value::as_str).unwrap_or("");
             let raw_path = args.get(1).and_then(Value::as_str).unwrap_or("");
             let target = crate::media::resolve_reveal_target(&state, workspace_id, raw_path)?;
-            reveal_in_file_manager(&target)?;
+            crate::reveal::in_file_manager(&target)?;
             Ok(Value::Null)
         }
         "openPath" => {
