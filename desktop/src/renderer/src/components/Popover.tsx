@@ -65,20 +65,22 @@ export function Popover({
   const [placement, setPlacement] = useState<'above' | 'below'>('above')
   const [position, setPosition] = useState(() => {
     const rect = anchor.current?.getBoundingClientRect()
-    if (!rect) return { left: 0, top: 0, maxHeight: 400 }
+    if (!rect) return { left: 0, top: 0, maxHeight: 400, width }
     const scale = effectiveZoom(portalTarget)
     const vw = window.innerWidth / scale
     const vh = window.innerHeight / scale
+    const resolvedWidth = Math.min(width, vw - 24)
     const top = rect.top / scale
     const bottom = rect.bottom / scale
     const left = rect.left / scale
     const right = rect.right / scale
     const above = top > vh - bottom
-    const preferred = align === 'end' ? right - width : left
+    const preferred = align === 'end' ? right - resolvedWidth : left
     return {
-      left: Math.max(12, Math.min(preferred, vw - width - 12)),
-      top: above ? Math.max(12, top - 400 - 8) : bottom + 8,
-      maxHeight: Math.max(80, above ? top - 20 : vh - bottom - 20)
+      left: Math.round(Math.max(12, Math.min(preferred, vw - resolvedWidth - 12))),
+      top: Math.round(above ? Math.max(12, top - 400 - 8) : bottom + 8),
+      maxHeight: Math.round(Math.max(80, above ? top - 20 : vh - bottom - 20)),
+      width: Math.round(resolvedWidth)
     }
   })
   const popoverId = useMemo(() => nextPopoverId++, [])
@@ -104,17 +106,23 @@ export function Popover({
   }, [anchor, popoverId])
 
   useLayoutEffect(() => {
+    let frame = 0
+    let pendingScroll = false
+    const inFixedChrome = Boolean(anchor.current?.closest('.titlebar'))
+
     const place = (fromScroll = false) => {
+      frame = 0
       const anchorEl = anchor.current
       if (!anchorEl) return
       const rect = anchorEl.getBoundingClientRect()
-      if (fromScroll && isAnchorClipped(anchorEl, rect)) {
+      if (fromScroll && !inFixedChrome && isAnchorClipped(anchorEl, rect)) {
         closeRef.current()
         return
       }
       const scale = effectiveZoom(portalTarget)
       const vw = window.innerWidth / scale
       const vh = window.innerHeight / scale
+      const resolvedWidth = Math.min(width, vw - 24)
       const top = rect.top / scale
       const bottom = rect.bottom / scale
       const left = rect.left / scale
@@ -124,34 +132,53 @@ export function Popover({
       setPlacement((current) => (current === nextPlacement ? current : nextPlacement))
       const available = Math.max(80, above ? top - 20 : vh - bottom - 20)
       const height = Math.min(panel.current?.scrollHeight || 400, available)
-      const preferred = align === 'end' ? right - width : left
-      const nextLeft = Math.round(Math.max(12, Math.min(preferred, vw - width - 12)))
+      const preferred = align === 'end' ? right - resolvedWidth : left
+      const nextLeft = Math.round(Math.max(12, Math.min(preferred, vw - resolvedWidth - 12)))
       const nextTop = Math.round(above ? Math.max(12, top - height - 8) : bottom + 8)
       const nextMaxHeight = Math.round(available)
+      const nextWidth = Math.round(resolvedWidth)
       setPosition((current) =>
         current.left === nextLeft &&
         current.top === nextTop &&
-        current.maxHeight === nextMaxHeight
+        current.maxHeight === nextMaxHeight &&
+        current.width === nextWidth
           ? current
-          : { left: nextLeft, top: nextTop, maxHeight: nextMaxHeight }
+          : { left: nextLeft, top: nextTop, maxHeight: nextMaxHeight, width: nextWidth }
       )
     }
+
+    const schedule = (fromScroll: boolean) => {
+      if (fromScroll) pendingScroll = true
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        const wasScroll = pendingScroll
+        pendingScroll = false
+        place(wasScroll)
+      })
+    }
+
     place(false)
-    const observer = new ResizeObserver(() => place(false))
+    const observer = new ResizeObserver(() => schedule(false))
     if (panel.current) observer.observe(panel.current)
     const onScroll = (event: Event) => {
+      if (inFixedChrome) return
       const target = event.target as Node | null
       if (!target || panel.current?.contains(target)) return
       if (anchor.current && target instanceof Node && !target.contains(anchor.current)) return
-      place(true)
+      schedule(true)
     }
-    const onResize = () => place(false)
+    const onResize = () => schedule(false)
     window.addEventListener('resize', onResize)
-    window.addEventListener('scroll', onScroll, true)
+    if (!inFixedChrome) {
+      window.addEventListener('scroll', onScroll, true)
+    }
     return () => {
+      if (frame) cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('resize', onResize)
-      window.removeEventListener('scroll', onScroll, true)
+      if (!inFixedChrome) {
+        window.removeEventListener('scroll', onScroll, true)
+      }
     }
   }, [anchor, width, align, portalTarget])
 
@@ -190,9 +217,6 @@ export function Popover({
     }
   }, [anchor, popoverId])
 
-  const scale = effectiveZoom(portalTarget)
-  const resolvedWidth = Math.min(width, window.innerWidth / scale - 24)
-
   return createPortal(
     <div
       ref={panel}
@@ -200,7 +224,7 @@ export function Popover({
       data-placement={placement}
       onMouseDown={(event) => event.stopPropagation()}
       aria-label={label}
-      style={{ ...position, width: resolvedWidth }}
+      style={position}
     >
       {children}
     </div>,

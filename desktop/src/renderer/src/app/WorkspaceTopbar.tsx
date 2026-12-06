@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { sessionTitle } from '../../../shared/sessionTitle'
 import { shortcutLabel } from '../../../shared/keybindings'
 import { useShortcuts } from '../features/shortcuts/shortcutStore'
@@ -53,6 +54,7 @@ export function WorkspaceTopbar({
   const { t } = useI18n()
   const shortcuts = useShortcuts()
   const isDesigner = w.project?.kind === 'designer'
+  const handleRefreshLimits = useCallback(() => w.refreshPrimeLimits(true), [w.refreshPrimeLimits])
   const reconnecting = w.project?.connection === 'reconnecting'
   const ready = w.info.runtime === 'ready' && !reconnecting
   const status = reconnecting
@@ -140,7 +142,7 @@ export function WorkspaceTopbar({
         )}
         <PrimeLimitsWidget
           limits={w.primeLimits}
-          onRefresh={() => w.refreshPrimeLimits(true)}
+          onRefresh={handleRefreshLimits}
           onOpenBilling={openBilling}
         />
         <button

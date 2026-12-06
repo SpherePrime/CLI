@@ -138,13 +138,17 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [settingsTab, setSettingsTab] = useState('appearance')
   const [billingOverlay, setBillingOverlay] = useState<BillingOverlayReason | null>(null)
   const [dismissedExhaustedKey, setDismissedExhaustedKey] = useState('')
+  const openBillingModal = useCallback(() => setBillingOverlay('manual'), [])
   useEffect(() => {
     const openSettings = (event: Event) => {
       const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab
       setSettingsTab(tab || 'appearance')
       setModal('settings')
     }
-    const openBilling = () => setBillingOverlay('manual')
+    const openBilling = (event: Event) => {
+      const reason = (event as CustomEvent<{ reason?: BillingOverlayReason }>).detail?.reason
+      setBillingOverlay(reason === 'exhausted' ? 'exhausted' : 'manual')
+    }
     window.addEventListener('prime:open-settings', openSettings)
     window.addEventListener('prime:open-billing', openBilling)
     return () => {
@@ -538,7 +542,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           toolsOpen={workbench && !isDesigner}
           toggleTools={toggleTerminal}
           openCommands={() => setModal('commands')}
-          openBilling={() => setBillingOverlay('manual')}
+          openBilling={openBillingModal}
           customAgentsOpen={isCustomAgents}
         />
       </Titlebar>

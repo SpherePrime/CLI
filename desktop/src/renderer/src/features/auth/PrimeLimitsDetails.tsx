@@ -108,7 +108,7 @@ export function PrimeLimitsDetails({
             onClick={() => void onRefresh()}
           >
             <RefreshCw size={12} className={refreshing ? 'spin' : undefined} aria-hidden="true" />
-            <span>{refreshing ? t('Обновляем…') : t('Обновить')}</span>
+            <span>{t('Обновить')}</span>
           </button>
         )}
       </div>

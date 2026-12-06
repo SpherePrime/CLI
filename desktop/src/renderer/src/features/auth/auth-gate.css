@@ -831,6 +831,9 @@
 }
 
 .topbar-limits {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 30px;
   min-width: 0;
   padding: 0 10px;
@@ -841,6 +844,7 @@
   color: var(--secondary);
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
@@ -910,53 +914,22 @@
   align-items: center;
   min-width: 0;
   gap: 2px;
+  line-height: 1;
 }
 
 .topbar-limits-item {
   display: inline-flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: center;
-  gap: 2px;
-  line-height: 1;
-}
-
-.topbar-limits-item-row {
-  display: inline-flex;
   align-items: baseline;
   gap: 4px;
-}
-
-.topbar-limits-mini-bar {
-  display: block;
-  width: 100%;
-  height: 2px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--border) 90%, transparent);
-  overflow: hidden;
-}
-
-.topbar-limits-mini-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--green);
-  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.topbar-limits-mini-fill.is-warn {
-  background: var(--amber);
-}
-
-.topbar-limits-mini-fill.is-critical {
-  background: var(--red);
+  line-height: 1;
 }
 
 .topbar-limits-pct,
 .topbar-limits-compact-max {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -1035,9 +1008,19 @@
   line-height: 1.45;
 }
 
+.prime-popover.prime-limits-popover {
+  background: color-mix(in srgb, var(--surface) 97%, var(--bg));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  contain: layout style;
+}
+
 .prime-limits-refresh {
-  min-height: 26px;
-  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
   gap: 5px;
   border-radius: 8px;
   border: 1px solid var(--border);
@@ -1045,7 +1028,12 @@
   color: var(--secondary);
   font-size: 11.5px;
   font-weight: 500;
+  line-height: 1;
   flex-shrink: 0;
+}
+
+.prime-limits-refresh svg {
+  will-change: transform;
 }
 
 .prime-limits-refresh:hover:not(:disabled) {

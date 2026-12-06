@@ -439,6 +439,7 @@ func TestStream_LimitExceeded429UpdatesCache(t *testing.T) {
 	require.ErrorAs(t, err, &provErr)
 	require.Equal(t, http.StatusTooManyRequests, provErr.StatusCode)
 	require.Contains(t, provErr.Message, "5h limit reached")
+	require.False(t, provErr.IsRetryable())
 
 	cached, ok := store.Cached()
 	require.True(t, ok)

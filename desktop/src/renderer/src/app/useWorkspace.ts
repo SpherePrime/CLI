@@ -800,8 +800,16 @@ export function useWorkspace() {
             sessionId: payload.session_id,
             busy: false
           })
-          if (payload.error && !payload.cancelled && !/context canceled/i.test(payload.error))
-            setError(payload.error)
+          if (payload.error && !payload.cancelled && !/context canceled/i.test(payload.error)) {
+            if (/PLUGIN_LIMIT_EXCEEDED|TARIFF_LIMIT_EXCEEDED|limit exceeded|limit reached/i.test(payload.error)) {
+              void refreshPrimeLimits(false)
+              window.dispatchEvent(
+                new CustomEvent('prime:open-billing', { detail: { reason: 'exhausted' } })
+              )
+            } else {
+              setError(payload.error)
+            }
+          }
         }
         void refreshLight()
       }

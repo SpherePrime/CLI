@@ -57,6 +57,10 @@ type ProviderError struct {
 	// events ride inside an already-successful 200 response, so the status
 	// code alone cannot signal that a retry may succeed.
 	TransientError bool
+
+	// NonRetryable explicitly prevents automatic retries even when StatusCode
+	// would otherwise be treated as retryable (for example, tariff/quota exhaustion 429).
+	NonRetryable bool
 }
 
 func (m *ProviderError) Error() string {
@@ -79,6 +83,9 @@ func (m *ProviderError) Unwrap() error {
 // condition (408, 409, 429, or any 5xx), or if the cause is a transient
 // HTTP/2 transport error.
 func (m *ProviderError) IsRetryable() bool {
+	if m.NonRetryable {
+		return false
+	}
 	if m.TransientError {
 		return true
 	}

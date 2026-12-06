@@ -296,7 +296,8 @@ describe('PrimeLimitsWidget and PrimeLimitsDetails', () => {
     expect(markup).not.toContain('Учёт кэша')
     expect(markup).toContain('disabled=""')
     expect(markup).toContain('aria-busy="true"')
-    expect(markup).toContain('Обновляем…')
+    expect(markup).toContain('Обновить')
+    expect(markup).toContain('spin')
   })
 })
 

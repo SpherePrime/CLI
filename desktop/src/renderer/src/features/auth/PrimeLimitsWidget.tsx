@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import type { PrimeAILimits } from '../../../../shared/contracts'
 import { Popover } from '../../components/Popover'
 import { useI18n } from '../../i18n'
@@ -11,7 +11,7 @@ import {
   isUnlimitedLimitWindow
 } from './primeLimitsFormat'
 
-export function PrimeLimitsWidget({
+export const PrimeLimitsWidget = memo(function PrimeLimitsWidget({
   limits,
   onRefresh,
   onOpenBilling
@@ -24,6 +24,25 @@ export function PrimeLimitsWidget({
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const refreshingRef = useRef(false)
+
+  const handleClose = useCallback(() => setOpen(false), [])
+  const handleRefresh = useCallback(async () => {
+    if (refreshingRef.current) return
+    refreshingRef.current = true
+    setRefreshing(true)
+    try {
+      await onRefresh()
+    } finally {
+      refreshingRef.current = false
+      setRefreshing(false)
+    }
+  }, [onRefresh])
+
+  const handleOpenBilling = useCallback(() => {
+    setOpen(false)
+    onOpenBilling?.()
+  }, [onOpenBilling])
 
   if (!limits?.available) return null
 
@@ -67,15 +86,6 @@ export function PrimeLimitsWidget({
   }
   const tooltip = tooltipParts.join(' · ')
 
-  async function handleRefresh() {
-    setRefreshing(true)
-    try {
-      await onRefresh()
-    } finally {
-      setRefreshing(false)
-    }
-  }
-
   return (
     <>
       <button
@@ -93,18 +103,8 @@ export function PrimeLimitsWidget({
         <span className="topbar-limits-pair">
           {hasFiveHour && (
             <span className="topbar-limits-item">
-              <span className="topbar-limits-item-row">
-                <span className="topbar-limits-prefix">{t('5ч')} </span>
-                <span className={`topbar-limits-pct is-${fiveHourLevel}`}>{fiveHourText}</span>
-              </span>
-              {!fiveHourUnlimited && (
-                <span className="topbar-limits-mini-bar" aria-hidden="true">
-                  <span
-                    className={`topbar-limits-mini-fill is-${fiveHourLevel}`}
-                    style={{ width: `${fiveHourRemaining}%` }}
-                  />
-                </span>
-              )}
+              <span className="topbar-limits-prefix">{t('5ч')} </span>
+              <span className={`topbar-limits-pct is-${fiveHourLevel}`}>{fiveHourText}</span>
             </span>
           )}
           {hasFiveHour && hasWeekly && (
@@ -114,18 +114,8 @@ export function PrimeLimitsWidget({
           )}
           {hasWeekly && (
             <span className="topbar-limits-item">
-              <span className="topbar-limits-item-row">
-                <span className="topbar-limits-prefix">{t('7д')} </span>
-                <span className={`topbar-limits-pct is-${weeklyLevel}`}>{weeklyText}</span>
-              </span>
-              {!weeklyUnlimited && (
-                <span className="topbar-limits-mini-bar" aria-hidden="true">
-                  <span
-                    className={`topbar-limits-mini-fill is-${weeklyLevel}`}
-                    style={{ width: `${weeklyRemaining}%` }}
-                  />
-                </span>
-              )}
+              <span className="topbar-limits-prefix">{t('7д')} </span>
+              <span className={`topbar-limits-pct is-${weeklyLevel}`}>{weeklyText}</span>
             </span>
           )}
           <span className="topbar-limits-compact-max">
@@ -136,7 +126,7 @@ export function PrimeLimitsWidget({
       {open && (
         <Popover
           anchor={anchor}
-          close={() => setOpen(false)}
+          close={handleClose}
           width={336}
           align="end"
           className="prime-limits-popover"
@@ -145,18 +135,11 @@ export function PrimeLimitsWidget({
             limits={limits}
             onRefresh={handleRefresh}
             refreshing={refreshing}
-            onOpenBilling={
-              onOpenBilling
-                ? () => {
-                    setOpen(false)
-                    onOpenBilling()
-                  }
-                : undefined
-            }
+            onOpenBilling={onOpenBilling ? handleOpenBilling : undefined}
             variant="popover"
           />
         </Popover>
       )}
     </>
   )
-}
+})

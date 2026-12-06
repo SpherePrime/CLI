@@ -305,6 +305,12 @@ func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []by
 		msg = "PrimeAI is temporarily in maintenance mode"
 	}
 
+	isLimitExhausted := statusCode == http.StatusTooManyRequests &&
+		(payload.Code == "PLUGIN_LIMIT_EXCEEDED" ||
+			payload.Code == "TARIFF_LIMIT_EXCEEDED" ||
+			payload.Code == "LIMIT_EXCEEDED" ||
+			len(payload.Limits) > 0)
+
 	return &fantasy.ProviderError{
 		URL:            endpoint,
 		StatusCode:     statusCode,
@@ -312,6 +318,7 @@ func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []by
 		Message:        msg,
 		AuthError:      statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden,
 		TransientError: statusCode == http.StatusInternalServerError || statusCode == http.StatusBadGateway || statusCode == http.StatusServiceUnavailable || statusCode == http.StatusGatewayTimeout,
+		NonRetryable:   isLimitExhausted,
 	}
 }
 

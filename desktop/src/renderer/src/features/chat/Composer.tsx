@@ -27,9 +27,39 @@ import { createPortal } from 'react-dom'
 import { clipboardFiles, fileUploads, hasTransferFiles } from './pasteImages'
 import { applyFileSuggestion, nextSuggestionIndex } from './suggestions'
 import { useFileMentions } from './useFileMentions'
-import { isPendingSessionId } from '../../../../shared/pendingSession'
+import { isPendingSessionId, realSessionId } from '../../../../shared/pendingSession'
+import { isLimitExhausted } from '../auth/primeLimitsFormat'
+import { isBuiltinPrimeProvider } from '../models/modelPreferences'
+import { isOrchestratorActive } from '../models/orchestrator'
 import { AudioLines } from 'lucide-react'
 import '../../styles/attachments.css'
+
+function usesBuiltinPrimeModel(w: Workspace): boolean {
+  const sessionId = realSessionId(w.session)
+  const sessionModels = w.config?.session_models as
+    | Record<string, { provider?: string; model?: string }>
+    | undefined
+  const sessionModel = sessionId ? sessionModels?.[sessionId] : undefined
+  const activeModel = sessionModel ?? w.config?.models?.large
+  if (
+    isOrchestratorActive(w.orchestratorEnabled, w.preferences?.agentMode, w.project?.kind)
+  ) {
+    const roles = w.config?.options?.orchestrator?.roles as
+      | Record<string, { provider?: string }>
+      | undefined
+    const plannerProvider = roles?.planner?.provider || activeModel?.provider
+    const executorProvider = roles?.executor?.provider || activeModel?.provider
+    if (plannerProvider || executorProvider) {
+      return (
+        isBuiltinPrimeProvider(plannerProvider) || isBuiltinPrimeProvider(executorProvider)
+      )
+    }
+  }
+  if (activeModel?.provider) {
+    return isBuiltinPrimeProvider(activeModel.provider)
+  }
+  return Boolean(w.account.signedIn && !w.account.offline)
+}
 
 export function Composer({ workspace: w }: { workspace: Workspace }) {
   const { t } = useI18n()
@@ -288,6 +318,15 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       message = onlyImages ? t('Посмотри на изображение.') : t('Посмотри на вложение.')
     }
     if (!message.trim()) return
+    if (
+      w.account.signedIn &&
+      !w.account.offline &&
+      isLimitExhausted(w.primeLimits) &&
+      usesBuiltinPrimeModel(w)
+    ) {
+      window.dispatchEvent(new CustomEvent('prime:open-billing', { detail: { reason: 'exhausted' } }))
+      return
+    }
     const submittedText = message
     const sentAttachmentIds = new Set(attachments.map((item) => item.id))
     setSending(true)
