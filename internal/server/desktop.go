@@ -166,6 +166,11 @@ func (c *controllerV1) handleGetModelCapabilities(w http.ResponseWriter, r *http
 		}
 	}
 	sort.Slice(models, func(i, j int) bool {
+		iPrime := models[i].ProviderID == primeai.Name
+		jPrime := models[j].ProviderID == primeai.Name
+		if iPrime != jPrime {
+			return iPrime
+		}
 		return models[i].ProviderID+"/"+models[i].ModelID < models[j].ProviderID+"/"+models[j].ModelID
 	})
 	jsonEncode(w, models)

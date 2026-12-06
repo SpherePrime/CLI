@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/SpherePrime/CLI/internal/account"
+	"github.com/SpherePrime/CLI/internal/agent/primeai"
 	"github.com/SpherePrime/CLI/internal/proto"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 )
@@ -302,4 +303,69 @@ func TestAccountLimitsUnavailableUpstreamDoesNotCrash(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &lim))
 	require.False(t, lim.Available)
 	require.NotEmpty(t, lim.Error)
+}
+
+func TestAccountLimitsRefreshPreservesCachedOnTransientError(t *testing.T) {
+	primeai.ClearLimits()
+	t.Cleanup(primeai.ClearLimits)
+
+	const rawAcctToken = "tok_acct_preserve_cache"
+	var failLimits bool
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.URL.Path == "/api/auth/me":
+			_ = json.NewEncoder(w).Encode(map[string]any{"user": map[string]string{"email": "keep@sphereprime.ru"}})
+		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"status": "success",
+				"token":  rawAcctToken,
+				"user":   map[string]string{"email": "keep@sphereprime.ru"},
+			})
+		case r.URL.Path == "/api/prime/session":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"token":     "sess_keep",
+				"expiresAt": time.Now().Add(10 * time.Minute).UnixMilli(),
+			})
+		case r.URL.Path == "/api/prime/limits":
+			if failLimits {
+				w.WriteHeader(http.StatusServiceUnavailable)
+				_, _ = w.Write([]byte(`{"error":"temporary upstream error"}`))
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"planName": "Pro",
+				"fiveHour": map[string]any{"usedTokens": 1000, "limitTokens": 4000, "percent": 25.0},
+				"weekly":   map[string]any{"usedTokens": 5000, "limitTokens": 50000, "percent": 10.0},
+			})
+		}
+	}))
+	defer upstream.Close()
+	t.Setenv("PRIMEAI_URL", upstream.URL)
+
+	svc := account.NewService(testAccountOptions(t.TempDir(), upstream.URL)...)
+	defer svc.Close()
+
+	srv := &Server{account: svc}
+	srv.installHandler()
+
+	rec := httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/account/login", nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Eventually(t, func() bool { return svc.Token() == rawAcctToken }, 2*time.Second, 5*time.Millisecond)
+
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/account/limits", nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	failLimits = true
+	rec = httptest.NewRecorder()
+	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/account/limits/refresh", nil))
+	require.Equal(t, http.StatusOK, rec.Code)
+
+	var kept proto.PrimeAILimits
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &kept))
+	require.True(t, kept.Available)
+	require.NotNil(t, kept.FiveHour)
+	require.Equal(t, 25.0, kept.FiveHour.Percent)
+	require.NotEmpty(t, kept.Error)
 }

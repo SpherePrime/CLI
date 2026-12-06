@@ -36,6 +36,12 @@ export function toggleFavoriteModel(current: ModelReference[] | undefined, model
     : uniqueReferences([...favorites, model], 100)
 }
 
+const PRIMEAI_PROVIDER_ID = 'primeai'
+
+export function isBuiltinPrimeProvider(providerId: string | undefined, providerType?: string) {
+  return providerId === PRIMEAI_PROVIDER_ID || providerType === PRIMEAI_PROVIDER_ID
+}
+
 export function buildModelGroups(
   models: ModelCapability[],
   recent: ModelReference[] | undefined,
@@ -51,11 +57,11 @@ export function buildModelGroups(
       available.set(modelIdentity({ provider: model.provider_id, model: model.model_id }), model)
     }
   }
-  const groups: ModelGroup[] = []
-  for (const [kind, references, limit] of [
-    ['favorites', favorites, 100],
-    ['recent', recent, 8]
-  ] as const) {
+  const buildReferenceGroup = (
+    kind: 'favorites' | 'recent',
+    references: ModelReference[] | undefined,
+    limit: number
+  ): ModelGroup | null => {
     const group: ModelGroup = { id: kind, kind, name: '', models: [] }
     for (const reference of uniqueReferences(references || [], limit)) {
       const identity = modelIdentity(reference)
@@ -64,9 +70,12 @@ export function buildModelGroups(
         group.models.push(model)
       }
     }
-    if (group.models.length) groups.push(group)
+    return group.models.length ? group : null
   }
+
   const providers = new Map<string, ModelGroup>()
+  const otherProviders: ModelGroup[] = []
+  let primeProvider: ModelGroup | null = null
   for (const model of available.values()) {
     const providerKey = model.provider_id || 'unknown'
     let group = providers.get(providerKey)
@@ -78,9 +87,21 @@ export function buildModelGroups(
         models: []
       }
       providers.set(providerKey, group)
-      groups.push(group)
+      if (isBuiltinPrimeProvider(providerKey)) {
+        primeProvider = group
+      } else {
+        otherProviders.push(group)
+      }
     }
     group.models.push(model)
   }
+
+  const groups: ModelGroup[] = []
+  const favoritesGroup = buildReferenceGroup('favorites', favorites, 100)
+  if (favoritesGroup) groups.push(favoritesGroup)
+  if (primeProvider) groups.push(primeProvider)
+  const recentGroup = buildReferenceGroup('recent', recent, 8)
+  if (recentGroup) groups.push(recentGroup)
+  groups.push(...otherProviders)
   return groups
 }

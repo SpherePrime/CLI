@@ -103,3 +103,31 @@ export function formatUpdatedTimestamp(updatedAt: string | undefined, locale: st
     minute: '2-digit'
   })
 }
+
+export function hasPrimeLimitWindows(limits: PrimeAILimits | null | undefined): boolean {
+  return Boolean(limits?.available && (limits.fiveHour || limits.weekly))
+}
+
+export function mergePrimeLimits(
+  previous: PrimeAILimits | null,
+  next: PrimeAILimits | null
+): PrimeAILimits | null {
+  if (hasPrimeLimitWindows(next)) {
+    const valid = next!
+    return {
+      ...valid,
+      planName: valid.planName || previous?.planName,
+      cacheWeightPercent: valid.cacheWeightPercent || previous?.cacheWeightPercent || 0,
+      fiveHour: valid.fiveHour ?? previous?.fiveHour,
+      weekly: valid.weekly ?? previous?.weekly,
+      error: valid.error || ''
+    }
+  }
+  if (hasPrimeLimitWindows(previous)) {
+    return {
+      ...previous!,
+      error: next?.error || previous?.error || ''
+    }
+  }
+  return next
+}

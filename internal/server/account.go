@@ -90,10 +90,17 @@ func (c *controllerV1) handleGetAccountLimits(w http.ResponseWriter, r *http.Req
 	}
 	limits, err := primeai.FetchLimitsWithToken(r.Context(), token)
 	if err != nil {
-		limits.Available = false
-		if limits.Error == "" {
-			limits.Error = strings.ReplaceAll(err.Error(), token, "[redacted]")
+		errMsg := limits.Error
+		if errMsg == "" {
+			errMsg = strings.ReplaceAll(err.Error(), token, "[redacted]")
 		}
+		if cached, ok := primeai.CachedLimitsForToken(token); ok && cached.Available && (cached.FiveHour != nil || cached.Weekly != nil) {
+			cached.Error = errMsg
+			jsonEncode(w, cached)
+			return
+		}
+		limits.Available = false
+		limits.Error = errMsg
 	}
 	jsonEncode(w, limits)
 }
@@ -112,10 +119,17 @@ func (c *controllerV1) handlePostAccountLimitsRefresh(w http.ResponseWriter, r *
 	}
 	limits, err := primeai.FetchLimitsWithToken(r.Context(), token)
 	if err != nil {
-		limits.Available = false
-		if limits.Error == "" {
-			limits.Error = strings.ReplaceAll(err.Error(), token, "[redacted]")
+		errMsg := limits.Error
+		if errMsg == "" {
+			errMsg = strings.ReplaceAll(err.Error(), token, "[redacted]")
 		}
+		if cached, ok := primeai.CachedLimitsForToken(token); ok && cached.Available && (cached.FiveHour != nil || cached.Weekly != nil) {
+			cached.Error = errMsg
+			jsonEncode(w, cached)
+			return
+		}
+		limits.Available = false
+		limits.Error = errMsg
 	}
 	jsonEncode(w, limits)
 }

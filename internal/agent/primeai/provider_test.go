@@ -205,6 +205,26 @@ func TestFetchLimits_CacheAndListener(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "Pro", cached.PlanName)
 	require.Equal(t, "Pro", notified.PlanName)
+
+	store.Set(Limits{Available: true})
+	afterEmpty, ok := store.Cached()
+	require.True(t, ok)
+	require.NotNil(t, afterEmpty.FiveHour)
+	require.Equal(t, 12.5, afterEmpty.FiveHour.Percent)
+
+	store.Set(Limits{
+		Available: true,
+		FiveHour:  &LimitWindow{Percent: 33.0, UsedTokens: 1500, LimitTokens: 5000},
+	})
+	afterPartial, ok := store.Cached()
+	require.True(t, ok)
+	require.Equal(t, "Pro", afterPartial.PlanName)
+	require.Equal(t, 33.0, afterPartial.FiveHour.Percent)
+	require.NotNil(t, afterPartial.Weekly)
+	require.Equal(t, 5.0, afterPartial.Weekly.Percent)
+
+	_, err = DecodeLimits([]byte(`{"type":"limits"}`))
+	require.Error(t, err)
 }
 
 func TestStreamAndGenerate_SSEAnd401Retry(t *testing.T) {

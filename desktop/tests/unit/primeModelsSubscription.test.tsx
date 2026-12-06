@@ -108,7 +108,7 @@ describe('PrimeAI subscription model badges and locking', () => {
     const ref = { provider: 'primeai', model: 'claude-opus-4.5' }
     const groups = buildModelGroups(dynamicModels, [ref], [ref], '')
 
-    expect(groups.map((g) => g.kind)).toEqual(['favorites', 'recent', 'provider'])
+    expect(groups.map((g) => g.kind)).toEqual(['favorites', 'provider', 'recent'])
     for (const group of groups) {
       expect(group.models[0]?.locked).toBe(true)
       expect(group.models[0]?.plan_label).toBe('Ultra')

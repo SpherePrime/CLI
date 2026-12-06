@@ -66,9 +66,43 @@ func (s *LimitsStore) SetForToken(token string, l Limits) {
 	s.setWithDigest(tokenDigest(token), l)
 }
 
+func hasLimitWindows(l Limits) bool {
+	return l.FiveHour != nil || l.Weekly != nil
+}
+
+func mergeLimits(previous *Limits, next Limits) Limits {
+	cp := cloneLimits(next)
+	if previous == nil {
+		return cp
+	}
+	if cp.PlanName == "" {
+		cp.PlanName = previous.PlanName
+	}
+	if cp.CacheWeightPercent == 0 && previous.CacheWeightPercent != 0 {
+		cp.CacheWeightPercent = previous.CacheWeightPercent
+	}
+	if cp.FiveHour == nil && previous.FiveHour != nil {
+		fh := *previous.FiveHour
+		cp.FiveHour = &fh
+	}
+	if cp.Weekly == nil && previous.Weekly != nil {
+		wk := *previous.Weekly
+		cp.Weekly = &wk
+	}
+	return cp
+}
+
 func (s *LimitsStore) setWithDigest(digest string, l Limits) {
-	cp := cloneLimits(l)
+	if !l.Available || !hasLimitWindows(l) {
+		return
+	}
 	s.mu.Lock()
+	sameToken := digest == "" || s.cachedTokenSum == "" || s.cachedTokenSum == digest
+	var base *Limits
+	if sameToken {
+		base = s.cached
+	}
+	cp := mergeLimits(base, l)
 	s.cached = &cp
 	if digest != "" {
 		s.cachedTokenSum = digest
@@ -134,31 +168,46 @@ func SubscribeLimits(fn func(Limits)) func() {
 }
 
 type wireLimitWindow struct {
-	UsedTokens     int64           `json:"usedTokens"`
-	LimitTokens    int64           `json:"limitTokens"`
-	UsedRequests   int64           `json:"usedRequests"`
-	LimitRequests  int64           `json:"limitRequests"`
-	Percent        float64         `json:"percent"`
-	ResetAt        json.RawMessage `json:"resetAt"`
-	ResetInSeconds int64           `json:"resetInSeconds"`
+	UsedTokens      int64           `json:"usedTokens"`
+	UsedTokensSnake int64           `json:"used_tokens"`
+	LimitTokens     int64           `json:"limitTokens"`
+	LimitTokensSnk  int64           `json:"limit_tokens"`
+	UsedRequests    int64           `json:"usedRequests"`
+	UsedReqSnake    int64           `json:"used_requests"`
+	LimitRequests   int64           `json:"limitRequests"`
+	LimitReqSnake   int64           `json:"limit_requests"`
+	Percent         float64         `json:"percent"`
+	ResetAt         json.RawMessage `json:"resetAt"`
+	ResetAtSnake    json.RawMessage `json:"reset_at"`
+	ResetInSeconds  int64           `json:"resetInSeconds"`
+	ResetInSecSnake int64           `json:"reset_in_seconds"`
 }
 
 type wireLimitsPayload struct {
-	Type               string           `json:"type,omitempty"`
-	PlanName           string           `json:"planName,omitempty"`
-	CacheWeightPercent int              `json:"cacheWeightPercent"`
-	FiveHour           *wireLimitWindow `json:"fiveHour,omitempty"`
-	Weekly             *wireLimitWindow `json:"weekly,omitempty"`
-	UpdatedAt          string           `json:"updatedAt,omitempty"`
-	Limits             *wireLimitsBody  `json:"limits,omitempty"`
+	Type                 string           `json:"type,omitempty"`
+	PlanName             string           `json:"planName,omitempty"`
+	PlanNameSnake        string           `json:"plan_name,omitempty"`
+	CacheWeightPercent   int              `json:"cacheWeightPercent"`
+	CacheWeightSnake     int              `json:"cache_weight_percent"`
+	FiveHour             *wireLimitWindow `json:"fiveHour,omitempty"`
+	FiveHourSnake        *wireLimitWindow `json:"five_hour,omitempty"`
+	Weekly               *wireLimitWindow `json:"weekly,omitempty"`
+	UpdatedAt            string           `json:"updatedAt,omitempty"`
+	UpdatedAtSnake       string           `json:"updated_at,omitempty"`
+	Limits               *wireLimitsBody  `json:"limits,omitempty"`
+	Data                 *wireLimitsBody  `json:"data,omitempty"`
 }
 
 type wireLimitsBody struct {
 	PlanName           string           `json:"planName,omitempty"`
+	PlanNameSnake      string           `json:"plan_name,omitempty"`
 	CacheWeightPercent int              `json:"cacheWeightPercent"`
+	CacheWeightSnake   int              `json:"cache_weight_percent"`
 	FiveHour           *wireLimitWindow `json:"fiveHour,omitempty"`
+	FiveHourSnake      *wireLimitWindow `json:"five_hour,omitempty"`
 	Weekly             *wireLimitWindow `json:"weekly,omitempty"`
 	UpdatedAt          string           `json:"updatedAt,omitempty"`
+	UpdatedAtSnake     string           `json:"updated_at,omitempty"`
 }
 
 func DecodeLimits(data []byte) (Limits, error) {
@@ -166,27 +215,33 @@ func DecodeLimits(data []byte) (Limits, error) {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return Limits{}, err
 	}
-	planName := raw.PlanName
-	cacheWeight := raw.CacheWeightPercent
-	fiveHour := raw.FiveHour
+	planName := firstNonEmpty(raw.PlanName, raw.PlanNameSnake)
+	cacheWeight := firstNonZeroInt(raw.CacheWeightPercent, raw.CacheWeightSnake)
+	fiveHour := firstNonNilWindow(raw.FiveHour, raw.FiveHourSnake)
 	weekly := raw.Weekly
-	updatedAt := raw.UpdatedAt
-	if raw.Limits != nil {
-		if raw.Limits.PlanName != "" {
-			planName = raw.Limits.PlanName
+	updatedAt := firstNonEmpty(raw.UpdatedAt, raw.UpdatedAtSnake)
+	for _, nested := range []*wireLimitsBody{raw.Limits, raw.Data} {
+		if nested == nil {
+			continue
 		}
-		if raw.Limits.CacheWeightPercent != 0 {
-			cacheWeight = raw.Limits.CacheWeightPercent
+		if name := firstNonEmpty(nested.PlanName, nested.PlanNameSnake); name != "" {
+			planName = name
 		}
-		if raw.Limits.FiveHour != nil {
-			fiveHour = raw.Limits.FiveHour
+		if weight := firstNonZeroInt(nested.CacheWeightPercent, nested.CacheWeightSnake); weight != 0 {
+			cacheWeight = weight
 		}
-		if raw.Limits.Weekly != nil {
-			weekly = raw.Limits.Weekly
+		if fh := firstNonNilWindow(nested.FiveHour, nested.FiveHourSnake); fh != nil {
+			fiveHour = fh
 		}
-		if raw.Limits.UpdatedAt != "" {
-			updatedAt = raw.Limits.UpdatedAt
+		if nested.Weekly != nil {
+			weekly = nested.Weekly
 		}
+		if ts := firstNonEmpty(nested.UpdatedAt, nested.UpdatedAtSnake); ts != "" {
+			updatedAt = ts
+		}
+	}
+	if fiveHour == nil && weekly == nil {
+		return Limits{Available: false}, fmt.Errorf("limits payload contains no usage windows")
 	}
 	if updatedAt == "" {
 		updatedAt = time.Now().UTC().Format(time.RFC3339)
@@ -201,18 +256,50 @@ func DecodeLimits(data []byte) (Limits, error) {
 	}, nil
 }
 
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func firstNonZeroInt(a, b int) int {
+	if a != 0 {
+		return a
+	}
+	return b
+}
+
+func firstNonZeroInt64(a, b int64) int64 {
+	if a != 0 {
+		return a
+	}
+	return b
+}
+
+func firstNonNilWindow(a, b *wireLimitWindow) *wireLimitWindow {
+	if a != nil {
+		return a
+	}
+	return b
+}
+
 func convertWireWindow(w *wireLimitWindow) *LimitWindow {
 	if w == nil {
 		return nil
 	}
+	resetAt := parseResetAt(w.ResetAt)
+	if resetAt == "" {
+		resetAt = parseResetAt(w.ResetAtSnake)
+	}
 	return &LimitWindow{
-		UsedTokens:     w.UsedTokens,
-		LimitTokens:    w.LimitTokens,
-		UsedRequests:   w.UsedRequests,
-		LimitRequests:  w.LimitRequests,
+		UsedTokens:     firstNonZeroInt64(w.UsedTokens, w.UsedTokensSnake),
+		LimitTokens:    firstNonZeroInt64(w.LimitTokens, w.LimitTokensSnk),
+		UsedRequests:   firstNonZeroInt64(w.UsedRequests, w.UsedReqSnake),
+		LimitRequests:  firstNonZeroInt64(w.LimitRequests, w.LimitReqSnake),
 		Percent:        w.Percent,
-		ResetAt:        parseResetAt(w.ResetAt),
-		ResetInSeconds: w.ResetInSeconds,
+		ResetAt:        resetAt,
+		ResetInSeconds: firstNonZeroInt64(w.ResetInSeconds, w.ResetInSecSnake),
 	}
 }
 
@@ -287,15 +374,32 @@ func FetchLimits(ctx context.Context) (Limits, error) {
 	return DefaultClient().FetchLimits(ctx)
 }
 
+var (
+	tokenLimitsClientMu      sync.Mutex
+	tokenLimitsClientBaseURL string
+	tokenLimitsClientDigest  string
+	tokenLimitsClient        *Client
+)
+
 func FetchLimitsWithToken(ctx context.Context, accountToken string) (Limits, error) {
 	token := strings.TrimSpace(accountToken)
 	if token == "" {
 		return Limits{Available: false}, nil
 	}
-	client := NewClient(
-		func() string { return token },
-		WithLimitsStore(defaultLimitsStore),
-	)
+	base := BaseURL()
+	digest := tokenDigest(token)
+	tokenLimitsClientMu.Lock()
+	if tokenLimitsClient == nil || tokenLimitsClientBaseURL != base || tokenLimitsClientDigest != digest {
+		tokenLimitsClient = NewClient(
+			func() string { return token },
+			WithBaseURL(func() string { return base }),
+			WithLimitsStore(defaultLimitsStore),
+		)
+		tokenLimitsClientBaseURL = base
+		tokenLimitsClientDigest = digest
+	}
+	client := tokenLimitsClient
+	tokenLimitsClientMu.Unlock()
 	return client.FetchLimits(ctx)
 }
 

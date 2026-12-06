@@ -39,16 +39,28 @@ const models: ModelCapability[] = [
 ]
 
 describe('modelPreferences', () => {
-  it('places favorites first, then recent, then provider groups', () => {
+  it('places favorites first, then PrimeAI, then recent, then other provider groups', () => {
+    const unorderedModels: ModelCapability[] = [
+      {
+        provider_id: 'anthropic',
+        provider_name: 'Anthropic',
+        model_id: 'claude-4-opus',
+        name: 'Claude 4 Opus',
+        context_window: 200000
+      },
+      ...models.filter((item) => item.provider_id !== 'primeai'),
+      ...models.filter((item) => item.provider_id === 'primeai')
+    ]
     const groups = buildModelGroups(
-      models,
+      unorderedModels,
       [{ provider: 'myapi', model: 'gpt-5' }],
-      [{ provider: 'primeai', model: 'prime-auto' }],
+      [{ provider: 'myapi', model: 'claude-4-sonnet' }],
       ''
     )
 
     expect(groups.map((group) => group.kind)).toEqual([
       'favorites',
+      'provider',
       'recent',
       'provider',
       'provider',
@@ -56,8 +68,9 @@ describe('modelPreferences', () => {
     ])
     expect(groups.map((group) => group.id)).toEqual([
       'favorites',
-      'recent',
       JSON.stringify(['provider', 'primeai']),
+      'recent',
+      JSON.stringify(['provider', 'anthropic']),
       JSON.stringify(['provider', 'myapi']),
       JSON.stringify(['provider', 'ollama'])
     ])
@@ -88,8 +101,10 @@ describe('modelPreferences', () => {
     expect(groups[0]?.kind).toBe('favorites')
     expect(groups[0]?.models.map((item) => item.model_id)).toEqual(['claude-4-sonnet'])
 
-    expect(groups[1]?.kind).toBe('recent')
-    expect(groups[1]?.models.map((item) => item.model_id)).toEqual(['claude-4-sonnet'])
+    expect(groups[1]?.id).toBe(JSON.stringify(['provider', 'primeai']))
+
+    const recentGroup = groups.find((group) => group.kind === 'recent')
+    expect(recentGroup?.models.map((item) => item.model_id)).toEqual(['claude-4-sonnet'])
 
     const myapiProvider = groups.find((group) => group.name === 'Myapi')
     expect(myapiProvider?.models.map((item) => item.model_id)).toEqual([

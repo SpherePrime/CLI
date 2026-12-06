@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   AccountState,
   Json,
+  Message,
   ChatReasoningMode,
   Operation,
   OrchestratorRoleConfig,
@@ -29,6 +30,7 @@ import { useChatPermissions } from '../features/chat/useChatPermissions'
 import { watchProjectSessions } from '../features/projects/projectSessionEvents'
 import { useMessageHistory } from '../features/chat/useMessageHistory'
 import { mergeMessagePage, updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
+import { hasPrimeLimitWindows, mergePrimeLimits } from '../features/auth/primeLimitsFormat'
 import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/messageEvents'
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
 import { createWorkspaceRecoveryTracker, isMissingWorkspaceError } from './workspaceRecovery'
@@ -78,6 +80,22 @@ function rememberResolved(keys: Set<string>, key: string) {
     keys.delete(oldest)
     if (keys.size <= resolvedLimit) break
   }
+}
+
+function messageHasResponseProgress(message: Message | null | undefined): boolean {
+  if (!message) return false
+  if (message.role === 'tool') return true
+  if (message.role !== 'assistant') return false
+  return (message.parts || []).some(
+    (part) =>
+      (part.type === 'text' && !part.data?.hidden && Boolean(part.data?.text?.trim())) ||
+      (part.type === 'reasoning' && Boolean(part.data?.thinking?.trim())) ||
+      part.type === 'tool_call' ||
+      part.type === 'tool_result' ||
+      part.type === 'shell_command' ||
+      part.type === 'binary' ||
+      part.type === 'image_url'
+  )
 }
 
 export function useWorkspace() {
@@ -731,6 +749,9 @@ export function useWorkspace() {
             2000
           )
         if (payload?.session_id === current.current.session?.id) {
+          if (messageHasResponseProgress(payload)) {
+            setRetryNotice((notice) => (notice?.sessionId === payload.session_id ? null : notice))
+          }
           history.live(payload, event.payload.action)
           if (shouldMarkBusyFromMessage(payload, event.payload.action, completedMessageIds.current)) {
             setBusy(true)
@@ -793,8 +814,12 @@ export function useWorkspace() {
           setError(payload.error || translate(language.current, 'Ошибка агента'))
         void refreshLight()
       }
-      if (event.type === 'permission_request')
+      if (event.type === 'permission_request') {
+        if (payload?.session_id) {
+          setRetryNotice((notice) => (notice?.sessionId === payload.session_id ? null : notice))
+        }
         setPermissions((items) => [...items.filter((item) => item.id !== payload.id), payload])
+      }
       if (event.type === 'permission_notification' && !payload.granted && !payload.denied)
         void refreshPending().catch(() => {})
       if (event.type === 'permission_notification' && (payload.granted || payload.denied)) {
@@ -806,8 +831,12 @@ export function useWorkspace() {
           items.filter((item) => item.tool_call_id !== payload.tool_call_id)
         )
       }
-      if (event.type === 'question_batch_request')
+      if (event.type === 'question_batch_request') {
+        if (payload?.session_id) {
+          setRetryNotice((notice) => (notice?.sessionId === payload.session_id ? null : notice))
+        }
         setQuestions((items) => [...items.filter((item) => item.id !== payload.id), payload])
+      }
       if (event.type === 'question_batch_notification') {
         rememberResolved(resolvedQuestions.current, `${event.workspaceId}:${payload.batch_id}`)
         setQuestions((items) => items.filter((item) => item.id !== payload.batch_id))
@@ -1934,7 +1963,9 @@ export function useWorkspace() {
           setPrimeLimits(null)
           return null
         }
-        if (seq === limitsSeqRef.current) setPrimeLimits(next)
+        if (seq === limitsSeqRef.current) {
+          setPrimeLimits((previous) => mergePrimeLimits(previous, next))
+        }
         return next
       })
       .catch((err) => {
@@ -1945,7 +1976,9 @@ export function useWorkspace() {
         const message = cleanHostError(err)
         if (seq === limitsSeqRef.current) {
           setPrimeLimits((previous) => {
-            if (previous?.available && !force) return previous
+            if (hasPrimeLimitWindows(previous)) {
+              return force ? { ...previous!, error: message } : previous
+            }
             return {
               ...(previous ?? { available: false, cacheWeightPercent: 0 }),
               error: message

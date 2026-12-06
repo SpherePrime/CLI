@@ -101,16 +101,22 @@ export const MessageItem = memo(function MessageItem({
       </article>
     )
   }
+  const hasErrorFinish = parts.some(
+    (part) => part.type === 'finish' && part.data?.reason === 'error'
+  )
   const hasVisibleContent =
     Boolean(visibleMessageText(text, message.role).trim()) ||
     parts.some(
       (part) =>
         (part.type === 'reasoning' && Boolean(part.data?.thinking)) ||
         ['tool_call', 'tool_result', 'shell_command', 'image_url', 'binary'].includes(part.type) ||
-        (part.type === 'finish' && ['error', 'canceled'].includes(part.data?.reason))
+        (part.type === 'finish' && part.data?.reason === 'canceled')
     )
   const showEmptyAssistantNote =
-    message.role === 'assistant' && messageFinished && !hasVisibleContent
+    message.role === 'assistant' && messageFinished && !hasVisibleContent && !hasErrorFinish
+  if (message.role === 'assistant' && hasErrorFinish && !hasVisibleContent) {
+    return null
+  }
   return (
     <article
       className={`message ${message.role} ${continued ? 'continued' : ''} ${fresh ? 'fresh' : ''} ${matched ? 'search-match' : ''}`}
@@ -258,12 +264,10 @@ export const MessageItem = memo(function MessageItem({
               </div>
             )
           }
-          if (part.type === 'finish' && ['error', 'canceled'].includes(part.data.reason))
+          if (part.type === 'finish' && part.data?.reason === 'canceled')
             return (
               <div key={index} className="finish-note">
-                {part.data.reason === 'canceled'
-                  ? t('Задача остановлена')
-                  : part.data.message || t('Ошибка выполнения')}
+                {t('Задача остановлена')}
               </div>
             )
           if (part.type === 'image_url') {

@@ -22,17 +22,14 @@ function isMediaPart(part: Part): boolean {
   return part.type === 'image_url' || part.type === 'binary'
 }
 
-function isErrorOrCanceledFinish(part: Part): boolean {
-  return (
-    part.type === 'finish' &&
-    (part.data?.reason === 'error' || part.data?.reason === 'canceled')
-  )
+function isCanceledFinish(part: Part): boolean {
+  return part.type === 'finish' && part.data?.reason === 'canceled'
 }
 
 function normalizeTurnParts(parts: Part[]): Part[] {
   let latestReasoningIndex = -1
   let fallbackReasoningIndex = -1
-  let latestErrorFinish: Part | null = null
+  let latestCanceledFinish: Part | null = null
   let lastFinish: Part | null = null
 
   for (let i = 0; i < parts.length; i++) {
@@ -45,10 +42,12 @@ function normalizeTurnParts(parts: Part[]): Part[] {
       continue
     }
     if (part.type === 'finish') {
-      if (isErrorOrCanceledFinish(part)) {
-        latestErrorFinish = part
+      if (isCanceledFinish(part)) {
+        latestCanceledFinish = part
       }
-      lastFinish = part
+      if (part.data?.reason !== 'error') {
+        lastFinish = part
+      }
     }
   }
 
@@ -93,8 +92,8 @@ function normalizeTurnParts(parts: Part[]): Part[] {
     }
   }
 
-  if (latestErrorFinish) {
-    normalized.push(latestErrorFinish)
+  if (latestCanceledFinish) {
+    normalized.push(latestCanceledFinish)
   } else if (lastFinish) {
     normalized.push(lastFinish)
   }
@@ -134,7 +133,7 @@ export function mergeConsecutiveToolMessages(messages: Message[]): MergedMessage
       }
 
       for (const part of turnMessage.parts || []) {
-        if (part.type === 'finish' && !isLastInTurn && !isErrorOrCanceledFinish(part)) {
+        if (part.type === 'finish' && !isLastInTurn && !isCanceledFinish(part)) {
           continue
         }
         if (part.type === 'tool_call' && part.data?.name === 'agent' && turnMessage.id !== current.id) {

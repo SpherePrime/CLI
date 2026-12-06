@@ -38,7 +38,7 @@ function hiddenPart(part: Part) {
 }
 
 function visiblePart(part: Part) {
-  if (part.type === 'finish') return ['error', 'canceled'].includes(part.data?.reason)
+  if (part.type === 'finish') return part.data?.reason === 'canceled'
   if (part.type === 'text') return Boolean(part.data?.text) && !part.data?.hidden
   if (part.type === 'reasoning') return Boolean(part.data?.thinking)
   return true
@@ -119,10 +119,14 @@ export function consolidateToolMessages(messages: Message[]): Message[] {
       parts.every(
         (part) => part.type === 'finish' && !['error', 'canceled'].includes(part.data?.reason)
       )
+    const hasErrorFinish = parts.some(
+      (part) => part.type === 'finish' && part.data?.reason === 'error'
+    )
     const keepEmpty =
       Boolean(message.is_summary_message) ||
       (message.role === 'assistant' &&
         parts.some((part) => part.type === 'finish') &&
+        !hasErrorFinish &&
         !(droppedHiddenTool && onlyNonErrorFinish))
     if (!keepEmpty && !parts.some(visiblePart)) continue
     displayed.push(changed ? { ...message, parts } : message)

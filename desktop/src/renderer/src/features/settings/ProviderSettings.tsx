@@ -139,7 +139,14 @@ export function ProviderSettings({ workspace: w, scope }: { workspace: Workspace
         </button>
       </div>
       <div className="provider-cards">
-        {Object.entries(w.config.providers || {}).map(([id, provider]: [string, any]) => {
+        {Object.entries(w.config.providers || {})
+          .sort(([idA, providerA]: [string, any], [idB, providerB]: [string, any]) => {
+            const aPrime = idA === 'primeai' || providerA?.type === 'primeai'
+            const bPrime = idB === 'primeai' || providerB?.type === 'primeai'
+            if (aPrime !== bPrime) return aPrime ? -1 : 1
+            return 0
+          })
+          .map(([id, provider]: [string, any]) => {
           const isBuiltinPrime = id === 'primeai' || provider?.type === 'primeai'
           if (isBuiltinPrime) {
             return (

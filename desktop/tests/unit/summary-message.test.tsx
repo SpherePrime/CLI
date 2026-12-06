@@ -122,4 +122,21 @@ describe('MessageItem summary and empty assistant rendering', () => {
     expect(html).toContain('compaction-status is-error')
     expect(html).toContain('class="finish-note"')
   })
+
+  it('does not render provider or execution errors inside chat messages', () => {
+    const errorOnly = makeMessage('a-err-only', [
+      { type: 'finish', data: { reason: 'error', message: 'No_provider_available' } }
+    ])
+    expect(consolidateToolMessages([errorOnly])).toEqual([])
+    expect(renderItem(errorOnly)).toBe('')
+
+    const textWithError = makeMessage('a-text-err', [
+      { type: 'text', data: { text: 'Частичный ответ' } },
+      { type: 'finish', data: { reason: 'error', message: 'No_provider_available' } }
+    ])
+    const html = renderItem(textWithError)
+    expect(html).toContain('Частичный ответ')
+    expect(html).not.toContain('No_provider_available')
+    expect(html).not.toContain('finish-note')
+  })
 })

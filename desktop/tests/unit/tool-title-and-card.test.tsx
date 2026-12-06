@@ -107,7 +107,7 @@ describe('ToolCard interrupted state safeguard', () => {
       </I18nProvider>
     )
     expect(markup).toContain('Completed 1 action')
-    expect(markup).toContain('Interrupted')
+    expect(markup).not.toContain('Interrupted')
     expect(markup).not.toContain('lucide-loader-circle')
 
     const expandedGroupMarkup = renderToStaticMarkup(

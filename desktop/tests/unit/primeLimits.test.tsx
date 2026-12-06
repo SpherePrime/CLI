@@ -11,7 +11,8 @@ import {
   formatWindowUsage,
   getLimitLevel,
   getMaxLimitsLevel,
-  isUnlimitedLimitWindow
+  isUnlimitedLimitWindow,
+  mergePrimeLimits
 } from '../../src/renderer/src/features/auth/primeLimitsFormat'
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 
@@ -346,5 +347,38 @@ describe('preview host limits presets', () => {
       const limits = await prime.account('limits')
       expect(limits.available).toBe(false)
     })
+  })
+
+  it('preserves previous valid limits when refresh returns unavailable or empty windows', () => {
+    const previous = makeLimits()
+    const failed = mergePrimeLimits(previous, {
+      available: false,
+      cacheWeightPercent: 0,
+      error: 'network timeout'
+    })
+    expect(failed?.available).toBe(true)
+    expect(failed?.fiveHour?.percent).toBe(28.5)
+    expect(failed?.weekly?.percent).toBe(14.2)
+    expect(failed?.error).toBe('network timeout')
+
+    const emptyWindows = mergePrimeLimits(previous, {
+      available: true,
+      cacheWeightPercent: 0
+    })
+    expect(emptyWindows?.available).toBe(true)
+    expect(emptyWindows?.fiveHour?.percent).toBe(28.5)
+    expect(emptyWindows?.weekly?.percent).toBe(14.2)
+
+    const partialUpdate = mergePrimeLimits(previous, {
+      available: true,
+      cacheWeightPercent: 0,
+      fiveHour: {
+        ...previous.fiveHour!,
+        percent: 42
+      }
+    })
+    expect(partialUpdate?.planName).toBe('Pro')
+    expect(partialUpdate?.fiveHour?.percent).toBe(42)
+    expect(partialUpdate?.weekly?.percent).toBe(14.2)
   })
 })
