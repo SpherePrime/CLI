@@ -123,6 +123,10 @@ export function SettingsDialog({
               account={w.account}
               limits={w.primeLimits}
               onRefreshLimits={() => w.refreshPrimeLimits(true)}
+              onOpenBilling={() => {
+                close()
+                window.dispatchEvent(new CustomEvent('prime:open-billing'))
+              }}
               onLogout={w.logoutAccount}
               onAfterLogout={close}
             />

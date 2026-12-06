@@ -1,4 +1,12 @@
 import type {
+  BillingCheckoutResponse,
+  BillingPaymentMethod,
+  BillingPlansResponse,
+  BillingRequest,
+  BillingRequisitesResponse,
+  BillingStatusResponse
+} from '../../../shared/billing'
+import type {
   AccountAction,
   AccountState,
   DesktopApi,
@@ -307,11 +315,186 @@ export function installPreviewHost() {
     }
   }
 
+  const previewBillingPlans = [
+    {
+      id: 'plus',
+      name: 'Plus',
+      priceMonthly: 490,
+      recommended: false,
+      requestsPer5h: 0,
+      tokensPer5h: 500000,
+      requestsPerWeek: 0,
+      tokensPerWeek: 4000000,
+      monthlyEnabled: false,
+      requestsPerMonth: 0,
+      tokensPerMonth: 0,
+      cacheTokenWeightPercent: 25
+    },
+    {
+      id: 'pro',
+      name: 'Pro',
+      priceMonthly: 990,
+      recommended: true,
+      requestsPer5h: 0,
+      tokensPer5h: 1500000,
+      requestsPerWeek: 0,
+      tokensPerWeek: 12000000,
+      monthlyEnabled: false,
+      requestsPerMonth: 0,
+      tokensPerMonth: 0,
+      cacheTokenWeightPercent: 20
+    },
+    {
+      id: 'ultra',
+      name: 'Ultra',
+      priceMonthly: 2490,
+      recommended: false,
+      requestsPer5h: 0,
+      tokensPer5h: 5000000,
+      requestsPerWeek: 0,
+      tokensPerWeek: 40000000,
+      monthlyEnabled: false,
+      requestsPerMonth: 0,
+      tokensPerMonth: 0,
+      cacheTokenWeightPercent: 15
+    }
+  ]
+  let previewCurrentPlanId = 'pro'
+  let previewBalance = 650
+  const previewOrders = new Map<
+    string,
+    { planId: string; planName: string; amount: number; method: BillingPaymentMethod; checks: number }
+  >()
+  const previewQrSvg =
+    'data:image/svg+xml;utf8,' +
+    encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180"><rect width="180" height="180" fill="#ffffff"/><g fill="#111111"><rect x="12" y="12" width="44" height="44" rx="4"/><rect x="18" y="18" width="32" height="32" fill="#ffffff"/><rect x="24" y="24" width="20" height="20"/><rect x="124" y="12" width="44" height="44" rx="4"/><rect x="130" y="18" width="32" height="32" fill="#ffffff"/><rect x="136" y="24" width="20" height="20"/><rect x="12" y="124" width="44" height="44" rx="4"/><rect x="18" y="130" width="32" height="32" fill="#ffffff"/><rect x="24" y="136" width="20" height="20"/><rect x="68" y="16" width="10" height="10"/><rect x="88" y="16" width="10" height="10"/><rect x="104" y="26" width="10" height="10"/><rect x="72" y="38" width="14" height="10"/><rect x="68" y="68" width="12" height="12"/><rect x="88" y="68" width="24" height="10"/><rect x="124" y="68" width="12" height="12"/><rect x="148" y="68" width="16" height="10"/><rect x="16" y="72" width="14" height="10"/><rect x="40" y="82" width="16" height="10"/><rect x="68" y="92" width="16" height="12"/><rect x="96" y="92" width="12" height="16"/><rect x="124" y="92" width="20" height="10"/><rect x="152" y="92" width="12" height="18"/><rect x="72" y="124" width="12" height="12"/><rect x="96" y="124" width="18" height="10"/><rect x="128" y="124" width="14" height="14"/><rect x="152" y="128" width="12" height="12"/><rect x="72" y="148" width="20" height="14"/><rect x="104" y="148" width="14" height="14"/><rect x="132" y="150" width="30" height="12"/></g></svg>'
+    )
+  let previewUpgradedLimits: PrimeAILimits | null = null
+
+  function billing(request: { action: 'plans' }): Promise<BillingPlansResponse>
+  function billing(request: {
+    action: 'checkout'
+    planId: string
+    method: BillingPaymentMethod
+  }): Promise<BillingCheckoutResponse>
+  function billing(request: { action: 'requisites'; orderId: string }): Promise<BillingRequisitesResponse>
+  function billing(request: { action: 'status'; orderId: string }): Promise<BillingStatusResponse>
+  function billing(request: BillingRequest): Promise<any>
+  async function billing(request: BillingRequest): Promise<any> {
+    if (request.action === 'plans') {
+      const current = previewBillingPlans.find((plan) => plan.id === previewCurrentPlanId)
+      return {
+        plans: previewBillingPlans,
+        basePlan: {
+          id: 'free',
+          name: 'Free',
+          requestsPer5h: 0,
+          tokensPer5h: 150000,
+          requestsPerWeek: 0,
+          tokensPerWeek: 1000000
+        },
+        currentPlan: {
+          id: current?.id || 'free',
+          name: current?.name || 'Free',
+          expiresAt: new Date(Date.now() + 24 * 86400 * 1000).toISOString()
+        },
+        balance: previewBalance
+      } satisfies BillingPlansResponse
+    }
+    if (request.action === 'checkout') {
+      const plan = previewBillingPlans.find((item) => item.id === request.planId)
+      if (!plan) throw new Error('Тариф недоступен для покупки')
+      if (request.method === 'balance') {
+        if (previewBalance < plan.priceMonthly) {
+          throw new Error('Недостаточно средств на балансе')
+        }
+        previewBalance -= plan.priceMonthly
+        previewCurrentPlanId = plan.id
+        const nextLimits: PrimeAILimits = {
+          available: true,
+          planName: plan.name,
+          cacheWeightPercent: plan.cacheTokenWeightPercent,
+          fiveHour: {
+            usedTokens: 0,
+            limitTokens: plan.tokensPer5h,
+            usedRequests: 0,
+            limitRequests: 0,
+            percent: 0,
+            resetInSeconds: 5 * 3600
+          },
+          weekly: {
+            usedTokens: 0,
+            limitTokens: plan.tokensPerWeek,
+            usedRequests: 0,
+            limitRequests: 0,
+            percent: 0,
+            resetInSeconds: 7 * 86400
+          },
+          updatedAt: new Date().toISOString()
+        }
+        previewUpgradedLimits = nextLimits
+        return {
+          status: 'success',
+          orderId: `preview-bal-${Date.now()}`,
+          amount: plan.priceMonthly,
+          planId: plan.id,
+          planName: plan.name,
+          expiresAt: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
+          balance: previewBalance,
+          limits: nextLimits
+        } satisfies BillingCheckoutResponse
+      }
+      const orderId = `preview-ord-${Date.now()}`
+      previewOrders.set(orderId, {
+        planId: plan.id,
+        planName: plan.name,
+        amount: plan.priceMonthly,
+        method: request.method,
+        checks: 0
+      })
+      return {
+        status: 'pending',
+        orderId,
+        paymentUrl: `https://vpn.sphereprime.ru/pay/${orderId}`,
+        amount: plan.priceMonthly,
+        planId: plan.id,
+        planName: plan.name
+      } satisfies BillingCheckoutResponse
+    }
+    if (request.action === 'requisites') {
+      const order = previewOrders.get(request.orderId)
+      if (!order) throw new Error('Платёж не найден')
+      return {
+        status: 'ready',
+        qr:
+          order.method === 'crypto'
+            ? 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'
+            : `https://qr.nspk.ru/${request.orderId}`,
+        qr_image: previewQrSvg,
+        payment_link: `https://vpn.sphereprime.ru/pay/${request.orderId}`,
+        amount: order.amount
+      } satisfies BillingRequisitesResponse
+    }
+    if (request.action === 'status') {
+      const order = previewOrders.get(request.orderId)
+      if (!order) throw new Error('Платёж не найден')
+      order.checks += 1
+      return {
+        status: 'pending',
+        amount: order.amount
+      } satisfies BillingStatusResponse
+    }
+    throw new Error('Unknown billing action')
+  }
+
   function account(action: 'status' | 'restore' | 'login' | 'logout' | 'offline'): Promise<AccountState>
   function account(action: 'limits' | 'refreshLimits'): Promise<PrimeAILimits>
   function account(action: AccountAction): Promise<AccountState | PrimeAILimits>
   async function account(action: AccountAction): Promise<AccountState | PrimeAILimits> {
-    if (action === 'limits' || action === 'refreshLimits') return buildPreviewLimits()
+    if (action === 'limits' || action === 'refreshLimits') {
+      return previewUpgradedLimits ?? buildPreviewLimits()
+    }
     if (action === 'status') return { ...accountState }
     if (action === 'offline') {
       clearPreviewLoginTimer()
@@ -1474,6 +1657,7 @@ export function installPreviewHost() {
       return { state: 'current', version: '0.4.105' }
     },
     account,
+    billing,
     async customAgents(request: CustomAgentsRequest) {
       const nowSec = () => Math.floor(Date.now() / 1000)
       const emitCustom = (

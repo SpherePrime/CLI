@@ -45,5 +45,14 @@ describe('windowDrag', () => {
 
     const input = createMockElement(['input'])
     expect(shouldIgnoreNativeDrag(input, 0)).toBe(true)
+
+    const limits = createMockElement(['.topbar-limits'])
+    expect(shouldIgnoreNativeDrag(limits, 0)).toBe(true)
+
+    const popover = createMockElement(['.prime-popover'])
+    expect(shouldIgnoreNativeDrag(popover, 0)).toBe(true)
+
+    const actions = createMockElement(['.header-actions'])
+    expect(shouldIgnoreNativeDrag(actions, 0)).toBe(true)
   })
 })

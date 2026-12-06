@@ -43,6 +43,11 @@ import { isForViewedChat, useBrowserView } from '../features/browser/useBrowserV
 import { isInspectorOpen, shouldActivateBrowserTab } from '../features/browser/browserActivation'
 import { realSessionId } from '../../../shared/pendingSession'
 import { DesignHandoffDialog } from '../features/designer/DesignHandoffDialog'
+import {
+  PrimeBillingOverlay,
+  type BillingOverlayReason
+} from '../features/billing/PrimeBillingOverlay'
+import { getExhaustedResetKey } from '../features/auth/primeLimitsFormat'
 import { extractDesignFromMessage, type DesignPayload } from '../features/designer/designHandoff'
 import { CustomAgentsView } from '../features/customAgents/CustomAgentsView'
 
@@ -131,15 +136,34 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [editorFraction, setEditorFraction] = useState(1.2)
   const [modal, setModal] = useState('')
   const [settingsTab, setSettingsTab] = useState('appearance')
+  const [billingOverlay, setBillingOverlay] = useState<BillingOverlayReason | null>(null)
+  const [dismissedExhaustedKey, setDismissedExhaustedKey] = useState('')
   useEffect(() => {
     const openSettings = (event: Event) => {
       const tab = (event as CustomEvent<{ tab?: string }>).detail?.tab
       setSettingsTab(tab || 'appearance')
       setModal('settings')
     }
+    const openBilling = () => setBillingOverlay('manual')
     window.addEventListener('prime:open-settings', openSettings)
-    return () => window.removeEventListener('prime:open-settings', openSettings)
+    window.addEventListener('prime:open-billing', openBilling)
+    return () => {
+      window.removeEventListener('prime:open-settings', openSettings)
+      window.removeEventListener('prime:open-billing', openBilling)
+    }
   }, [])
+  const exhaustedKey =
+    w.account.signedIn && !w.account.offline ? getExhaustedResetKey(w.primeLimits) : ''
+  useEffect(() => {
+    if (!exhaustedKey) {
+      if (dismissedExhaustedKey) setDismissedExhaustedKey('')
+      if (billingOverlay === 'exhausted') setBillingOverlay(null)
+      return
+    }
+    if (exhaustedKey !== dismissedExhaustedKey && !billingOverlay) {
+      setBillingOverlay('exhausted')
+    }
+  }, [exhaustedKey, dismissedExhaustedKey, billingOverlay])
   const [collapsed, setCollapsedState] = useState({ sidebar: true, inspector: true })
   const [inspector, setInspector] = useState(true)
   const [focusMode, setFocusMode] = useState(false)
@@ -514,6 +538,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           toolsOpen={workbench && !isDesigner}
           toggleTools={toggleTerminal}
           openCommands={() => setModal('commands')}
+          openBilling={() => setBillingOverlay('manual')}
           customAgentsOpen={isCustomAgents}
         />
       </Titlebar>
@@ -756,6 +781,20 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             <JobsCenter workspace={w} close={() => setModal('')} openTools={openTools} />
           )}
         </PanelBoundary>
+        <PrimeBillingOverlay
+          open={billingOverlay !== null}
+          reason={billingOverlay ?? 'manual'}
+          limits={w.primeLimits}
+          onClose={() => {
+            if (billingOverlay === 'exhausted' && exhaustedKey) {
+              setDismissedExhaustedKey(exhaustedKey)
+            }
+            setBillingOverlay(null)
+          }}
+          onLimitsUpdated={async () => {
+            await w.refreshPrimeLimits(true)
+          }}
+        />
       </WorkspaceMediaProvider>
     </>
   )

@@ -380,6 +380,21 @@ export interface DesktopApi {
   account(action: 'status' | 'restore' | 'login' | 'logout' | 'offline'): Promise<AccountState>
   account(action: 'limits' | 'refreshLimits'): Promise<PrimeAILimits>
   account(action: AccountAction): Promise<AccountState | PrimeAILimits>
+  billing(request: { action: 'plans' }): Promise<import('./billing').BillingPlansResponse>
+  billing(request: {
+    action: 'checkout'
+    planId: string
+    method: import('./billing').BillingPaymentMethod
+  }): Promise<import('./billing').BillingCheckoutResponse>
+  billing(request: {
+    action: 'requisites'
+    orderId: string
+  }): Promise<import('./billing').BillingRequisitesResponse>
+  billing(request: {
+    action: 'status'
+    orderId: string
+  }): Promise<import('./billing').BillingStatusResponse>
+  billing(request: import('./billing').BillingRequest): Promise<Json>
   customAgents(request: import('./customAgents').CustomAgentsRequest): Promise<any>
   onEvent(listener: (event: DesktopEvent) => void): () => void
 }

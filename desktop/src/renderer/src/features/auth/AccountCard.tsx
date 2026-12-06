@@ -8,12 +8,14 @@ export function AccountCard({
   account,
   limits,
   onRefreshLimits,
+  onOpenBilling,
   onLogout,
   onAfterLogout
 }: {
   account: AccountState
   limits?: PrimeAILimits | null
   onRefreshLimits?: () => Promise<unknown> | void
+  onOpenBilling?: () => void
   onLogout: () => Promise<unknown> | void
   onAfterLogout?: () => void
 }) {
@@ -115,6 +117,7 @@ export function AccountCard({
             limits={limits ?? null}
             onRefresh={onRefreshLimits ? handleRefreshLimits : undefined}
             refreshing={refreshingLimits}
+            onOpenBilling={onOpenBilling}
             variant="card"
           />
         </section>

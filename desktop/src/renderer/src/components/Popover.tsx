@@ -198,6 +198,7 @@ export function Popover({
       ref={panel}
       className={className ? `prime-popover ${className}` : 'prime-popover'}
       data-placement={placement}
+      onMouseDown={(event) => event.stopPropagation()}
       aria-label={label}
       style={{ ...position, width: resolvedWidth }}
     >

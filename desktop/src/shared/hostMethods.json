@@ -62,5 +62,6 @@
   "browserPreview": true,
   "update": true,
   "account": true,
+  "billing": true,
   "customAgents": true
 }

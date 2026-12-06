@@ -576,6 +576,73 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
             };
             state.require_engine()?.request(http_method, route, None)
         }
+        "billing" => {
+            let request = args.first().cloned().unwrap_or(Value::Null);
+            let action = request
+                .get("action")
+                .and_then(Value::as_str)
+                .ok_or_else(|| HostError::new("INVALID_ARGUMENT", "Missing billing action"))?;
+            let engine = state.require_engine()?;
+            match action {
+                "plans" => engine.request("GET", "/v1/account/billing/plans", None),
+                "checkout" => {
+                    let plan_id = request
+                        .get("planId")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    let method = request
+                        .get("method")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    if plan_id.is_empty() || method.is_empty() {
+                        return Err(HostError::new(
+                            "INVALID_ARGUMENT",
+                            "planId and method are required",
+                        ));
+                    }
+                    let body = serde_json::json!({
+                        "planId": plan_id,
+                        "method": method
+                    });
+                    engine.request("POST", "/v1/account/billing/checkout", Some(body))
+                }
+                "requisites" => {
+                    let order_id = request
+                        .get("orderId")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    if order_id.is_empty() {
+                        return Err(HostError::new("INVALID_ARGUMENT", "orderId is required"));
+                    }
+                    let encoded = urlencoding(order_id);
+                    engine.request(
+                        "GET",
+                        &format!("/v1/account/billing/requisites/{encoded}"),
+                        None,
+                    )
+                }
+                "status" => {
+                    let order_id = request
+                        .get("orderId")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .trim();
+                    if order_id.is_empty() {
+                        return Err(HostError::new("INVALID_ARGUMENT", "orderId is required"));
+                    }
+                    let encoded = urlencoding(order_id);
+                    engine.request(
+                        "GET",
+                        &format!("/v1/account/billing/status/{encoded}"),
+                        None,
+                    )
+                }
+                _ => Err(HostError::new("INVALID_ARGUMENT", "Unknown billing action")),
+            }
+        }
         "openExternal" => {
             let url = url::Url::parse(string(args, 0)?)
                 .map_err(|error| HostError::new("INVALID_URL", error.to_string()))?;

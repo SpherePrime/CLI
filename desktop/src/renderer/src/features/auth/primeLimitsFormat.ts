@@ -9,10 +9,14 @@ export function clampLimitPercent(value: number | undefined): number {
   return Math.max(0, Math.min(100, value))
 }
 
-export function getLimitLevel(percent: number | undefined): LimitLevel {
-  const clamped = clampLimitPercent(percent)
-  if (clamped >= 90) return 'critical'
-  if (clamped >= 75) return 'warn'
+export function getRemainingLimitPercent(usedPercent: number | undefined): number {
+  return Math.max(0, Math.min(100, 100 - clampLimitPercent(usedPercent)))
+}
+
+export function getLimitLevel(usedPercent: number | undefined): LimitLevel {
+  const remaining = getRemainingLimitPercent(usedPercent)
+  if (remaining <= 10) return 'critical'
+  if (remaining <= 25) return 'warn'
   return 'normal'
 }
 
@@ -29,6 +33,38 @@ export function getHighestLimitPercent(limits: PrimeAILimits): number {
     candidates.push(clampLimitPercent(limits.weekly.percent))
   }
   return candidates.length ? Math.max(...candidates) : 0
+}
+
+export function getLowestRemainingPercent(limits: PrimeAILimits): number {
+  const candidates: number[] = []
+  if (limits.fiveHour && !isUnlimitedLimitWindow(limits.fiveHour)) {
+    candidates.push(getRemainingLimitPercent(limits.fiveHour.percent))
+  }
+  if (limits.weekly && !isUnlimitedLimitWindow(limits.weekly)) {
+    candidates.push(getRemainingLimitPercent(limits.weekly.percent))
+  }
+  return candidates.length ? Math.min(...candidates) : 100
+}
+
+export function isLimitExhausted(limits: PrimeAILimits | null | undefined): boolean {
+  if (!limits?.available) return false
+  const limitedWindows = [limits.fiveHour, limits.weekly].filter(
+    (item): item is PrimeAILimitWindow => Boolean(item) && !isUnlimitedLimitWindow(item)
+  )
+  if (!limitedWindows.length) return false
+  return limitedWindows.some((item) => getRemainingLimitPercent(item.percent) <= 0)
+}
+
+export function getExhaustedResetKey(limits: PrimeAILimits | null | undefined): string {
+  if (!isLimitExhausted(limits)) return ''
+  const parts: string[] = [limits?.planName || '']
+  if (limits?.fiveHour && !isUnlimitedLimitWindow(limits.fiveHour) && getRemainingLimitPercent(limits.fiveHour.percent) <= 0) {
+    parts.push(`5h:${limits.fiveHour.resetAt || Math.floor((limits.fiveHour.resetInSeconds || 0) / 300)}`)
+  }
+  if (limits?.weekly && !isUnlimitedLimitWindow(limits.weekly) && getRemainingLimitPercent(limits.weekly.percent) <= 0) {
+    parts.push(`7d:${limits.weekly.resetAt || Math.floor((limits.weekly.resetInSeconds || 0) / 3600)}`)
+  }
+  return parts.join('|')
 }
 
 export function getMaxLimitsLevel(limits: PrimeAILimits): LimitLevel {

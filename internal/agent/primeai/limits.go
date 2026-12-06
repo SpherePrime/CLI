@@ -386,21 +386,7 @@ func FetchLimitsWithToken(ctx context.Context, accountToken string) (Limits, err
 	if token == "" {
 		return Limits{Available: false}, nil
 	}
-	base := BaseURL()
-	digest := tokenDigest(token)
-	tokenLimitsClientMu.Lock()
-	if tokenLimitsClient == nil || tokenLimitsClientBaseURL != base || tokenLimitsClientDigest != digest {
-		tokenLimitsClient = NewClient(
-			func() string { return token },
-			WithBaseURL(func() string { return base }),
-			WithLimitsStore(defaultLimitsStore),
-		)
-		tokenLimitsClientBaseURL = base
-		tokenLimitsClientDigest = digest
-	}
-	client := tokenLimitsClient
-	tokenLimitsClientMu.Unlock()
-	return client.FetchLimits(ctx)
+	return sharedTokenClient(token).FetchLimits(ctx)
 }
 
 func sanitizeErrorString(msg, secret string) string {

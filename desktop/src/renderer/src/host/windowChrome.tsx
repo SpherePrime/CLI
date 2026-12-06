@@ -13,7 +13,16 @@ function action(value: string) {
 }
 
 export function dragNativeWindow(event: MouseEvent<HTMLElement>) {
-  if (shouldIgnoreNativeDrag(event.target as Element, event.button)) return
+  const target = event.target as Node | null
+  if (!target) return
+  if (
+    event.currentTarget &&
+    typeof event.currentTarget.contains === 'function' &&
+    !event.currentTarget.contains(target)
+  ) {
+    return
+  }
+  if (shouldIgnoreNativeDrag(target as Element, event.button)) return
   event.preventDefault()
   void action(event.detail === 2 ? 'maximize' : 'drag')
 }

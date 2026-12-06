@@ -212,9 +212,9 @@ describe('PrimeLimitsWidget and PrimeLimitsDetails', () => {
     )
     expect(normal).toContain('topbar-limits is-normal')
     expect(normal).toContain('5ч ')
-    expect(normal).toContain('29%')
+    expect(normal).toContain('72%')
     expect(normal).toContain('7д ')
-    expect(normal).toContain('14%')
+    expect(normal).toContain('86%')
     expect(normal).toContain('aria-haspopup="dialog"')
     expect(normal).toContain('aria-expanded="false"')
 
@@ -237,7 +237,7 @@ describe('PrimeLimitsWidget and PrimeLimitsDetails', () => {
     )
     expect(warn).toContain('topbar-limits is-warn')
     expect(warn).toContain('5h ')
-    expect(warn).toContain('82%')
+    expect(warn).toContain('18%')
     expect(warn).toContain('7d ')
 
     const critical = renderToStaticMarkup(
@@ -258,7 +258,7 @@ describe('PrimeLimitsWidget and PrimeLimitsDetails', () => {
       </I18nProvider>
     )
     expect(critical).toContain('topbar-limits is-critical')
-    expect(critical).toContain('100%')
+    expect(critical).toContain('0%')
   })
 
   it('renders PrimeLimitsDetails with percentages only, zero-limit state, refresh state and without cache notice', () => {
@@ -285,10 +285,10 @@ describe('PrimeLimitsWidget and PrimeLimitsDetails', () => {
     expect(markup).toContain('PrimeAI Лимиты')
     expect(markup).toContain('Pro')
     expect(markup).toContain('role="progressbar"')
-    expect(markup).toContain('aria-valuenow="29"')
+    expect(markup).toContain('aria-valuenow="72"')
     expect(markup).toContain('5-часовой лимит')
     expect(markup).toContain('Недельный лимит')
-    expect(markup).toContain('29%')
+    expect(markup).toContain('72%')
     expect(markup).toContain('Без лимита')
     expect(markup).not.toContain('ток.')
     expect(markup).not.toContain('запр.')

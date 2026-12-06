@@ -68,6 +68,37 @@ func (c *controllerV1) endpoints() []apigen.Endpoint {
 			Fails(503).
 			Handle(c.handlePostAccountLimitsRefresh),
 
+		apigen.Get("/v1/account/billing/plans").
+			Summary("List PrimeAI billing plans and balance").
+			Tags("account").
+			Responds(proto.BillingPlansResponse{}).
+			Fails(401, 502, 503).
+			Handle(c.handleGetAccountBillingPlans),
+
+		apigen.Post("/v1/account/billing/checkout").
+			Summary("Start PrimeAI plan checkout").
+			Tags("account").
+			Accepts(proto.BillingCheckoutRequest{}).
+			Responds(proto.BillingCheckoutResponse{}).
+			Fails(400, 401, 404, 502, 503).
+			Handle(c.handlePostAccountBillingCheckout),
+
+		apigen.Get("/v1/account/billing/requisites/{order_id}").
+			Summary("Fetch payment requisites and QR code for a PrimeAI order").
+			Tags("account").
+			PathParam("order_id", "Billing order ID").
+			Responds(proto.BillingRequisitesResponse{}).
+			Fails(400, 401, 404, 502, 503).
+			Handle(c.handleGetAccountBillingRequisites),
+
+		apigen.Get("/v1/account/billing/status/{order_id}").
+			Summary("Check payment status for a PrimeAI order").
+			Tags("account").
+			PathParam("order_id", "Billing order ID").
+			Responds(proto.BillingStatusResponse{}).
+			Fails(400, 401, 404, 502, 503).
+			Handle(c.handleGetAccountBillingStatus),
+
 		apigen.Get("/v1/capabilities").Summary("Desktop protocol capabilities").Tags("system").Responds(proto.DesktopCapabilities{}).Handle(c.handleGetCapabilities),
 		apigen.Get("/v1/workspaces/{id}/pending").Summary("Pending permissions and question").Tags("desktop").PathParam("id", "Workspace ID").Fails(404).Handle(c.handleGetPending),
 		apigen.Get("/v1/workspaces/{id}/runs").Summary("Workspace run registry").Tags("agent").PathParam("id", "Workspace ID").Responds([]proto.RunRecord{}).Fails(404).Handle(c.handleGetRuns),

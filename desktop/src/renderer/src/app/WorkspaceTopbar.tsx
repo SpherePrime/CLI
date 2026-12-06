@@ -31,6 +31,7 @@ export function WorkspaceTopbar({
   toolsOpen,
   toggleTools,
   openCommands,
+  openBilling,
   customAgentsOpen = false
 }: {
   workspace: Workspace
@@ -46,6 +47,7 @@ export function WorkspaceTopbar({
   toolsOpen: boolean
   toggleTools: () => void
   openCommands: () => void
+  openBilling: () => void
   customAgentsOpen?: boolean
 }) {
   const { t } = useI18n()
@@ -139,6 +141,7 @@ export function WorkspaceTopbar({
         <PrimeLimitsWidget
           limits={w.primeLimits}
           onRefresh={() => w.refreshPrimeLimits(true)}
+          onOpenBilling={openBilling}
         />
         <button
           type="button"
