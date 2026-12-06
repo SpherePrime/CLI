@@ -35,9 +35,11 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
   const speed = w.preferences.speechSpeed ?? 1.05
   const micDeviceId = w.preferences.micDeviceId ?? ''
   const speakerDeviceId = w.preferences.speakerDeviceId ?? ''
-  const { inputs, outputs, defaultInput, defaultOutput } = useAudioDevices()
+  const { inputs, outputs, defaultInput, defaultOutput, permissionDenied, retry } = useAudioDevices()
   const autoInput = defaultInput ? t('Авто - {value0}', { value0: defaultInput }) : t('Авто')
   const autoOutput = defaultOutput ? t('Авто - {value0}', { value0: defaultOutput }) : t('Авто')
+  const selectedMic = inputs.some((device) => device.id === micDeviceId) ? micDeviceId : ''
+  const selectedSpeaker = outputs.some((device) => device.id === speakerDeviceId) ? speakerDeviceId : ''
   const report = (failure: unknown) =>
     setError(String((failure as Error)?.message || failure).replace(/^.*Error: /, ''))
 
@@ -103,11 +105,22 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
         {t('Голосовой ввод и озвучка ответов: микрофон, распознавание речи и локальный синтез.')}
       </p>
       <h3>{t('Устройства')}</h3>
+      {permissionDenied && (
+        <div className="row" role="alert">
+          <p className="error-text">
+            {t('Нет доступа к микрофону. Разрешите доступ приложениям в настройках конфиденциальности системы и нажмите «Повторить».')}
+          </p>
+          <button type="button" onClick={retry}>
+            <RefreshCw size={14} />
+            {t('Повторить')}
+          </button>
+        </div>
+      )}
       <label className="form-label">
         {t('Микрофон')}
         <Select
           label={t('Микрофон')}
-          value={micDeviceId}
+          value={selectedMic}
           onChange={(value) => void w.savePreferences({ micDeviceId: value }).catch(report)}
           options={[
             { value: '', label: autoInput },
@@ -119,7 +132,7 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
         {t('Вывод звука')}
         <Select
           label={t('Вывод звука')}
-          value={speakerDeviceId}
+          value={selectedSpeaker}
           onChange={(value) => void w.savePreferences({ speakerDeviceId: value }).catch(report)}
           options={[
             { value: '', label: autoOutput },

@@ -4,6 +4,10 @@ import { I18nProvider } from '../../src/renderer/src/i18n'
 import { VoiceTranscriptPill } from '../../src/renderer/src/features/chat/VoiceTranscriptPill'
 import { VoiceWave } from '../../src/renderer/src/features/chat/VoiceWave'
 import { VoiceSettings } from '../../src/renderer/src/features/settings/VoiceSettings'
+import {
+  extractNamedAudioDevices,
+  isPermissionDeniedError
+} from '../../src/renderer/src/features/settings/useAudioDevices'
 import { isCancelAnswer, parseAnswer } from '../../src/renderer/src/features/voice/voiceQuestions'
 
 describe('VoiceTranscriptPill & VoiceWave', () => {
@@ -95,5 +99,31 @@ describe('voiceQuestions Russian recognition', () => {
     expect(isCancelAnswer('Отмена')).toBe(true)
     expect(isCancelAnswer('Отменить')).toBe(true)
     expect(isCancelAnswer('давайте сделаем')).toBe(false)
+  })
+})
+
+describe('useAudioDevices filtering and permission errors', () => {
+  it('filters out redacted empty-id placeholders and default/communications aliases', () => {
+    const devices = [
+      { kind: 'audioinput', deviceId: '', label: '' },
+      { kind: 'audioinput', deviceId: 'default', label: 'Default - USB Mic' },
+      { kind: 'audioinput', deviceId: 'communications', label: 'Communications - USB Mic' },
+      { kind: 'audioinput', deviceId: 'mic-1', label: 'USB Mic' },
+      { kind: 'audioinput', deviceId: 'mic-1', label: 'USB Mic duplicate' },
+      { kind: 'audiooutput', deviceId: 'spk-1', label: 'Speakers' }
+    ] as MediaDeviceInfo[]
+
+    expect(extractNamedAudioDevices(devices, 'audioinput')).toEqual([
+      { id: 'mic-1', label: 'USB Mic' }
+    ])
+    expect(extractNamedAudioDevices(devices, 'audiooutput')).toEqual([
+      { id: 'spk-1', label: 'Speakers' }
+    ])
+  })
+
+  it('detects NotAllowedError and permission denied messages', () => {
+    expect(isPermissionDeniedError(Object.assign(new Error('Permission denied'), { name: 'NotAllowedError' }))).toBe(true)
+    expect(isPermissionDeniedError(new Error('permission denied'))).toBe(true)
+    expect(isPermissionDeniedError(Object.assign(new Error('No mic'), { name: 'NotFoundError' }))).toBe(false)
   })
 })

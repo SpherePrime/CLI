@@ -13,10 +13,13 @@ func checkToolGate(ctx context.Context, call ToolCallContent, tools []AgentTool)
 	if gate == nil {
 		return nil
 	}
+	if err := gate(ctx, ToolCall{ID: call.ToolCallID, Name: call.ToolName, Input: call.Input}); err != nil {
+		return err
+	}
 	if !slices.ContainsFunc(tools, func(t AgentTool) bool { return t.Info().Name == call.ToolName }) {
 		return fmt.Errorf("tool not active: %s", call.ToolName)
 	}
-	return gate(ctx, ToolCall{ID: call.ToolCallID, Name: call.ToolName, Input: call.Input})
+	return nil
 }
 
 func validateToolDefinitions(definitions []Tool, tools []AgentTool, active []string, disabled bool) error {

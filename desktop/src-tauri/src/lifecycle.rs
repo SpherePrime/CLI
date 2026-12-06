@@ -28,6 +28,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     std::env::set_var("PRIME_DESKTOP_MCP_AREAS", crate::browser::areas::names());
     app.manage(browser_server);
     app.manage(state);
+    crate::permissions::install_main_webview_permissions(app.handle());
     if let Err(error) = crate::tray::create(app.handle()) {
         crate::logging::error(&format!("Tray unavailable: {error}"));
     }

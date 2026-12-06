@@ -205,6 +205,7 @@ export const english: Record<string, string> = {
   'История разговора сохраняется в чате': 'Your conversation is saved in the chat',
   'Вернуться к разговору': 'Return to call',
   'Микрофон': 'Microphone',
+  'Нет доступа к микрофону. Разрешите доступ приложениям в настройках конфиденциальности системы и нажмите «Повторить».': 'Microphone access is blocked. Allow desktop apps to access the microphone in system privacy settings and click Retry.',
   'Прервать': 'Interrupt',
   'Приложение ещё не запущено': 'The app has not started yet',
   'Запустите команду, чтобы увидеть вывод сервера и открыть приложение.': 'Start the command to see server output and open the app.',

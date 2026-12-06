@@ -31,3 +31,13 @@ func TestToolPresentationExplicitDefinitions(t *testing.T) {
 	}
 	_ = PrepareStepResult{ToolDefinitions: definitions, BeforeToolCall: func(context.Context, ToolCall) error { return nil }}
 }
+
+func TestCheckToolGateRunsBeforeActiveCheck(t *testing.T) {
+	ctx := context.WithValue(context.Background(), toolGateContextKey{}, func(_ context.Context, call ToolCall) error {
+		return errors.New("disabled in read-only phase: " + call.Name)
+	})
+	err := checkToolGate(ctx, ToolCallContent{ToolName: "mcp_blender_execute_blender_code"}, nil)
+	if err == nil || err.Error() != "disabled in read-only phase: mcp_blender_execute_blender_code" {
+		t.Fatalf("expected gate error, got: %v", err)
+	}
+}

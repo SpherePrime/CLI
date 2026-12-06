@@ -1,3 +1,5 @@
+import { openMicrophoneStream } from './pcmStream'
+
 type Options = {
   silenceMs: number
   deviceId?: string
@@ -34,15 +36,7 @@ export class Listener {
 
   async start() {
     const generation = ++this.generation
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        ...(this.options.deviceId ? { deviceId: { exact: this.options.deviceId } } : {}),
-        channelCount: 1,
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      }
-    })
+    const stream = await openMicrophoneStream(this.options.deviceId)
     if (generation !== this.generation) {
       stream.getTracks().forEach((track) => track.stop())
       return

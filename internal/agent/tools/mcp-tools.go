@@ -90,6 +90,10 @@ func (m *Tool) MCPToolName() string {
 	return m.tool.Name
 }
 
+func (m *Tool) ReadOnlyHint() bool {
+	return m.tool != nil && m.tool.Annotations != nil && m.tool.Annotations.ReadOnlyHint
+}
+
 // ContextMode reports how the server's tools are presented in Standard mode.
 func (m *Tool) ContextMode() string {
 	if m.cfg == nil || m.cfg.Config() == nil {

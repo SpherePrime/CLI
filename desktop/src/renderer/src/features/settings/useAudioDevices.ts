@@ -1,46 +1,81 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export type AudioDevice = {
   id: string
   label: string
 }
 
-// Chromium labels the follow-the-system-default entries "Default - <name>".
-// Stripping that prefix turns them into the plain device name for the "Auto"
-// option, which tracks the OS choice without pinning a device id.
 const defaultPrefix = /^(default|communications)\s*-\s*/i
 
 const plainLabel = (device: MediaDeviceInfo) => device.label.replace(defaultPrefix, '').trim()
 
-// Device labels stay empty until the renderer holds microphone permission, so
-// the hook briefly opens a stream to trigger the permission prompt before
-// enumerating. Output devices only get labels once input permission exists —
-// that is how Chromium gates device names, and Prime needs the mic anyway.
+export function isPermissionDeniedError(error: unknown): boolean {
+  if (!error) return false
+  const name = typeof error === 'object' && 'name' in error ? String((error as { name?: unknown }).name || '') : ''
+  const message =
+    typeof error === 'object' && 'message' in error
+      ? String((error as { message?: unknown }).message || '')
+      : String(error)
+  return (
+    name === 'NotAllowedError' ||
+    name === 'PermissionDeniedError' ||
+    /permission denied|not allowed/i.test(message)
+  )
+}
+
+export function extractNamedAudioDevices(
+  devices: MediaDeviceInfo[],
+  kind: 'audioinput' | 'audiooutput'
+): AudioDevice[] {
+  const seen = new Set<string>()
+  const result: AudioDevice[] = []
+  for (const device of devices) {
+    if (device.kind !== kind) continue
+    const id = (device.deviceId || '').trim()
+    if (!id || id === 'default' || id === 'communications' || seen.has(id)) continue
+    seen.add(id)
+    result.push({
+      id,
+      label: device.label.trim() || `#${result.length + 1}`
+    })
+  }
+  return result
+}
+
 export function useAudioDevices() {
   const [inputs, setInputs] = useState<AudioDevice[]>([])
   const [outputs, setOutputs] = useState<AudioDevice[]>([])
   const [defaultInput, setDefaultInput] = useState('')
   const [defaultOutput, setDefaultOutput] = useState('')
+  const [permissionDenied, setPermissionDenied] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  const retry = useCallback(() => {
+    setAttempt((current) => current + 1)
+  }, [])
+
   useEffect(() => {
+    const mediaDevices = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined
+    if (!mediaDevices) return
     let cancelled = false
     const enumerate = async () => {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-        stream.getTracks().forEach((track) => track.stop())
-      } catch {
-        // Without permission the lists still load, with device ids as labels.
+      let denied = false
+      if (typeof mediaDevices.getUserMedia === 'function') {
+        try {
+          const stream = await mediaDevices.getUserMedia({ audio: true })
+          stream.getTracks().forEach((track) => track.stop())
+        } catch (error) {
+          denied = isPermissionDeniedError(error)
+        }
       }
-      const devices = await navigator.mediaDevices.enumerateDevices()
+      const devices =
+        typeof mediaDevices.enumerateDevices === 'function'
+          ? await mediaDevices.enumerateDevices().catch(() => [] as MediaDeviceInfo[])
+          : []
       if (cancelled) return
-      const named = (kind: 'audioinput' | 'audiooutput') =>
-        devices
-          .filter((device) => device.kind === kind)
-          // "Default" and "Communications" entries mirror other list items
-          // and carry no id of their own, so the real devices stay alone.
-          .filter((device) => device.deviceId !== 'default' && device.deviceId !== 'communications')
-          .map((device, index) => ({ id: device.deviceId, label: device.label || `#${index + 1}` }))
-      setInputs(named('audioinput'))
-      setOutputs(named('audiooutput'))
+      setPermissionDenied(denied)
+      setInputs(extractNamedAudioDevices(devices, 'audioinput'))
+      setOutputs(extractNamedAudioDevices(devices, 'audiooutput'))
       setDefaultInput(
         plainLabel(
           devices.find((device) => device.kind === 'audioinput' && device.deviceId === 'default') ??
@@ -57,11 +92,12 @@ export function useAudioDevices() {
     }
     void enumerate()
     const handler = () => void enumerate()
-    navigator.mediaDevices.addEventListener('devicechange', handler)
+    mediaDevices.addEventListener?.('devicechange', handler)
     return () => {
       cancelled = true
-      navigator.mediaDevices.removeEventListener('devicechange', handler)
+      mediaDevices.removeEventListener?.('devicechange', handler)
     }
-  }, [])
-  return { inputs, outputs, defaultInput, defaultOutput }
+  }, [attempt])
+
+  return { inputs, outputs, defaultInput, defaultOutput, permissionDenied, retry }
 }

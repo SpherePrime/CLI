@@ -66,15 +66,35 @@ export type PcmStreamOptions = {
   onError?: (error: Error) => void
 }
 
-export async function openPcmStream(options: PcmStreamOptions): Promise<PcmStreamHandle> {
-  const audioConstraint: MediaTrackConstraints = {
+export async function openMicrophoneStream(deviceId?: string): Promise<MediaStream> {
+  const base: MediaTrackConstraints = {
     channelCount: 1,
     echoCancellation: true,
     noiseSuppression: true,
-    autoGainControl: true,
-    ...(options.deviceId ? { deviceId: { exact: options.deviceId } } : {})
+    autoGainControl: true
   }
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraint })
+  const normalized = (deviceId || '').trim()
+  if (!normalized || normalized === 'default' || normalized === 'communications') {
+    return navigator.mediaDevices.getUserMedia({ audio: base })
+  }
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: { ...base, deviceId: { exact: normalized } }
+    })
+  } catch (error) {
+    const name =
+      typeof error === 'object' && error && 'name' in error
+        ? String((error as { name?: unknown }).name || '')
+        : ''
+    if (name === 'OverconstrainedError' || name === 'NotFoundError') {
+      return navigator.mediaDevices.getUserMedia({ audio: base })
+    }
+    throw error
+  }
+}
+
+export async function openPcmStream(options: PcmStreamOptions): Promise<PcmStreamHandle> {
+  const stream = await openMicrophoneStream(options.deviceId)
   const context = new AudioContext()
   if (context.state === 'suspended') {
     await context.resume().catch(() => {})

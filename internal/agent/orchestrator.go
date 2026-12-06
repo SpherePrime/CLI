@@ -110,14 +110,16 @@ type orchestratorRuntime struct {
 	madeMutations           bool
 	reviewRounds            int
 	stepAssistantModels     []modelIdentity
+	readOnlyMCPTools        map[string]bool
 	handoffTool             fantasy.AgentTool
 	escalateTool            fantasy.AgentTool
 }
 
 func newOrchestratorRuntime(cfg OrchestratorCallConfig) *orchestratorRuntime {
 	rt := &orchestratorRuntime{
-		cfg:   cfg,
-		phase: OrchestratorPhasePlan,
+		cfg:              cfg,
+		phase:            OrchestratorPhasePlan,
+		readOnlyMCPTools: map[string]bool{},
 	}
 	rt.handoffTool = rt.buildHandoffTool()
 	rt.escalateTool = rt.buildEscalateTool()
@@ -217,7 +219,72 @@ func isOrchestratorSubagentTool(name string) bool {
 	return name == AgentToolName || name == AgentJobsToolName || name == AgentMessageToolName
 }
 
+type mcpReadOnlyHint interface {
+	ReadOnlyHint() bool
+}
+
+type mcpSearchable interface {
+	SmartSearchEntry() tools.SmartSearchEntry
+}
+
+func isReadOnlyMCPTool(tool fantasy.AgentTool) bool {
+	server, ok := mcpIdentity(tool)
+	if !ok {
+		return false
+	}
+	if hinted, ok := server.(mcpReadOnlyHint); ok && hinted.ReadOnlyHint() {
+		return true
+	}
+	name := strings.ToLower(strings.TrimSpace(server.MCPToolName()))
+	if name == "" {
+		return false
+	}
+	for _, blocked := range []string{
+		"execute", "exec", "eval", "run", "write", "edit", "create", "delete", "remove",
+		"update", "set_", "generate", "disable", "enable", "click", "type", "navigate",
+		"submit", "upload", "download", "install", "apply", "commit", "push", "revert",
+		"restore", "cancel", "stop", "kill", "close", "connect", "disconnect", "focus",
+		"hover", "press", "scroll", "resize", "drag", "action", "request_access", "start",
+	} {
+		if name == blocked || strings.HasPrefix(name, blocked+"_") || strings.Contains(name, "_"+blocked) || strings.HasPrefix(name, blocked+"-") || strings.Contains(name, "-"+blocked) {
+			return false
+		}
+	}
+	for _, allowed := range []string{
+		"look", "get", "list", "read", "query", "resolve", "inspect", "check",
+		"status", "snapshot", "screenshot", "diff", "history", "search", "find",
+		"describe", "info", "view", "show", "logs", "log",
+	} {
+		if name == allowed || strings.HasPrefix(name, allowed+"_") || strings.HasPrefix(name, allowed+"-") || strings.HasSuffix(name, "_"+allowed) || strings.HasSuffix(name, "-"+allowed) {
+			return true
+		}
+	}
+	return false
+}
+
+func (o *orchestratorRuntime) recordReadOnlyMCPTools(all []fantasy.AgentTool) {
+	readOnly := make(map[string]bool)
+	for _, tool := range all {
+		if isReadOnlyMCPTool(tool) {
+			readOnly[tool.Info().Name] = true
+		}
+	}
+	o.mu.Lock()
+	o.readOnlyMCPTools = readOnly
+	o.mu.Unlock()
+}
+
+func (o *orchestratorRuntime) isAllowedInReadOnlyPhase(name string) bool {
+	if isOrchestratorReadOnlyTool(name) {
+		return true
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.readOnlyMCPTools[name]
+}
+
 func (o *orchestratorRuntime) filterTools(all []fantasy.AgentTool) []fantasy.AgentTool {
+	o.recordReadOnlyMCPTools(all)
 	phase := o.currentPhase()
 	filtered := make([]fantasy.AgentTool, 0, len(all)+1)
 	if phase == OrchestratorPhaseExecute {
@@ -232,14 +299,52 @@ func (o *orchestratorRuntime) filterTools(all []fantasy.AgentTool) []fantasy.Age
 		return filtered
 	}
 
+	hasSearchMCP := false
+	hasSearchTools := false
+	var readOnlyMCP []tools.SmartSearchEntry
+	var readOnlyBuiltins []fantasy.AgentTool
 	for _, t := range all {
 		name := t.Info().Name
 		if name == HandoffToExecutorToolName || name == EscalateToPlannerToolName || isOrchestratorSubagentTool(name) {
 			continue
 		}
+		if name == "search_mcp" {
+			hasSearchMCP = true
+			continue
+		}
+		if name == "search_tools" {
+			hasSearchTools = true
+			continue
+		}
 		if isOrchestratorReadOnlyTool(name) {
 			filtered = append(filtered, t)
+			if !basicTool(name) && !inlineDocumentedTool(name) && !isSmartSearch(name) {
+				readOnlyBuiltins = append(readOnlyBuiltins, t)
+			}
+			continue
 		}
+		if isReadOnlyMCPTool(t) {
+			filtered = append(filtered, t)
+			if server, ok := mcpIdentity(t); ok {
+				if searchable, ok := server.(mcpSearchable); ok {
+					readOnlyMCP = append(readOnlyMCP, searchable.SmartSearchEntry())
+				} else {
+					info := t.Info()
+					readOnlyMCP = append(readOnlyMCP, tools.SmartSearchEntry{
+						Kind:        "mcp",
+						Name:        info.Name,
+						Description: info.Description,
+						Instruction: fmt.Sprintf("Call %s with JSON parameters.", info.Name),
+					})
+				}
+			}
+		}
+	}
+	if hasSearchMCP && len(readOnlyMCP) > 0 {
+		filtered = append(filtered, tools.NewSearchMCPTool(readOnlyMCP))
+	}
+	if hasSearchTools && len(readOnlyBuiltins) > 0 {
+		filtered = append(filtered, tools.NewSearchToolsTool(tools.SmartSearchEntriesFromTools(readOnlyBuiltins)))
 	}
 	filtered = append(filtered, o.handoffTool)
 	return filtered
@@ -257,8 +362,8 @@ func (o *orchestratorRuntime) beforeToolCallGate() func(context.Context, fantasy
 			}
 			return nil
 		}
-		if !isOrchestratorReadOnlyTool(call.Name) && call.Name != HandoffToExecutorToolName {
-			return fmt.Errorf("tool %q is disabled in orchestrator %s phase (read-only)", call.Name, phase)
+		if !o.isAllowedInReadOnlyPhase(call.Name) && call.Name != HandoffToExecutorToolName {
+			return fmt.Errorf("tool %q is disabled in orchestrator %s phase (read-only); call handoff_to_executor to execute it in executor phase", call.Name, phase)
 		}
 		return nil
 	}
@@ -322,8 +427,8 @@ func (o *orchestratorRuntime) phaseSystemPrompt() string {
 
 	default:
 		var sb strings.Builder
-		sb.WriteString("<orchestrator_role>You are the Orchestrator PLANNER phase (read-only) in a single-trajectory loop without subagent delegation (`agent`, `agent_jobs`, `agent_message` are disabled). You only have read-only tools in this phase.\n")
-		sb.WriteString("- For pure questions, explanations, or read-only analysis/review that require NO file edits, writes, or shell commands, answer directly and do NOT call `handoff_to_executor`.\n")
+		sb.WriteString("<orchestrator_role>You are the Orchestrator PLANNER phase (read-only) in a single-trajectory loop without subagent delegation (`agent`, `agent_jobs`, `agent_message` are disabled). You only have read-only tools in this phase (including read-only MCP inspection tools; mutating or code-execution tools such as `bash`, `write`, `edit`, and `execute_*` MCP tools require `handoff_to_executor`).\n")
+		sb.WriteString("- For pure questions, explanations, or read-only analysis/review that require NO file edits, writes, shell commands, or code-execution MCP tools, answer directly and do NOT call `handoff_to_executor`.\n")
 		sb.WriteString("- For small, clear follow-ups where scope and target files are already evident, briefly inspect only what is needed and call `handoff_to_executor` promptly.\n")
 		sb.WriteString("- For non-trivial changes, thoroughly explore dependencies, callers, and affected types read-only first, then call `handoff_to_executor` with a concrete step-by-step `plan`, `target_files`, `verification_checks`, and explicit `escalation_triggers`.</orchestrator_role>")
 		if o.pendingPlanReason != "" {
