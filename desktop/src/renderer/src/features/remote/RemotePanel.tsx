@@ -86,6 +86,20 @@ export function RemotePanel({ api, subscribe, onError, onOpenProject, chooseKey 
     }
   }, [api, subscribe])
   const readOnly = Boolean(snapshot.error)
+  const cancel = async (id: string) => {
+    const current = ++version.current
+    try {
+      const result = await api({ action: 'disconnect', id })
+      if (mounted.current && current === version.current) setSnapshot(result)
+      if (result.error) throw new Error(result.error)
+    } catch (failure) {
+      if (mounted.current) {
+        const message = remoteError(failure, t)
+        setError(message)
+        onError(message)
+      }
+    }
+  }
   const connect = async (profile: RemoteProfileState) => {
     const secret = credentials[profile.id]
     setCredentials((current) => {
@@ -287,11 +301,7 @@ export function RemotePanel({ api, subscribe, onError, onOpenProject, chooseKey 
                 ) : working ? (
                   <button
                     disabled={busy && profile.status === 'disconnecting'}
-                    onClick={() =>
-                      void api({ action: 'disconnect', id: profile.id })
-                        .then(setSnapshot)
-                        .catch((failure) => onError(remoteError(failure, t)))
-                    }
+                    onClick={() => void cancel(profile.id)}
                   >
                     <Unplug size={15} />
                     {t('Отменить')}

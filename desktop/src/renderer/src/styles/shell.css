@@ -156,7 +156,7 @@
   margin: 0 4px;
   background: var(--border);
 }
-@media (min-width: 1280px) {
+@media (min-width: 1560px) {
   .topbar-search {
     position: absolute;
     left: 50%;

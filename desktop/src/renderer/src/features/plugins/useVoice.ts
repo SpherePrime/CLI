@@ -24,6 +24,7 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
 
   const streamRef = useRef<PcmStreamHandle | null>(null)
   const sessionIdRef = useRef<string | null>(null)
+  const pushQueueRef = useRef<Promise<unknown>>(Promise.resolve())
   const cancelledRef = useRef(false)
   const liveRef = useRef<LiveTranscript>(EMPTY_TRANSCRIPT)
   const startingRef = useRef(false)
@@ -107,14 +108,14 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
       }
       sessionIdRef.current = sessionId
 
-      let pushQueue = Promise.resolve()
+      pushQueueRef.current = Promise.resolve()
       const handle = await openPcmStream({
         deviceId: workspace.preferences.micDeviceId || undefined,
         onChunk: (pcmS16le) => {
           const currentId = sessionIdRef.current
           if (!currentId || cancelledRef.current) return
           const pcmBase64 = bytesToBase64(pcmS16le)
-          pushQueue = pushQueue
+          pushQueueRef.current = pushQueueRef.current
             .then(() => window.prime.asr({ action: 'push', sessionId: currentId, pcmBase64 }))
             .catch(() => {})
         }
@@ -155,6 +156,7 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
     setTranscribing(true)
     try {
       await releaseAudio()
+      await pushQueueRef.current.catch(() => {})
       if (cancelledRef.current || !sessionId) return ''
       const result = await window.prime.asr({ action: 'finish', sessionId })
       const finalText = String(result?.text || '').trim() || formatLiveTranscript(liveRef.current)

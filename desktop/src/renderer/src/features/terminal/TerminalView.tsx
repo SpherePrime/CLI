@@ -48,6 +48,16 @@ function colors(element: HTMLElement): ITheme {
   }
 }
 
+function applyTheme(terminal: Terminal, element: HTMLElement) {
+  const theme = colors(element)
+  terminal.options.theme = theme
+  const background = theme.background || ''
+  element.style.backgroundColor = background
+  for (const node of element.querySelectorAll<HTMLElement>('.xterm, .xterm-viewport, .xterm-screen')) {
+    node.style.backgroundColor = background
+  }
+}
+
 export function TerminalView(props: Props) {
   const { t } = useI18n()
   const container = useRef<HTMLDivElement>(null)
@@ -78,7 +88,9 @@ export function TerminalView(props: Props) {
         const fit = new FitAddon()
         terminal.loadAddon(fit)
         terminal.open(element)
+        applyTheme(terminal, element)
         emulator.current = terminal
+        if (latest.current.active && latest.current.terminal.owner === 'user') terminal.focus()
         const unbindClipboard = bindTerminalClipboard(terminal, element, (error) => latest.current.onError(error))
         const replay = new TerminalReplay()
         let restored = false
@@ -123,6 +135,8 @@ export function TerminalView(props: Props) {
           void latest.current.api({ action: 'write', id: props.terminal.id, data }).catch(report)
         })
         let frame = 0
+        let lastCols = 0
+        let lastRows = 0
         const resize = () => {
           cancelAnimationFrame(frame)
           frame = requestAnimationFrame(() => {
@@ -134,7 +148,12 @@ export function TerminalView(props: Props) {
             )
               return
             fit.fit()
-            if (latest.current.terminal.status === 'running')
+            if (
+              latest.current.terminal.status === 'running' &&
+              (terminal.cols !== lastCols || terminal.rows !== lastRows)
+            ) {
+              lastCols = terminal.cols
+              lastRows = terminal.rows
               void latest.current
                 .api({
                   action: 'resize',
@@ -143,13 +162,14 @@ export function TerminalView(props: Props) {
                   rows: terminal.rows
                 })
                 .catch(report)
+            }
           })
         }
         fitNow.current = resize
         const observer = new ResizeObserver(resize)
         observer.observe(element)
         const themeObserver = new MutationObserver(() => {
-          terminal.options.theme = colors(element)
+          applyTheme(terminal, element)
         })
         themeObserver.observe(document.documentElement, {
           attributes: true,
@@ -222,7 +242,7 @@ export function TerminalView(props: Props) {
 
   useEffect(() => {
     if (emulator.current && container.current)
-      emulator.current.options.theme = colors(container.current)
+      applyTheme(emulator.current, container.current)
   }, [props.theme])
 
   return (

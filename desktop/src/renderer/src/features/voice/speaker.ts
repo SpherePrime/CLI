@@ -29,7 +29,7 @@ export class Speaker {
 
   update(options: Partial<Pick<Options, 'voice' | 'speed' | 'deviceId'>>) {
     Object.assign(this.options, options)
-    void reroute(this.context, this.options.deviceId)
+    if ('deviceId' in options) void reroute(this.context, this.options.deviceId)
   }
 
   get speaking() {
@@ -76,10 +76,14 @@ export class Speaker {
     this.options.onState(true)
     try {
       let next = this.synthesize(chunks[0])
+      next.catch(() => null)
       for (let index = 0; index < chunks.length; index++) {
         const audio = await next
         if (generation !== this.generation) return
-        if (index + 1 < chunks.length) next = this.synthesize(chunks[index + 1])
+        if (index + 1 < chunks.length) {
+          next = this.synthesize(chunks[index + 1])
+          next.catch(() => null)
+        }
         await this.play(await this.decode(audio), generation)
         if (generation !== this.generation) return
       }
@@ -123,10 +127,10 @@ function sinkOptions(deviceId: string | undefined): AudioContextOptions | undefi
 
 async function reroute(context: AudioContext, deviceId: string | undefined) {
   try {
-    if (deviceId)
-      await (context as unknown as { setSinkId(id: string): Promise<void> }).setSinkId(deviceId)
+    const target = context as unknown as { setSinkId?: (id: string) => Promise<void> }
+    if (typeof target.setSinkId === 'function') {
+      await target.setSinkId(deviceId ?? '')
+    }
   } catch {
-    // A missing or busy device keeps the previous output; the next speech
-    // turn retries through a fresh context.
   }
 }

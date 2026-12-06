@@ -152,14 +152,14 @@ export function ToolExecutionGroup({
     <details
       className={`tool-exec-group${stats.running > 0 ? ' is-running' : ''}`}
       open={open}
-      onToggle={(event) => {
-        const nextOpen = event.currentTarget.open
-        if (nextOpen !== open) {
-          setOpen(nextOpen)
-        }
-      }}
     >
-      <summary className="tool-exec-group-summary">
+      <summary
+        className="tool-exec-group-summary"
+        onClick={(event) => {
+          event.preventDefault()
+          setOpen((current) => !current)
+        }}
+      >
         <span
           className={`tool-exec-status${stats.running > 0 ? ' is-running' : ' is-done'}`}
           aria-hidden="true"
@@ -194,13 +194,17 @@ export function ToolExecutionGroup({
       {open && (
         <div className="tool-exec-tree">
           {parts.map((part, index) => {
+            const partKey =
+              part.data?.id ||
+              part.data?.tool_call_id ||
+              `${part.type}-${part.data?.name || ''}-${index}`
             if (part.type === 'tool_call' && part.data?.name === 'agent') {
               const targetMessageId = String(
                 (part.data as { _sourceMessageId?: string })._sourceMessageId || messageId
               )
               return (
                 <div
-                  key={index}
+                  key={partKey}
                   className={`tool-tree-item cat-task${index === parts.length - 1 ? ' is-last' : ''}`}
                 >
                   <span className="tool-tree-node" aria-hidden="true" />
@@ -215,7 +219,7 @@ export function ToolExecutionGroup({
             }
             return (
               <ToolCard
-                key={index}
+                key={partKey}
                 part={part}
                 messageFinished={messageFinished}
                 grouped

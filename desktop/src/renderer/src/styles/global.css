@@ -1298,7 +1298,9 @@ dialog.image-lightbox {
   border-radius: 12px;
   background: none;
   box-shadow: none;
-  overflow: hidden;
+  overflow: visible;
+  min-width: 120px;
+  min-height: 120px;
   animation: lightbox-in 160ms ease-out;
 }
 dialog.image-lightbox::backdrop {
@@ -1311,6 +1313,7 @@ dialog.image-lightbox::backdrop {
   max-height: 62vh;
   object-fit: contain;
   display: block;
+  border-radius: 12px;
 }
 @keyframes lightbox-in {
   from {
@@ -1335,31 +1338,33 @@ dialog.image-lightbox::backdrop {
   top: 10px;
   right: 12px;
   color: #fff;
-  background: #ffffff22;
-  border: none;
+  background: rgba(12, 14, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 8px;
   padding: 6px;
   cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 .image-lightbox .icon:hover {
-  background: #ffffff33;
+  background: rgba(12, 14, 18, 0.94);
 }
 dialog.image-lightbox.gallery {
   max-width: 92vw;
   max-height: 88vh;
-  overflow: hidden;
+  overflow: visible;
   overscroll-behavior: contain;
 }
 .image-lightbox.gallery img {
   max-width: min(86vw, 1200px);
-  max-height: 82vh;
+  max-height: calc(100vh - 140px);
   object-fit: contain;
 }
 .image-lightbox.gallery > .icon:first-child {
   position: fixed;
-  top: 16px;
+  top: calc(var(--topbar-height, 44px) + 12px);
   right: 16px;
-  z-index: 1;
+  z-index: 2;
 }
 .image-lightbox .lightbox-nav {
   position: fixed;
@@ -1489,9 +1494,6 @@ dialog.image-lightbox.gallery {
   font-size: 22px;
   animation: pulse 1.6s infinite;
 }
-.conversation-panel:has(.jump-bottom) .conversation-inner {
-  padding-bottom: 56px;
-}
 .jump-bottom {
   position: absolute;
   bottom: 12px;
@@ -1540,14 +1542,14 @@ dialog.image-lightbox.gallery {
   max-height: 300px;
 }
 .approvals {
-  max-height: 40vh;
-  overflow: auto;
+  max-height: min(36vh, 320px);
+  overflow-y: auto;
   overscroll-behavior: contain;
   flex-shrink: 0;
   width: 100%;
   max-width: 900px;
   align-self: center;
-  padding: 0 30px;
+  padding: 4px 30px;
 }
 .approvals:empty {
   display: none;
@@ -1556,8 +1558,8 @@ dialog.image-lightbox.gallery {
   background: var(--surface);
   border: 1px solid #95b8fc55;
   border-radius: 9px;
-  padding: 17px;
-  margin: 10px 0;
+  padding: 14px 17px;
+  margin: 6px 0;
   font-size: 12px;
 }
 .approval-card h3 {
@@ -1577,21 +1579,25 @@ dialog.image-lightbox.gallery {
   color: var(--secondary);
 }
 .approval-card details {
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--secondary);
   font-size: 11px;
 }
 .approval-card pre {
-  max-height: 180px;
+  max-height: 110px;
   overflow: auto;
   overscroll-behavior: contain;
 }
 .approval-actions {
+  position: sticky;
+  bottom: -4px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
-  margin-top: 14px;
+  margin-top: 12px;
+  padding-top: 8px;
+  background: var(--surface);
 }
 .approval-actions button {
   font-size: 11px;

@@ -28,7 +28,7 @@ import { resolveStrictVerifyEnabled } from '../features/chat/strictVerify'
 import { useChatPermissions } from '../features/chat/useChatPermissions'
 import { watchProjectSessions } from '../features/projects/projectSessionEvents'
 import { useMessageHistory } from '../features/chat/useMessageHistory'
-import { updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
+import { mergeMessagePage, updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
 import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/messageEvents'
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
 import { createWorkspaceRecoveryTracker, isMissingWorkspaceError } from './workspaceRecovery'
@@ -165,7 +165,7 @@ export function useWorkspace() {
   const pendingGameDev = useRef(new Map<string, boolean>())
   const pendingStrictVerify = useRef(new Map<string, boolean>())
   const discardedSessions = useRef(new Set<string>())
-  const pendingChatOpen = useRef<Promise<Project> | null>(null)
+  const pendingChatOpen = useRef<Promise<Project | null> | null>(null)
   // A refresh that lands while a chat is still materializing must not drop its
   // row from the sidebar, and a list built for another project must not keep it.
   const withPendingSessions = (items: Session[], projectId: string) =>
@@ -180,9 +180,9 @@ export function useWorkspace() {
     const projectId = project.id
     return watchProjectSessions([projectId], window.prime, (id, snapshot) => {
       if (current.current.project?.id !== id) return
+      setSessions(withPendingSessions(snapshot, id))
       const sessionId = current.current.session?.id
       if (!sessionId) return
-      setSessions(withPendingSessions(snapshot, id))
       const selected = snapshot.find((item) => item.id === sessionId)
       if (selected) {
         setSession(selected)
@@ -322,8 +322,31 @@ export function useWorkspace() {
       const snapshotSequence = messageSequence.current
       const messageRequest =
         includeMessages && session && !isPendingSessionId(session.id)
-          ? window.prime.call(project.id, 'messagePage', { sessionId: session.id, limit: 60 }).then(
-              (value) => ({ ok: true as const, value: value as MessagePage }),
+          ? (async () => {
+              let page = (await window.prime.call(project.id, 'messagePage', {
+                sessionId: session.id,
+                limit: 120
+              })) as MessagePage
+              let extraPages = 0
+              while (
+                extraPages < 2 &&
+                page.has_before &&
+                page.messages.length > 0 &&
+                page.messages[0].role !== 'user' &&
+                !page.messages[0].is_summary_message
+              ) {
+                const older = (await window.prime.call(project.id, 'messagePage', {
+                  sessionId: session.id,
+                  limit: 60,
+                  before: page.messages[0].id
+                })) as MessagePage
+                if (!older.messages.length) break
+                page = mergeMessagePage(page, older, 'before')
+                extraPages += 1
+              }
+              return page
+            })().then(
+              (value) => ({ ok: true as const, value }),
               (reason: unknown) => ({ ok: false as const, reason })
             )
           : null
@@ -1259,16 +1282,21 @@ export function useWorkspace() {
   // chat appears as soon as the workspace answers; a prompt typed meanwhile
   // waits for it instead of being rejected.
   async function createPersonalChat(): Promise<Session | null> {
+    const seq = ++workspaceSeq.current
     const opening = (async () => {
       const opened = await window.prime.openChat()
       void window.prime.projects().then(setProjects).catch(errorHandler)
+      if (workspaceSeq.current !== seq) return null
       if (current.current.project?.id !== opened.id) await selectProject(opened)
+      if (current.current.project?.id !== opened.id) return null
       return opened
     })()
     pendingChatOpen.current = opening
     try {
+      const target = await opening
+      if (!target || current.current.project?.id !== target.id) return null
       return startSession(
-        await opening,
+        target,
         newPendingSession(translate(language.current, 'Новый чат'))
       )
     } catch (error) {
@@ -1279,16 +1307,21 @@ export function useWorkspace() {
     }
   }
   async function createDesignerChat(): Promise<Session | null> {
+    const seq = ++workspaceSeq.current
     const opening = (async () => {
       const opened = await window.prime.openDesigner()
       void window.prime.projects().then(setProjects).catch(errorHandler)
+      if (workspaceSeq.current !== seq) return null
       if (current.current.project?.id !== opened.id) await selectProject(opened)
+      if (current.current.project?.id !== opened.id) return null
       return opened
     })()
     pendingChatOpen.current = opening
     try {
+      const target = await opening
+      if (!target || current.current.project?.id !== target.id) return null
       return startSession(
-        await opening,
+        target,
         newPendingSession(translate(language.current, 'Новый дизайн'))
       )
     } catch (error) {
@@ -1868,7 +1901,7 @@ export function useWorkspace() {
       active = false
       clearInterval(timer)
     }
-  }, [info.runtime, accountLoaded, account.signedIn])
+  }, [info.runtime, accountLoaded, account.signedIn, account.offline])
   const loginAccount = useCallback(async () => {
     setAccount((current) => ({ ...current, checking: true, error: '', networkError: false }))
     try {

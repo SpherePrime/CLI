@@ -3,6 +3,7 @@ import type { Workspace } from '../../app/useWorkspace'
 import type { Message } from '../../../../shared/contracts'
 import type { SpeechStatus } from '../../../../shared/speech'
 import type { AsrEvent, AsrLanguage } from '../../../../shared/stt'
+import { isPendingSessionId } from '../../../../shared/pendingSession'
 import { useI18n } from '../../i18n'
 import { Listener } from './listener'
 import { Speaker } from './speaker'
@@ -55,7 +56,10 @@ export function useConversation(w: Workspace) {
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const listener = useRef<Listener>(undefined)
   const speaker = useRef<Speaker>(undefined)
-  const pending = useRef<{ from: number; sawBusy: boolean } | undefined>(undefined)
+  const pending = useRef<{ from: number; sawBusy: boolean; sessionId?: string } | undefined>(
+    undefined
+  )
+  const sessionIdRef = useRef(w.session?.id)
   const asking = useRef<Asking | undefined>(undefined)
   const askedBatches = useRef(new Set<string>())
   const [question, setQuestion] = useState('')
@@ -70,10 +74,11 @@ export function useConversation(w: Workspace) {
   stateRef.current = state
   const voice = w.preferences.speechVoice ?? 'F1'
   const speed = w.preferences.speechSpeed ?? 1.05
+  const speakerDeviceId = w.preferences.speakerDeviceId ?? ''
 
   useEffect(() => {
-    speaker.current?.update({ voice, speed })
-  }, [voice, speed])
+    speaker.current?.update({ voice, speed, deviceId: speakerDeviceId })
+  }, [voice, speed, speakerDeviceId])
 
   const cancelLiveAsr = useCallback(() => {
     const id = liveSessionIdRef.current
@@ -110,6 +115,28 @@ export function useConversation(w: Workspace) {
   useEffect(() => {
     if (stateRef.current !== 'off') void stop()
   }, [w.project?.id, stop])
+  useEffect(() => {
+    const previous = sessionIdRef.current
+    const current = w.session?.id
+    sessionIdRef.current = current
+    if (previous === current) return
+    const promotedPlaceholder =
+      (!previous || isPendingSessionId(previous)) &&
+      Boolean(current) &&
+      !isPendingSessionId(current) &&
+      Boolean(pending.current) &&
+      (!pending.current?.sessionId || pending.current.sessionId === previous) &&
+      (!w.session?.created_at || Date.now() / 1000 - w.session.created_at < 15)
+    if (promotedPlaceholder && pending.current) {
+      pending.current.sessionId = current
+      return
+    }
+    pending.current = undefined
+    if (speaker.current?.speaking) speaker.current.stop()
+    if (listener.current && (stateRef.current === 'waiting' || stateRef.current === 'speaking')) {
+      setState('listening')
+    }
+  }, [w.session?.id])
 
   const askCurrent = useCallback(() => {
     const current = asking.current
@@ -262,7 +289,11 @@ export function useConversation(w: Workspace) {
           await answerQuestion(text)
           return
         }
-        pending.current = { from: latest.current.messages.length, sawBusy: false }
+        pending.current = {
+          from: latest.current.messages.length,
+          sawBusy: false,
+          sessionId: latest.current.session?.id
+        }
         setState('waiting')
         const sent = await latest.current.send(text)
         if (turnGeneration !== generation.current) return
@@ -314,6 +345,12 @@ export function useConversation(w: Workspace) {
           setState('hearing')
           beginTurnStream()
         },
+        onSpeechCancel: () => {
+          cancelLiveAsr()
+          setState((current) =>
+            current === 'hearing' ? (pending.current ? 'waiting' : 'listening') : current
+          )
+        },
         onSpeechChunk: (samples, sampleRate) => pushTurnChunk(samples, sampleRate),
         onSegment: (samples, sampleRate) => void handleSegment(samples, sampleRate)
       })
@@ -327,7 +364,7 @@ export function useConversation(w: Workspace) {
       await stop()
       latest.current.errorHandler(error)
     }
-  }, [beginTurnStream, handleSegment, pushTurnChunk, stop, t, voice, speed])
+  }, [beginTurnStream, cancelLiveAsr, handleSegment, pushTurnChunk, stop, t, voice, speed])
 
   useEffect(() => {
     return window.prime.onEvent((event) => {
@@ -356,6 +393,10 @@ export function useConversation(w: Workspace) {
   useEffect(() => {
     const turn = pending.current
     if (!turn || !listener.current) return
+    if (turn.sessionId && turn.sessionId !== w.session?.id) {
+      pending.current = undefined
+      return
+    }
     if (w.busy) {
       turn.sawBusy = true
       return
@@ -370,7 +411,7 @@ export function useConversation(w: Workspace) {
       return
     }
     void speaker.current?.speak(speechChunks(text))
-  }, [w.busy, w.messages, t])
+  }, [w.busy, w.messages, w.session?.id, t])
 
   return {
     state,
@@ -387,7 +428,12 @@ export function useConversation(w: Workspace) {
       const next = !muted
       setMuted(next)
       listener.current?.setMuted(next)
-      if (next) cancelLiveAsr()
+      if (next) {
+        cancelLiveAsr()
+        setState((current) =>
+          current === 'hearing' ? (pending.current ? 'waiting' : 'listening') : current
+        )
+      }
     },
     stopSpeaking: () => {
       speaker.current?.stop()

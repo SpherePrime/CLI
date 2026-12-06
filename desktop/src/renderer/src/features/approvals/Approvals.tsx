@@ -147,6 +147,7 @@ function Question({
       className="approval-card"
       onSubmit={async (event) => {
         event.preventDefault()
+        if (pending) return
         setPending(true)
         try {
           await w.call('answer', {
@@ -230,12 +231,20 @@ function Question({
         <button
           type="button"
           disabled={pending}
-          onClick={() =>
-            void w
-              .call('cancelQuestion', { id: request.id })
-              .then(() => setDone(true))
-              .catch(w.errorHandler)
-          }
+          onClick={async () => {
+            if (pending) return
+            setPending(true)
+            let cancelled = false
+            try {
+              await w.call('cancelQuestion', { id: request.id })
+              cancelled = true
+              setDone(true)
+            } catch (error) {
+              w.errorHandler(error)
+            } finally {
+              if (!cancelled) setPending(false)
+            }
+          }}
         >
           {t('Отменить')}
         </button>

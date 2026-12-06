@@ -1,6 +1,7 @@
-import { useI18n } from '../i18n'
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import { useI18n } from '../i18n'
 
 type LightboxProps = {
   src: string
@@ -14,11 +15,19 @@ type LightboxProps = {
 export function ImageLightbox({ src, alt, caption, close, previous, next }: LightboxProps) {
   const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
+  const pointerDownOnBackdrop = useRef(false)
+  const closingFromCleanup = useRef(false)
   useEffect(() => {
-    ref.current?.showModal()
-    return () => ref.current?.close()
+    const dialog = ref.current
+    if (!dialog) return
+    closingFromCleanup.current = false
+    if (!dialog.open) dialog.showModal?.()
+    return () => {
+      closingFromCleanup.current = true
+      if (dialog.open) dialog.close?.()
+    }
   }, [])
-  return (
+  const content = (
     <dialog
       ref={ref}
       className={`image-lightbox ${previous || next ? 'gallery' : ''}`}
@@ -27,24 +36,42 @@ export function ImageLightbox({ src, alt, caption, close, previous, next }: Ligh
         event.preventDefault()
         close()
       }}
+      onClose={() => {
+        if (!closingFromCleanup.current && !ref.current?.open) close()
+      }}
+      onPointerDown={(event) => {
+        pointerDownOnBackdrop.current = event.target === ref.current
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) close()
+        const shouldClose = pointerDownOnBackdrop.current && event.target === ref.current
+        pointerDownOnBackdrop.current = false
+        if (shouldClose) close()
       }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowLeft' && previous) previous()
         if (event.key === 'ArrowRight' && next) next()
       }}
     >
-      <button className="icon" aria-label={t('Закрыть')} onClick={close}>
+      <button type="button" className="icon" aria-label={t('Закрыть')} onClick={close}>
         <X size={18} />
       </button>
       {previous && (
-        <button className="icon lightbox-nav previous" aria-label={t('Предыдущее')} onClick={previous}>
+        <button
+          type="button"
+          className="icon lightbox-nav previous"
+          aria-label={t('Предыдущее')}
+          onClick={previous}
+        >
           <ChevronLeft size={20} />
         </button>
       )}
       {next && (
-        <button className="icon lightbox-nav next" aria-label={t('Следующее')} onClick={next}>
+        <button
+          type="button"
+          className="icon lightbox-nav next"
+          aria-label={t('Следующее')}
+          onClick={next}
+        >
           <ChevronRight size={20} />
         </button>
       )}
@@ -52,4 +79,5 @@ export function ImageLightbox({ src, alt, caption, close, previous, next }: Ligh
       {caption && <div className="lightbox-caption">{caption}</div>}
     </dialog>
   )
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }

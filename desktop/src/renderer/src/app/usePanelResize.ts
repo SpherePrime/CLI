@@ -52,6 +52,7 @@ export function usePanelResize({
     if (persist) persistWidth(which, next)
   }
   function pointer(which: Panel, event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return
     event.preventDefault()
     event.currentTarget.setPointerCapture(event.pointerId)
     const start = event.clientX

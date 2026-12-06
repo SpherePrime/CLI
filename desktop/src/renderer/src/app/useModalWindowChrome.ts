@@ -6,7 +6,9 @@ export function useModalWindowChrome() {
     let frame = 0
     const sync = () => {
       frame = 0
-      const next = Boolean(document.querySelector('dialog.modal[open]'))
+      const next = Boolean(
+        document.querySelector('dialog.modal[open], dialog.image-lightbox[open], dialog.video-lightbox[open]')
+      )
       if (next === dimmed) return
       dimmed = next
       void window.prime.windowDimmed?.(next).catch(() => {})

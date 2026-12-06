@@ -24,6 +24,8 @@ export function CommandRunner({
       <form
         onSubmit={async (event) => {
           event.preventDefault()
+          if (loading) return
+          setError('')
           setLoading(true)
           try {
             let prompt = renderCommand(command.content, args)
@@ -57,12 +59,12 @@ export function CommandRunner({
         }}
       >
         {command.arguments.length ? (
-          command.arguments.map((argument) => (
+          command.arguments.map((argument, index) => (
             <label className="form-label" key={argument.id}>
               {argument.title}
               {argument.required ? ' *' : ''}
               <input
-                autoFocus
+                autoFocus={index === 0}
                 required={argument.required}
                 value={args[argument.id] || ''}
                 onChange={(event) =>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useI18n } from '../../i18n'
 
 export function GoalEditor({
@@ -18,6 +18,9 @@ export function GoalEditor({
 }) {
   const { t } = useI18n()
   const [text, setText] = useState(initial)
+  useEffect(() => {
+    setText(initial)
+  }, [initial])
   const empty = !text.trim()
   return (
     <div className="goal-editor">
@@ -29,8 +32,17 @@ export function GoalEditor({
         aria-label={t('Текст цели')}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !empty && canStart)
+          if (
+            event.key === 'Enter' &&
+            (event.ctrlKey || event.metaKey) &&
+            !event.nativeEvent.isComposing &&
+            !empty &&
+            canStart &&
+            !saving
+          ) {
+            event.preventDefault()
             onSave(text, true)
+          }
         }}
       />
       <p className="goal-hint">

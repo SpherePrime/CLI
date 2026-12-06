@@ -196,7 +196,7 @@ export function Inspector({
     return () => {
       current = false
     }
-  }, [w.project?.id, w.session?.id, w.busy])
+  }, [w.project?.id, w.session?.id, w.busy, treeKey])
   async function openFile(path: string) {
     try {
       await openDocument(w.project!.id, path)
@@ -306,6 +306,7 @@ export function Inspector({
           <PanelBoundary resetKey="browser" compact={compact}>
             <BrowserTab
               workspace={w}
+              visible={tab === 'browser'}
               onSend={(prompt, attachmentIds) => w.send(prompt, attachmentIds)}
             />
           </PanelBoundary>

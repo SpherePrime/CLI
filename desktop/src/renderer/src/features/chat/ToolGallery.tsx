@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Sparkles } from 'lucide-react'
 import { ImageLightbox } from '../../components/ImageLightbox'
 import { useI18n } from '../../i18n'
@@ -53,6 +53,13 @@ export function ToolGallery({
 }) {
   const { t } = useI18n()
   const [zoomed, setZoomed] = useState(-1)
+  useEffect(() => {
+    setZoomed((current) => {
+      if (current < 0) return current
+      if (!images.length) return -1
+      return Math.min(current, images.length - 1)
+    })
+  }, [images.length])
   if (!images.length) return null
   const multi = images.length > 1
   const visibleImages = images.slice(0, MAX_VISIBLE_THUMBNAILS)

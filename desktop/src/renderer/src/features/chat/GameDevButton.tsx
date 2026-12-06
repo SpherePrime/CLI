@@ -22,6 +22,10 @@ export function GameDevButton({ workspace: w }: { workspace: Workspace }) {
     setOpen(false)
   }, [w.project?.id, w.session?.id])
 
+  useEffect(() => {
+    if (disabled) setOpen(false)
+  }, [disabled])
+
   async function toggle() {
     if (saving || disabled) return
     setSaving(true)
@@ -52,7 +56,7 @@ export function GameDevButton({ workspace: w }: { workspace: Workspace }) {
         <Gamepad2 size={14} aria-hidden="true" />
         <span className="gamedev-chip-label">{t('GameDev')}</span>
       </button>
-      {open && (
+      {open && !disabled && (
         <Popover anchor={anchor} close={() => setOpen(false)} width={336} label={t('Режим GameDev')}>
           <GameDevPanel
             enabled={enabled}

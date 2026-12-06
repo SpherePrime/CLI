@@ -23,6 +23,9 @@ export function useSessionReorder(
     source.current = null
     setDragging(null)
     setTarget(null)
+    setTimeout(() => {
+      suppressClick.current = false
+    }, 0)
   }
   const positionAt = (event: DragEvent<HTMLElement>): DropTarget['position'] => {
     const bounds = event.currentTarget.getBoundingClientRect()

@@ -17,6 +17,7 @@ import { Select } from '../../components/Select'
 import type { Workspace } from '../../app/useWorkspace'
 import { activeJobStatuses, type Job, type JobKind } from '../../../../shared/jobs'
 import type { Session } from '../../../../shared/contracts'
+import { isRemoteWorkspace } from '../../../../shared/remoteWorkspace'
 import { useI18n } from '../../i18n'
 import '../../styles/jobs.css'
 
@@ -44,6 +45,12 @@ const statusLabels: Record<Job['status'], string> = {
   interrupted: 'Прервано'
 }
 type Filter = 'all' | 'active' | 'attention' | 'failed' | 'done'
+
+function normalizeProjectPath(root: string) {
+  return isRemoteWorkspace(root)
+    ? root
+    : root.replaceAll('\\', '/').replace(/\/+$/, '').toLowerCase()
+}
 
 function duration(job: Job, now: number) {
   if (!job.startedAt) return ''
@@ -101,9 +108,10 @@ export function JobsCenter({
     failed: jobs.filter((job) => job.status === 'failed' || job.status === 'interrupted').length
   }
   const open = async (job: Job) => {
+    const targetKey = normalizeProjectPath(job.projectKey)
     const project =
       w.projects.find((item) => item.id === job.workspaceId) ??
-      w.projects.find((item) => item.path === job.projectKey)
+      w.projects.find((item) => normalizeProjectPath(item.path) === targetKey)
     if (!project) {
       w.errorHandler(new Error(t('Проект задачи закрыт')))
       return

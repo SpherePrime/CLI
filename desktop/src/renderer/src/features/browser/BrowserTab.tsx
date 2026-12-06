@@ -19,9 +19,11 @@ const emptyState: BrowserState = {
 
 export function BrowserTab({
   workspace,
+  visible = true,
   onSend
 }: {
   workspace?: Workspace
+  visible?: boolean
   onSend?(prompt: string, attachmentIds: string[]): Promise<unknown>
 }) {
   const { t } = useI18n()
@@ -39,10 +41,14 @@ export function BrowserTab({
   useEffect(() => {
     if (!picking) return
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') void window.prime.browserPickCancel().catch(() => {})
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        void window.prime.browserPickCancel().catch(() => {})
+      }
     }
-    window.addEventListener('keydown', key)
-    return () => window.removeEventListener('keydown', key)
+    window.addEventListener('keydown', key, true)
+    return () => window.removeEventListener('keydown', key, true)
   }, [picking])
   useEffect(() => {
     const owner = new PickedAttachments((ids) => {
@@ -121,6 +127,12 @@ export function BrowserTab({
   useEffect(() => {
     const element = viewport.current
     if (!element) return
+    if (!visible) {
+      setCovered(false)
+      syncRef.current = () => {}
+      void window.prime.browserHide().catch(() => {})
+      return
+    }
     let frame = 0
     let applied = ''
     const sync = () => {
@@ -130,12 +142,23 @@ export function BrowserTab({
         const rect = visibleRect(element)
         const isCovered = rect ? isOverlayCovering(rect) : false
         setCovered(isCovered)
-        if (isCovered && !previewUrlRef.current && !previewInFlightRef.current) {
+        if (
+          isCovered &&
+          stateUrlRef.current &&
+          stateUrlRef.current !== 'about:blank' &&
+          !previewUrlRef.current &&
+          !previewInFlightRef.current
+        ) {
           previewInFlightRef.current = true
           void window.prime
             .browserPreview?.()
             .then((url) => {
-              if (!disposedRef.current && typeof url === 'string') {
+              if (
+                !disposedRef.current &&
+                stateUrlRef.current &&
+                stateUrlRef.current !== 'about:blank' &&
+                typeof url === 'string'
+              ) {
                 previewUrlRef.current = url
                 setPreviewUrl(url)
               }
@@ -173,12 +196,17 @@ export function BrowserTab({
       window.removeEventListener('resize', sync)
       void window.prime.browserHide().catch(() => {})
     }
-  }, [])
+  }, [visible])
   useEffect(() => {
     syncRef.current()
   }, [state.url])
   useEffect(() => {
-    if (state.loading || !state.url || state.url === 'about:blank') return
+    if (!state.url || state.url === 'about:blank') {
+      previewUrlRef.current = null
+      setPreviewUrl(null)
+      return
+    }
+    if (state.loading) return
     let cancelled = false
     const timer = setTimeout(() => {
       if (previewInFlightRef.current) return
@@ -186,7 +214,13 @@ export function BrowserTab({
       void window.prime
         .browserPreview?.()
         .then((url) => {
-          if (!cancelled && !disposedRef.current && typeof url === 'string') {
+          if (
+            !cancelled &&
+            !disposedRef.current &&
+            stateUrlRef.current &&
+            stateUrlRef.current !== 'about:blank' &&
+            typeof url === 'string'
+          ) {
             previewUrlRef.current = url
             setPreviewUrl(url)
           }

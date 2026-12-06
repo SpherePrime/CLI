@@ -166,9 +166,10 @@ export function useMessageHistory() {
       setLoading(direction)
       setError('')
       try {
+        const pageLimit = direction === 'latest' ? 120 : 60
         const result = (await window.prime.call(projectId, 'messagePage', {
           sessionId,
-          limit: 60,
+          limit: pageLimit,
           ...(direction === 'before'
             ? { before: page.messages[0]?.id }
             : direction === 'after'
@@ -182,7 +183,28 @@ export function useMessageHistory() {
               ? undefined
               : current.current.page
             : current.current.page
-        commit(sessionId, mergeMessagePage(previous, result, direction))
+        let merged = mergeMessagePage(previous, result, direction)
+        if (direction === 'latest') {
+          let extraPages = 0
+          while (
+            extraPages < 2 &&
+            merged.has_before &&
+            merged.messages.length > 0 &&
+            merged.messages[0].role !== 'user' &&
+            !merged.messages[0].is_summary_message
+          ) {
+            const older = (await window.prime.call(projectId, 'messagePage', {
+              sessionId,
+              limit: 60,
+              before: merged.messages[0].id
+            })) as MessagePage
+            if (request.current !== token || current.current.id !== sessionId) return
+            if (!older.messages.length) break
+            merged = mergeMessagePage(merged, older, 'before')
+            extraPages += 1
+          }
+        }
+        commit(sessionId, merged)
       } catch (error) {
         if (request.current === token) setError(String((error as Error).message || error))
       } finally {

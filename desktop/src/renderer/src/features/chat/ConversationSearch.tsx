@@ -38,7 +38,7 @@ export function ConversationSearch({
         placeholder={t('Найти в сообщениях…')}
         onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Enter') {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
             event.preventDefault()
             move(event.shiftKey ? -1 : 1)
           }

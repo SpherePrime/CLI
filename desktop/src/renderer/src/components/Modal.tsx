@@ -22,11 +22,19 @@ export function Modal({
 }) {
   const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
+  const pointerDownOnBackdrop = useRef(false)
+  const closingFromCleanup = useRef(false)
   const titleId = useId()
   useEffect(() => {
-    ref.current?.showModal()
+    const dialog = ref.current
+    if (!dialog) return
+    closingFromCleanup.current = false
+    if (!dialog.open) dialog.showModal()
     initialFocus?.current?.focus()
-    return () => ref.current?.close()
+    return () => {
+      closingFromCleanup.current = true
+      if (dialog.open) dialog.close()
+    }
   }, [])
   return (
     <dialog
@@ -37,13 +45,21 @@ export function Modal({
         event.preventDefault()
         close()
       }}
+      onClose={() => {
+        if (!closingFromCleanup.current && !ref.current?.open) close()
+      }}
+      onPointerDown={(event) => {
+        pointerDownOnBackdrop.current = event.target === ref.current
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) close()
+        const shouldClose = pointerDownOnBackdrop.current && event.target === ref.current
+        pointerDownOnBackdrop.current = false
+        if (shouldClose) close()
       }}
     >
       {bare ? (
         <>
-          <button className="icon modal-close" aria-label={t('Закрыть')} onClick={close}>
+          <button type="button" className="icon modal-close" aria-label={t('Закрыть')} onClick={close}>
             <X size={16} />
           </button>
           {lead}
@@ -54,7 +70,7 @@ export function Modal({
       ) : (
         <header>
           <h2 id={titleId}>{title}</h2>
-          <button className="icon" aria-label={t('Закрыть')} onClick={close}>
+          <button type="button" className="icon" aria-label={t('Закрыть')} onClick={close}>
             <X size={18} />
           </button>
         </header>

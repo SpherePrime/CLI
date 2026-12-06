@@ -89,6 +89,11 @@ export function App() {
   const showAuthGate = runtimeReady && w.accountLoaded && !canEnterWorkspace
   return (
     <I18nProvider language={w.preferences.language}>
+      <ToastStack
+        openProviders={() =>
+          window.dispatchEvent(new CustomEvent('prime:open-settings', { detail: { tab: 'providers' } }))
+        }
+      />
       {showAuthGate ? (
         <>
           <Titlebar />
@@ -175,8 +180,24 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   function expandSidebar() {
     if (focusMode) setFocusMode(false)
     if (!layout.sidebarOpen) {
+      const nextInspector = Math.min(widths.inspector, layout.inspectorWithSidebarMax)
+      const nextSidebar = Math.min(widths.sidebar, 256)
+      const projected = panelGeometry(
+        layoutWidth - panelGutter * 2,
+        nextSidebar,
+        nextInspector,
+        showSidebar,
+        showInspector,
+        false,
+        collapsed.inspector,
+        showEditor
+      )
+      if (!projected.sidebarOpen) {
+        window.dispatchEvent(new Event('prime:projects-flyout'))
+        return
+      }
       setWidths((value) => ({
-        ...value,
+        sidebar: Math.min(value.sidebar, nextSidebar),
         inspector: Math.min(value.inspector, layout.inspectorWithSidebarMax)
       }))
       setCollapsed('sidebar', false, true)
@@ -450,7 +471,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
     openSearch: () => setSearchOpen(true),
     focusMode,
     toggleFocus,
-    sidebarVisible: !collapsed.sidebar,
+    sidebarVisible: showSidebar && layout.sidebarOpen,
     toggleSidebar,
     inspectorVisible: isDesigner ? false : inspectorOpen,
     toggleInspector
@@ -478,7 +499,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           close={() => setPendingDesign(null)}
         />
       )}
-      <ToastStack openProviders={() => setModal('providers')} />
       <Titlebar>
         <WorkspaceTopbar
           workspace={navWorkspace}
@@ -668,22 +688,24 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
                     setEditorFraction(width / Math.max(300, available - width))
                   }}
                   onPointerDown={(event) => {
+                    if (event.button !== 0) return
+                    const editorEl = shell.current?.querySelector<HTMLElement>('.file-editor')
+                    const mainEl = shell.current?.querySelector<HTMLElement>('.main-workspace')
+                    if (!editorEl || !mainEl) return
                     event.preventDefault()
                     const target = event.currentTarget
                     const pointerId = event.pointerId
                     target.setPointerCapture?.(pointerId)
                     const start = event.clientX
-                    const editorWidth =
-                      shell.current!.querySelector<HTMLElement>('.file-editor')!.offsetWidth
-                    const available =
-                      editorWidth +
-                      shell.current!.querySelector<HTMLElement>('.main-workspace')!.offsetWidth
+                    const editorWidth = editorEl.offsetWidth
+                    const available = editorWidth + mainEl.offsetWidth
+                    if (available <= 600) return
                     const move = (event: PointerEvent) => {
                       const width = Math.max(
                         300,
                         Math.min(available - 300, editorWidth - (event.clientX - start) / zoom)
                       )
-                      setEditorFraction(width / (available - width))
+                      setEditorFraction(width / Math.max(300, available - width))
                     }
                     const stop = () => {
                       window.removeEventListener('pointermove', move)
@@ -708,6 +730,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             )}
           </>
         )}
+        </div>
         <PanelBoundary resetKey={modal}>
           {modal === 'commands' && (
             <CommandPalette
@@ -733,7 +756,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             <JobsCenter workspace={w} close={() => setModal('')} openTools={openTools} />
           )}
         </PanelBoundary>
-        </div>
       </WorkspaceMediaProvider>
     </>
   )

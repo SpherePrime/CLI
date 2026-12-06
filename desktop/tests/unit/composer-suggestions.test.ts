@@ -28,6 +28,8 @@ describe('composer @ file suggestions', () => {
     expect(extractMentionQuery('Check @App')).toBe('app')
     expect(extractMentionQuery('Check @')).toBe('')
     expect(extractMentionQuery('Check @app ')).toBeNull()
+    expect(extractMentionQuery('user@app')).toBeNull()
+    expect(extractMentionQuery('Send to dev@example.com')).toBeNull()
     expect(
       toFileSuggestions(
         [

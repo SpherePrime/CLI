@@ -58,6 +58,26 @@ export function useDocuments(onError: (error: unknown) => void, workspaceIds?: s
     const request = ++sequence.current
     const id = `${workspaceId}:${path}:${diff?.source || 'file'}`
     if (latest.current.some((item) => item.id === id)) {
+      if (diff) {
+        const content = diff.after ?? diff.content ?? ''
+        commit((items) =>
+          items.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  name: diff.name || item.name,
+                  content,
+                  savedContent: content,
+                  revision: diff.revision || '',
+                  image: diff.image,
+                  video: diff.video,
+                  original: diff.before,
+                  source: diff.source
+                }
+              : item
+          )
+        )
+      }
       setActive(id)
       return
     }

@@ -17,7 +17,7 @@
 .workbench-divider {
   position: absolute;
   z-index: 4;
-  inset: -3px 0 auto;
+  inset: 0 0 auto;
   height: 6px;
   cursor: ns-resize;
   background: transparent;
@@ -97,6 +97,12 @@
   flex: 1;
   overflow: auto;
   justify-content: flex-start;
+}
+.workbench-dock .terminal-emulator,
+.workbench-dock .terminal-emulator .xterm,
+.workbench-dock .terminal-emulator .xterm-viewport,
+.workbench-dock .terminal-emulator .xterm-screen {
+  background-color: var(--bg);
 }
 .main-workspace:has(> .workbench-dock:not(.expanded)) > .approvals {
   max-height: min(170px, 24vh);

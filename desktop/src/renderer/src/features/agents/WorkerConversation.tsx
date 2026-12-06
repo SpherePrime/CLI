@@ -174,7 +174,7 @@ export function WorkerConversation({
         <p className="agents-loading" role="status">
           {t('Загрузка…')}
         </p>
-      ) : history.messages.length ? (
+      ) : visibleMessages.length ? (
         <WorkspaceMediaProvider workspaceId={projectId}>
           <MessageList
             messages={visibleMessages}

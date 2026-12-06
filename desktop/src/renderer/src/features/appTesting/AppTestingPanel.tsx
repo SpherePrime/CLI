@@ -33,6 +33,7 @@ export function AppTestingPanel({ workspace, workspaceId, sessionId, onSend, onE
   const attachments = useRef<PickedAttachments | null>(null)
   const active = useRef(workspaceId)
   active.current = workspaceId
+  const previousWorkspace = useRef(workspaceId)
 
   useEffect(() => {
     const owner = new PickedAttachments((ids) => {
@@ -47,8 +48,13 @@ export function AppTestingPanel({ workspace, workspaceId, sessionId, onSend, onE
   }, [])
 
   useEffect(() => {
+    if (previousWorkspace.current === workspaceId) return
+    previousWorkspace.current = workspaceId
+    attachments.current?.replace([])
     setPicked(null)
     setHighlighted([])
+    setPicking(false)
+    void window.prime.appPickCancel().catch(() => {})
   }, [workspaceId])
 
   const pick = useCallback(async () => {
@@ -63,14 +69,18 @@ export function AppTestingPanel({ workspace, workspaceId, sessionId, onSend, onE
     setPicking(true)
     try {
       const result = await window.prime.appPick(workspaceId, sessionId)
-      if (active.current !== workspaceId || !result) return
+      if (active.current !== workspaceId) {
+        if (result?.attachmentId) void window.prime.releaseAttachments([result.attachmentId]).catch(() => {})
+        return
+      }
+      if (!result) return
       attachments.current?.replace(result.attachmentId ? [result.attachmentId] : [])
       setPicked(result)
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause)
-      if (!message.includes('cancelled')) onError(cause)
+      if (active.current === workspaceId && !message.includes('cancelled')) onError(cause)
     } finally {
-      setPicking(false)
+      if (active.current === workspaceId) setPicking(false)
     }
   }, [copy.noChat, onError, picking, sessionId, workspaceId])
 

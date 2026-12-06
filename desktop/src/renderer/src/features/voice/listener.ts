@@ -2,6 +2,7 @@ type Options = {
   silenceMs: number
   deviceId?: string
   onSpeechStart(): void
+  onSpeechCancel?(): void
   onSpeechChunk?(samples: Float32Array, sampleRate: number): void
   onSegment(samples: Float32Array, sampleRate: number): void
   sensitivity(): number
@@ -110,7 +111,10 @@ export class Listener {
       const chunks = this.segment
       const spoken = this.segmentMs - this.silentMs
       this.reset()
-      if (spoken < minimumSegmentMs) return
+      if (spoken < minimumSegmentMs) {
+        this.options.onSpeechCancel?.()
+        return
+      }
       const merged = new Float32Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0))
       let offset = 0
       for (const chunk of chunks) {

@@ -91,7 +91,7 @@
   align-self: center;
 }
 .conversation-inner {
-  padding-block: 36px;
+  padding-block: 36px 56px;
 }
 .message-body {
   font-size: 14px;

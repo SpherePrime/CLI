@@ -66,6 +66,13 @@ export function WorkbenchDock({
   const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null)
   const dock = useRef<HTMLElement>(null)
   const dragging = useRef(false)
+  const stopDrag = useRef<(() => void) | null>(null)
+  useEffect(() => {
+    if (expanded) stopDrag.current?.()
+    return () => {
+      stopDrag.current?.()
+    }
+  }, [expanded])
   useEffect(() => {
     if (dragging.current || typeof w.preferences.workbenchHeight !== 'number') return
     setHeight(clampWorkbenchHeight(w.preferences.workbenchHeight))
@@ -188,6 +195,7 @@ export function WorkbenchDock({
           }}
           onPointerDown={(event) => {
             event.preventDefault()
+            stopDrag.current?.()
             const target = event.currentTarget
             const pointerId = event.pointerId
             target.setPointerCapture?.(pointerId)
@@ -195,18 +203,25 @@ export function WorkbenchDock({
             const start = event.clientY
             const initial = clampedHeight
             let latest = initial
+            let active = true
             const move = (pointer: PointerEvent) => {
               latest = clampWorkbenchHeight(initial + start - pointer.clientY, availableHeight)
               setHeight(latest)
             }
-            const stop = () => {
+            const finish = (persist: boolean) => {
+              if (!active) return
+              active = false
               dragging.current = false
+              if (stopDrag.current === cancel) stopDrag.current = null
               window.removeEventListener('pointermove', move)
               window.removeEventListener('pointerup', stop)
               window.removeEventListener('pointercancel', stop)
               if (target.hasPointerCapture?.(pointerId)) target.releasePointerCapture(pointerId)
-              if (latest !== initial) persistHeight(latest)
+              if (persist && latest !== initial) persistHeight(latest)
             }
+            const stop = () => finish(true)
+            const cancel = () => finish(false)
+            stopDrag.current = cancel
             window.addEventListener('pointermove', move)
             window.addEventListener('pointerup', stop)
             window.addEventListener('pointercancel', stop)

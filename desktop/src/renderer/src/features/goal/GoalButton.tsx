@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Target, Check, Pencil, Play, X } from 'lucide-react'
 import { Popover } from '../../components/Popover'
 import type { Workspace } from '../../app/useWorkspace'
@@ -21,6 +21,10 @@ export function GoalButton({ workspace: w }: { workspace: Workspace }) {
     setOpen(false)
     setEditing(false)
   }
+  useEffect(() => {
+    setOpen(false)
+    setEditing(false)
+  }, [w.project?.id, w.session?.id])
   const canResume =
     phase === 'paused' && (progress.total === 0 || progress.completed < progress.total)
   return (
@@ -81,11 +85,15 @@ export function GoalButton({ workspace: w }: { workspace: Workspace }) {
                 <>
                   <GoalStatus goal={goal} phase={phase} progress={progress} stages={stages} />
                   <footer className="goal-actions">
-                    <button className="quiet danger" onClick={() => void chatGoal.clear()}>
+                    <button
+                      className="quiet danger"
+                      disabled={saving}
+                      onClick={() => void chatGoal.clear()}
+                    >
                       <X size={14} />
                       {t('Снять')}
                     </button>
-                    <button className="quiet" onClick={() => setEditing(true)}>
+                    <button className="quiet" disabled={saving} onClick={() => setEditing(true)}>
                       <Pencil size={13} />
                       {t('Изменить')}
                     </button>

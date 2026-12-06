@@ -53,26 +53,50 @@ function LaunchWorkspace({ root, api, terminal, subscribe, theme, onError, onDia
   const [logs, setLogs] = useState<BrowserLog[]>([])
   const [busy, setBusy] = useState(false)
   const [include, setInclude] = useState({ server: true, browser: true })
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   const refresh = useCallback(async () => {
     try {
-      setSnapshot(await api({ action: 'list' }))
-      setLogs(await window.prime.browserLogs())
+      const nextSnapshot = await api({ action: 'list' })
+      if (!mounted.current) return
+      setSnapshot(nextSnapshot)
+      const nextLogs = await window.prime.browserLogs()
+      if (!mounted.current) return
+      setLogs(nextLogs)
     } catch (failure) {
-      onError(failure)
+      if (mounted.current) onError(failure)
     }
   }, [api, onError])
   useEffect(() => {
+    let logTimer: ReturnType<typeof setTimeout> | undefined
     void refresh()
-    return subscribe((event) => {
+    const unsubscribe = subscribe((event) => {
+      if (!('type' in event)) return
       if (
-        'type' in event &&
-        ((event.type === 'launch' &&
-          typeof event.payload?.root === 'string' &&
-          rootKey(event.payload.root) === rootKey(root)) ||
-          (event.type === 'browser' && event.payload?.action === 'log'))
-      )
+        event.type === 'launch' &&
+        typeof event.payload?.root === 'string' &&
+        rootKey(event.payload.root) === rootKey(root)
+      ) {
         void refresh()
+        return
+      }
+      if (event.type === 'browser' && event.payload?.action === 'log') {
+        if (logTimer) clearTimeout(logTimer)
+        logTimer = setTimeout(() => {
+          logTimer = undefined
+          if (mounted.current) void refresh()
+        }, 250)
+      }
     })
+    return () => {
+      if (logTimer) clearTimeout(logTimer)
+      unsubscribe()
+    }
   }, [refresh, root, subscribe])
   const request = async (operation: LaunchRequest) => {
     setBusy(true)
@@ -94,12 +118,29 @@ function LaunchWorkspace({ root, api, terminal, subscribe, theme, onError, onDia
       setTerminalSnapshot(undefined)
       return
     }
+    let cancelled = false
+    setTerminalSnapshot(undefined)
     void (terminal({ action: 'read', id: process.terminalId }) as Promise<TerminalRead>)
       .then((read) => {
-        setTerminalSnapshot(read.terminal)
+        if (!cancelled) setTerminalSnapshot(read.terminal)
       })
-      .catch(() => setTerminalSnapshot(undefined))
+      .catch(() => {
+        if (!cancelled) setTerminalSnapshot(undefined)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [process?.terminalId, terminal])
+  const syncedTerminal = useMemo(() => {
+    if (!terminalSnapshot || !process || terminalSnapshot.id !== process.terminalId) return undefined
+    const nextStatus = process.status === 'running' ? terminalSnapshot.status : 'exited'
+    if (terminalSnapshot.status === nextStatus) return terminalSnapshot
+    return {
+      ...terminalSnapshot,
+      status: nextStatus,
+      exitCode: process.exitCode ?? terminalSnapshot.exitCode
+    }
+  }, [terminalSnapshot, process?.terminalId, process?.status, process?.exitCode])
   const errors = useMemo(() => logs.filter((log) => log.level === 'error'), [logs])
   const sendDiagnostics = async () => {
     let output = ''
@@ -255,10 +296,10 @@ function LaunchWorkspace({ root, api, terminal, subscribe, theme, onError, onDia
                 </div>
               )}
               <div className="launch-output">
-                {terminalSnapshot ? (
+                {syncedTerminal ? (
                   <TerminalView
-                    key={terminalSnapshot.id}
-                    terminal={terminalSnapshot}
+                    key={syncedTerminal.id}
+                    terminal={syncedTerminal}
                     active
                     api={terminal}
                     subscribe={subscribe}

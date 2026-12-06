@@ -101,7 +101,15 @@ export function CodeEditor({
     monaco.editor.setTheme(theme)
   }, [theme])
   useEffect(() => {
-    if (original !== undefined) return
+    if (original !== undefined) {
+      const diffEditor = instance.current as monaco.editor.IStandaloneDiffEditor | null
+      const models = diffEditor?.getModel()
+      if (models) {
+        if (models.original.getValue() !== original) models.original.setValue(original)
+        if (models.modified.getValue() !== value) models.modified.setValue(value)
+      }
+      return
+    }
     const editor = instance.current as monaco.editor.IStandaloneCodeEditor | null
     if (editor && editor.getValue() !== value) editor.setValue(value)
   }, [value, original, path, workspaceId])

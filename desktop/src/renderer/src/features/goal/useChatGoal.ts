@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Workspace } from '../../app/useWorkspace'
 import { realSessionId } from '../../../../shared/pendingSession'
 import { goalPhase, goalProgress, normalizeGoal, type ChatGoal } from '../../../../shared/chatGoal'
@@ -12,21 +12,38 @@ export function useChatGoal(w: Workspace) {
   const todoKey = JSON.stringify(todos ?? [])
   const [goal, setGoal] = useState<ChatGoal | null>(null)
   const [saving, setSaving] = useState(false)
+  const requestSeq = useRef(0)
+  const chatKey = `${projectId ?? ''}:${sessionId ?? ''}`
+  const lastChatKey = useRef(chatKey)
+
+  useEffect(() => {
+    if (lastChatKey.current !== chatKey) {
+      lastChatKey.current = chatKey
+      setGoal(null)
+    }
+  }, [chatKey])
 
   const reload = useCallback(async () => {
+    const seq = ++requestSeq.current
     if (!projectId || !sessionId) {
       setGoal(null)
       return
     }
     try {
-      setGoal(normalizeGoal(await window.prime.call(projectId, 'goal', { sessionId })))
+      const next = normalizeGoal(await window.prime.call(projectId, 'goal', { sessionId }))
+      if (seq !== requestSeq.current) return
+      setGoal(next)
     } catch {
+      if (seq !== requestSeq.current) return
       setGoal(null)
     }
   }, [projectId, sessionId])
 
   useEffect(() => {
     void reload()
+    return () => {
+      requestSeq.current++
+    }
   }, [reload, busy, todoKey])
 
   const progress = useMemo(() => goalProgress(todos), [todoKey])
@@ -42,7 +59,9 @@ export function useChatGoal(w: Workspace) {
         await reload()
         return sent
       }
-      setGoal(normalizeGoal(await w.call('setGoal', { sessionId, text: trimmed })))
+      const seq = ++requestSeq.current
+      const next = normalizeGoal(await w.call('setGoal', { sessionId, text: trimmed }))
+      if (seq === requestSeq.current) setGoal(next)
       return true
     } catch (error) {
       w.errorHandler(error)
@@ -53,12 +72,16 @@ export function useChatGoal(w: Workspace) {
   }
 
   const clear = async () => {
-    if (!sessionId) return
+    if (!sessionId || saving) return
+    const seq = ++requestSeq.current
+    setSaving(true)
     try {
       await w.call('clearGoal', { sessionId })
-      setGoal(null)
+      if (seq === requestSeq.current) setGoal(null)
     } catch (error) {
       w.errorHandler(error)
+    } finally {
+      setSaving(false)
     }
   }
 

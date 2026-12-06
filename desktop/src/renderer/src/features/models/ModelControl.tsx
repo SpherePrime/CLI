@@ -62,13 +62,22 @@ export function ModelControl({ workspace: w }: { workspace: Workspace }) {
     capability
   })
   useEffect(() => {
+    setOpen(null)
+  }, [w.project?.id, w.session?.id])
+  useEffect(() => {
+    if (open === 'context' && !(contextUsed > 0 && contextWindow > 0)) {
+      setOpen(null)
+    }
+  }, [open, contextUsed, contextWindow])
+  useEffect(() => {
     const toggle = () => {
+      if (!w.project) return
       setPickerInitialTab('large')
       setOpen((value) => (value === 'models' ? null : 'models'))
     }
     window.addEventListener('prime:models', toggle)
     return () => window.removeEventListener('prime:models', toggle)
-  }, [])
+  }, [w.project])
   const setReasoning = (value: string) => {
     setSaving(true)
     void w
@@ -108,7 +117,7 @@ export function ModelControl({ workspace: w }: { workspace: Workspace }) {
           onClick={() => setOpen((value) => (value === 'context' ? null : 'context'))}
         />
       )}
-      {open === 'context' && (
+      {open === 'context' && contextUsed > 0 && contextWindow > 0 && (
         <ContextPopover
           workspace={w}
           anchor={contextAnchor}

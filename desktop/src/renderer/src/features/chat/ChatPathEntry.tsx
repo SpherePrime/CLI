@@ -71,11 +71,14 @@ export function ChatPathEntry({
   const [lightboxOpen, setLightboxOpen] = useState(false)
 
   useEffect(() => {
+    setMediaFailed(false)
+    setLightboxOpen(false)
     const cached = readCachedInspection(cacheKey)
     if (cached) {
       setInspected(cached)
       return
     }
+    setInspected(null)
     const inspectApi = typeof window !== 'undefined' ? window.prime?.inspectPath : undefined
     if (!inspectApi) {
       setInspected({ exists: false, kind: 'missing' })

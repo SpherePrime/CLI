@@ -1,9 +1,11 @@
 .voice-transcript-pill {
-  position: relative;
-  width: 100%;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 20;
   border-radius: 16px;
   padding: 13px 18px 13px;
-  margin-bottom: 8px;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--surface) 88%, #09090c) 0%,
@@ -137,8 +139,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 76px;
-  padding: 16px 14px 12px;
+  min-height: 54px;
+  padding: 10px 14px;
   overflow: hidden;
   border-radius: inherit;
 }
@@ -217,19 +219,19 @@
   padding-right: 4px;
   flex: none;
 }
-.composer.voice-active {
+.composer.recording {
   border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
   box-shadow:
     var(--shadow),
     0 0 0 1px color-mix(in srgb, var(--accent) 14%, transparent);
 }
-.dictation-button.recording {
+.dictation-button.is-recording {
   position: relative;
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   border: 1px solid color-mix(in srgb, var(--accent) 44%, transparent);
 }
-.dictation-button.recording::after {
+.dictation-button.is-recording::after {
   content: '';
   position: absolute;
   inset: -3px;
@@ -238,7 +240,7 @@
   animation: voice-ring 1.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
   pointer-events: none;
 }
-.dictation-button.transcribing {
+.dictation-button.is-transcribing {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
@@ -262,5 +264,5 @@
   .voice-wave::before,
   .voice-wave-badge::after,
   .voice-wave-dot,
-  .dictation-button.recording::after { animation: none; }
+  .dictation-button.is-recording::after { animation: none; }
 }

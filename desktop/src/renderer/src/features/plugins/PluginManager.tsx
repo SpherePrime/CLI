@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Mic, Puzzle, RefreshCw, Check, LoaderCircle } from 'lucide-react'
 import { Modal } from '../../components/Modal'
 import type { Workspace } from '../../app/useWorkspace'
@@ -13,24 +13,47 @@ export function PluginManager({
   const { t } = useI18n()
   const [plugins, setPlugins] = useState<any[]>([])
   const [tasks, setTasks] = useState<any[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(w.project))
   const [working, setWorking] = useState('')
   const [error, setError] = useState('')
-  async function refresh() {
+  const mountedRef = useRef(true)
+  const scopeRef = useRef(0)
+  async function refresh(scope = scopeRef.current) {
+    if (!w.project) return
     try {
       const [items, active] = await Promise.all([w.call('plugins'), w.call('pluginTasks')])
+      if (!mountedRef.current || scopeRef.current !== scope) return
       setPlugins(Array.isArray(items) ? items : items.plugins || [])
       setTasks(active || [])
     } catch (error: any) {
+      if (!mountedRef.current || scopeRef.current !== scope) return
       setError(error.message)
     } finally {
-      setLoading(false)
+      if (mountedRef.current && scopeRef.current === scope) setLoading(false)
     }
   }
   useEffect(() => {
-    void refresh()
-    const timer = setInterval(() => void refresh(), 2000)
-    return () => clearInterval(timer)
+    mountedRef.current = true
+    const scope = ++scopeRef.current
+    if (!w.project) {
+      setPlugins([])
+      setTasks([])
+      setError('')
+      setLoading(false)
+      return () => {
+        scopeRef.current++
+        mountedRef.current = false
+      }
+    }
+    setLoading(true)
+    setError('')
+    void refresh(scope)
+    const timer = setInterval(() => void refresh(scope), 2000)
+    return () => {
+      scopeRef.current++
+      mountedRef.current = false
+      clearInterval(timer)
+    }
   }, [w.project?.id])
   return (
     <Modal title={t('Плагины Prime')} close={close}>
@@ -59,17 +82,18 @@ export function PluginManager({
               tasks.some((task) => task.name === plugin.name && task.state === 'running')
             }
             onClick={async () => {
+              const scope = scopeRef.current
               setWorking(plugin.name)
               setError('')
               try {
                 await w.call(plugin.enabled ? 'pluginDisable' : 'pluginEnable', {
                   name: plugin.name
                 })
-                await refresh()
+                await refresh(scope)
               } catch (error: any) {
-                setError(error.message)
+                if (mountedRef.current && scopeRef.current === scope) setError(error.message)
               } finally {
-                setWorking('')
+                if (mountedRef.current && scopeRef.current === scope) setWorking('')
               }
             }}
           >

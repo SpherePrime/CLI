@@ -187,8 +187,9 @@ export function SidebarChats({
   const deleteClosedPersonalSession = async (session: Session) => {
     try {
       setClosedPersonalSessions((items) => items.filter((item) => item.id !== session.id))
-      await w.openPersonalSession(session, personalChats)
-      await w.deleteSession(session.id)
+      const opened = personal ?? (await window.prime.openChat())
+      await window.prime.call(opened.id, 'deleteSession', { sessionId: session.id })
+      forgetSessionOrder(opened.id, session.id)
     } catch (error) {
       w.errorHandler(error)
     }
@@ -255,6 +256,9 @@ export function SidebarChats({
   const menuSession = menuProject
     ? sessionsOf(menuProject).find((session) => session.id === menu?.id)
     : null
+  useEffect(() => {
+    if (menu && !menuSession) setMenu(null)
+  }, [menu, menuSession])
   const renameSession = async (project: Project, session: Session) => {
     if (!title.trim() || isPendingSessionId(session.id)) return
     try {
@@ -580,7 +584,10 @@ export function SidebarChats({
         createPortal(
           <div
             className="context-menu fly"
-            style={{ top: menu.y, left: menu.x }}
+            style={{
+              top: Math.max(8, Math.min(menu.y, window.innerHeight - 96)),
+              left: Math.max(8, Math.min(menu.x, window.innerWidth - 190))
+            }}
             onMouseDown={(event) => event.stopPropagation()}
           >
             <button

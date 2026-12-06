@@ -135,4 +135,28 @@ describe('consolidateToolMessages', () => {
     const mixedCalls = shown[1].parts.filter((part) => part.type === 'tool_call')
     expect(mixedCalls.map((part) => part.data.id)).toEqual(['call-4', 'call-5'])
   })
+
+  it('keeps tool call/result pairing across hidden user messages and drops tool finish-only rows', () => {
+    const shown = consolidateToolMessages([
+      message('u1', 'user', [{ type: 'text', data: { text: 'Check files' } }]),
+      message('a1', 'assistant', [
+        { type: 'tool_call', data: { id: 'c1', name: 'view', input: '{"file_path":"a.ts"}' } }
+      ]),
+      message('u-hidden', 'user', [{ type: 'text', data: { text: 'internal notice', hidden: true } }]),
+      message('t1', 'tool', [
+        { type: 'tool_result', data: { tool_call_id: 'c1', name: 'view', content: 'ok' } },
+        { type: 'finish', data: { reason: 'stop' } }
+      ]),
+      message('a2', 'assistant', [
+        { type: 'tool_call', data: { id: 'c2', name: 'grep', input: '{"pattern":"foo"}' } }
+      ]),
+      message('t2', 'tool', [
+        { type: 'tool_result', data: { tool_call_id: 'c2', name: 'grep', content: 'found' } }
+      ])
+    ])
+
+    expect(shown.map((item) => item.id)).toEqual(['u1', 'a1', 'a2'])
+    expect(shown[1].parts[0].data.result).toMatchObject({ tool_call_id: 'c1', content: 'ok' })
+    expect(shown[2].parts[0].data.result).toMatchObject({ tool_call_id: 'c2', content: 'found' })
+  })
 })

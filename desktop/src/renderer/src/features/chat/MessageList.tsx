@@ -163,6 +163,7 @@ export function MessageList({
     positioned: boolean
   } | null>(null)
   const mountedAt = useRef(Date.now())
+  const freshIds = useRef(new Set<string>())
   const [settled, setSettled] = useState(false)
   const hasMessages = visible.length > 0
   const markProgrammaticScroll = (view: HTMLElement) => {
@@ -180,7 +181,9 @@ export function MessageList({
   const scrollToBottomNow = () => {
     const view = viewport.current
     if (!view) return
-    view.scrollTop = view.scrollHeight
+    const targetTop = Math.max(0, view.scrollHeight - view.clientHeight)
+    if (Math.abs(view.scrollTop - targetTop) <= 1) return
+    view.scrollTop = targetTop
     markProgrammaticScroll(view)
   }
   useEffect(
@@ -402,8 +405,11 @@ export function MessageList({
                 !previous.is_summary_message &&
                 previous.role !== 'user' &&
                 !isEndOfTurn(visible, index - 1, busy)
-              const fresh =
-                (message.created_at || 0) * 1000 > Math.max(mountedAt.current, Date.now() - 4000)
+              const createdAtMs = (message.created_at || 0) * 1000
+              if (createdAtMs > mountedAt.current) {
+                freshIds.current.add(message.id)
+              }
+              const fresh = freshIds.current.has(message.id)
               const last = index === visible.length - 1
               const durationTime = isEndOfTurn(visible, index, busy)
                 ? turnCompletedDuration(visible, index, timing.completed)

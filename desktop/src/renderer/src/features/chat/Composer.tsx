@@ -27,6 +27,7 @@ import { createPortal } from 'react-dom'
 import { clipboardFiles, fileUploads, hasTransferFiles } from './pasteImages'
 import { applyFileSuggestion, nextSuggestionIndex } from './suggestions'
 import { useFileMentions } from './useFileMentions'
+import { isPendingSessionId } from '../../../../shared/pendingSession'
 import { AudioLines } from 'lucide-react'
 import '../../styles/attachments.css'
 
@@ -34,7 +35,9 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   const { t } = useI18n()
   const shortcuts = useShortcuts()
   const isDesigner = w.project?.kind === 'designer'
-  const key = `${!w.project || w.project.kind === 'chat' ? 'chat' : isDesigner ? 'designer' : w.project.path}:${w.session?.id || 'new'}`
+  const scope = !w.project || w.project.kind === 'chat' ? 'chat' : isDesigner ? 'designer' : w.project.path
+  const sessionKey = w.session?.id || 'new'
+  const key = `${scope}:${sessionKey}`
   const [text, setText] = useState(() => w.preferences.drafts[key] || '')
   const [attachments, setAttachments] = useState<any[]>([])
   const inFlightAttachments = useRef<string[]>([])
@@ -64,16 +67,23 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   })
   const [command, setCommand] = useState<any>(null)
   const textarea = useRef<HTMLTextAreaElement>(null)
+  const suggestionsRef = useRef<HTMLDivElement>(null)
+  const keyboardNavRef = useRef(false)
+  const editRevision = useRef(0)
   useEffect(() => {
     const handler = (event: Event) => setCommand((event as CustomEvent).detail)
     window.addEventListener('prime:command', handler)
-    const draft = (event: Event) => setText((event as CustomEvent).detail)
+    const draft = (event: Event) => {
+      editRevision.current++
+      setText((event as CustomEvent).detail)
+      clearSuggestions()
+    }
     window.addEventListener('prime:draft', draft)
     return () => {
       window.removeEventListener('prime:command', handler)
       window.removeEventListener('prime:draft', draft)
     }
-  }, [])
+  }, [clearSuggestions])
   const conversation = useConversation(w)
   useEffect(() => {
     setCallHost(composerRoot.current?.closest('.main-workspace') || null)
@@ -110,11 +120,11 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     [w.project?.id]
   )
   const draftKey = useRef(key)
-  // A dictation result can arrive after the user moved to another chat. It
-  // belongs to the chat it was dictated in, so it waits there instead of
-  // landing in whichever chat happens to be open when transcription ends.
+  const draftScope = useRef(scope)
+  const draftSession = useRef(sessionKey)
   const voiceDraftKey = useRef(key)
   const pendingTranscripts = useRef<Map<string, string>>(new Map())
+  const localDrafts = useRef<Map<string, string>>(new Map())
   const latest = useRef(text)
   latest.current = text
   useEffect(() => {
@@ -140,53 +150,70 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     if (!transcript) return
     const target = voiceDraftKey.current
     if (target === draftKey.current) {
+      editRevision.current++
       setText((value) => [value, transcript].filter(Boolean).join(' '))
+      clearSuggestions()
       return
     }
     keepTranscript(target, transcript)
   })
-  // keepTranscript files a dictation under the chat it was dictated in, so the
-  // text is still there when the user returns to that chat.
   function keepTranscript(target: string, transcript: string) {
-    const accumulated = pendingTranscripts.current.get(target)
-    const merged = accumulated
-      ? [accumulated, transcript].filter(Boolean).join(' ')
-      : [w.preferences.drafts[target], transcript].filter(Boolean).join(' ')
+    const clean = transcript.trim()
+    if (!clean) return
+    const base =
+      pendingTranscripts.current.get(target) ??
+      localDrafts.current.get(target) ??
+      w.preferences.drafts[target] ??
+      ''
+    const merged = [base, clean].filter(Boolean).join(' ')
     pendingTranscripts.current.set(target, merged)
+    localDrafts.current.set(target, merged)
     void w.savePreferences({ drafts: { [target]: merged } }).catch(() => {})
   }
-  // startVoice remembers the chat the user is dictating in before the recorder
-  // starts, so a late transcript is not routed by the chat open at the end.
   function startVoice() {
-    voiceDraftKey.current = key
+    if (!w.project || transcribing || conversation.state !== 'off') return
+    if (!recording) voiceDraftKey.current = key
     void toggleVoice()
   }
   useEffect(() => {
     if (draftKey.current !== key) {
       const previous = draftKey.current
+      const previousScope = draftScope.current
+      const previousSession = draftSession.current
       const draft = latest.current
       draftKey.current = key
+      draftScope.current = scope
+      draftSession.current = sessionKey
+      const fromSameProjectPlaceholder =
+        previousScope === scope &&
+        (previousSession === 'new' || isPendingSessionId(previousSession)) &&
+        sessionKey !== 'new' &&
+        !isPendingSessionId(sessionKey)
       const justCreated =
+        fromSameProjectPlaceholder &&
         !w.preferences.drafts[key] &&
         !w.messages.length &&
         Date.now() / 1000 - (w.session?.updated_at || 0) < 5
-      if (justCreated && draft && !submitting.current) {
-        // The chat was just created, so the key moved from the placeholder to
-        // the real session: a dictation that arrived meanwhile is still filed
-        // under the placeholder and has to come along.
+      if (justCreated && !submitting.current) {
+        if (voiceDraftKey.current === previous) voiceDraftKey.current = key
         const waitingPlaceholder = pendingTranscripts.current.get(previous)
-        if (waitingPlaceholder) {
+        if (waitingPlaceholder !== undefined) {
           pendingTranscripts.current.delete(previous)
-          setText((value) => [value, waitingPlaceholder].filter(Boolean).join(' '))
+          localDrafts.current.set(key, waitingPlaceholder)
+          editRevision.current++
+          setText(waitingPlaceholder)
+          clearSuggestions()
         }
         return
       }
+      localDrafts.current.set(previous, draft)
       void w.savePreferences({ drafts: { [previous]: draft } }).catch(() => {})
-      setText(w.preferences.drafts[key] || '')
       const waiting = pendingTranscripts.current.get(key)
-      if (waiting) {
+      if (waiting !== undefined) {
         pendingTranscripts.current.delete(key)
-        setText((value) => [value, waiting].filter(Boolean).join(' '))
+        setText(waiting)
+      } else {
+        setText(w.preferences.drafts[key] || '')
       }
       void window.prime
         .releaseAttachments(
@@ -220,7 +247,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     void w.call('mode', { mode: isDesigner ? 'designer' : mode }).catch(() => {})
   }, [w.project?.id, projectReady, isDesigner, mode])
   async function submit() {
-    if (sending || importing || submitting.current) return
+    if (sending || importing || submitting.current || !projectReady) return
     submitting.current = true
     inFlightAttachments.current = attachments.map((item) => item.id)
     try {
@@ -239,6 +266,10 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   }
   async function deliver() {
     const submittedKey = key
+    const submittedScope = scope
+    const submittedSession = sessionKey
+    const initialDraft = latest.current
+    const initialRevision = editRevision.current
     let message = text
     if (recording) {
       setSending(true)
@@ -246,10 +277,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       message = [text, spoken].filter((part) => part.trim()).join(' ')
       setSending(false)
       if (draftKey.current !== submittedKey) {
-        // The user moved to another chat while the recording was being
-        // transcribed: keep the spoken text with the chat it was dictated in
-        // instead of sending it into the wrong chat or dropping it.
-        keepTranscript(submittedKey, message)
+        if (spoken.trim()) keepTranscript(submittedKey, spoken)
         return
       }
     }
@@ -274,19 +302,24 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       const currentKey = draftKey.current
       const isSameOrCreatedChat =
         currentKey === submittedKey ||
-        (submittedKey.endsWith(':new') && currentKey.startsWith(submittedKey.slice(0, -3)))
+        (submittedScope === draftScope.current &&
+          (submittedSession === 'new' || isPendingSessionId(submittedSession)))
+      const unchanged =
+        editRevision.current === initialRevision &&
+        (latest.current === submittedText || latest.current === initialDraft)
+      localDrafts.current.set(submittedKey, '')
+      pendingTranscripts.current.delete(submittedKey)
+      if (isSameOrCreatedChat && unchanged) {
+        localDrafts.current.set(currentKey, '')
+        pendingTranscripts.current.delete(currentKey)
+      }
       await w.savePreferences({
         drafts: {
           [submittedKey]: '',
-          ...(isSameOrCreatedChat ? { [currentKey]: '' } : {})
+          ...(isSameOrCreatedChat && unchanged ? { [currentKey]: '' } : {})
         }
       })
-      if (
-        isSameOrCreatedChat &&
-        (submittedText === latest.current ||
-          submittedText.startsWith(latest.current) ||
-          latest.current.startsWith(submittedText))
-      ) {
+      if (isSameOrCreatedChat && unchanged) {
         setText('')
         clearSuggestions()
       }
@@ -368,20 +401,47 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   }
   useEffect(() => {
     let lastEscape = 0
+    const inBlockedOverlay = (target: EventTarget | null) => {
+      const active = document.activeElement instanceof Element ? document.activeElement : null
+      const node = target instanceof Element ? target : null
+      return Boolean(
+        active?.closest('.prime-popover, .conversation-search') ||
+          node?.closest('.prime-popover, .conversation-search')
+      )
+    }
     const handler = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
-      if (event.key === 'Escape' && w.busy && !event.defaultPrevented) {
-        if (Date.now() - lastEscape < 600) void stop()
-        lastEscape = Date.now()
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        if (recording) {
+          event.preventDefault()
+          void cancelVoice()
+          return
+        }
+        if (w.busy) {
+          if (Date.now() - lastEscape < 600) void stop()
+          lastEscape = Date.now()
+        }
       }
-      if (matchesShortcut(event, getShortcuts().voice) && conversation.state === 'off') {
+      if (
+        w.project &&
+        !transcribing &&
+        conversation.state === 'off' &&
+        !inBlockedOverlay(event.target) &&
+        matchesShortcut(event, getShortcuts().voice)
+      ) {
         event.preventDefault()
         startVoice()
       }
     }
     const pointerHandler = (event: PointerEvent) => {
       if (document.querySelector('dialog[open]')) return
-      if (matchesPointerShortcut(event, getShortcuts().voice) && conversation.state === 'off') {
+      if (
+        w.project &&
+        !transcribing &&
+        conversation.state === 'off' &&
+        !inBlockedOverlay(event.target) &&
+        matchesPointerShortcut(event, getShortcuts().voice)
+      ) {
         if (event.button !== 0) event.preventDefault()
         startVoice()
       }
@@ -392,13 +452,21 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       window.removeEventListener('keydown', handler)
       window.removeEventListener('pointerdown', pointerHandler, true)
     }
-  }, [w.project?.id, w.busy, w.session?.id, recording, conversation.state])
+  }, [w.project?.id, w.busy, w.session?.id, recording, transcribing, conversation.state])
+  useEffect(() => {
+    if (!keyboardNavRef.current) return
+    keyboardNavRef.current = false
+    const active = suggestionsRef.current?.children[suggestionIndex] as HTMLElement | undefined
+    active?.scrollIntoView({ block: 'nearest' })
+  }, [suggestionIndex, suggestions.length])
   function applySuggestion(file: string) {
+    editRevision.current++
     setText((current) => applyFileSuggestion(current, file))
     clearSuggestions()
     textarea.current?.focus()
   }
   function change(value: string) {
+    editRevision.current++
     setText(value)
     updateMentions(value)
   }
@@ -448,7 +516,11 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
           command={command}
           workspace={w}
           close={() => setCommand(null)}
-          onReady={setText}
+          onReady={(prompt) => {
+            editRevision.current++
+            setText(prompt)
+            clearSuggestions()
+          }}
         />
       )}
       <QueuePanel key={key} workspace={w} />
@@ -459,13 +531,6 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
           onReturnToCall={() => setCallOpen(true)}
         />
       )}
-      {voiceActive && (
-        <VoiceTranscriptPill
-          transcript={liveTranscript}
-          analyser={analyser}
-          transcribing={transcribing}
-        />
-      )}
       <div
         className={`composer ${recording ? 'recording' : ''} ${dragActive ? 'drag-active' : ''}`}
         onDragEnter={handleDragEnter}
@@ -473,6 +538,13 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {voiceActive && (
+          <VoiceTranscriptPill
+            transcript={liveTranscript}
+            analyser={analyser}
+            transcribing={transcribing}
+          />
+        )}
         {attachments.length > 0 && (
           <div className="attachment-chips">
             {attachments.map((item) => (
@@ -531,6 +603,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             if (suggestions.length > 0 && !event.nativeEvent.isComposing) {
               if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
                 event.preventDefault()
+                keyboardNavRef.current = true
                 setSuggestionIndex((index) =>
                   nextSuggestionIndex(
                     index,
@@ -555,12 +628,12 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             }
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault()
-              void submit()
+              if (projectReady) void submit()
             }
           }}
         />
         {suggestions.length > 0 && (
-          <div className="suggestions" role="listbox" aria-label={t('Файлы')}>
+          <div className="suggestions" role="listbox" aria-label={t('Файлы')} ref={suggestionsRef}>
             {suggestions.map((item, index) => (
               <button
                 key={item.label}

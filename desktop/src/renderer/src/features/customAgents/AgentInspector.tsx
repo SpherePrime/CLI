@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Radar, Save, Trash2, X } from 'lucide-react'
 import type {
   CustomAgent,
@@ -60,12 +60,21 @@ export function AgentInspector({
   const [probing, setProbing] = useState(false)
   const [probeState, setProbeState] = useState<ProbeResult | null>(null)
   const [saveError, setSaveError] = useState('')
+  const prevAgentRef = useRef(agent)
 
   useEffect(() => {
-    setDraft(buildAgentDraft(agent))
-    setConfirmDelete(false)
-    setProbeState(null)
-    setSaveError('')
+    const prev = prevAgentRef.current
+    prevAgentRef.current = agent
+    if (prev.id !== agent.id) {
+      setDraft(buildAgentDraft(agent))
+      setConfirmDelete(false)
+      setProbeState(null)
+      setSaveError('')
+      return
+    }
+    setDraft((current) =>
+      isAgentDraftDirty(prev, current) ? current : buildAgentDraft(agent)
+    )
   }, [agent])
 
   const dirty = useMemo(() => isAgentDraftDirty(agent, draft), [agent, draft])
@@ -115,7 +124,7 @@ export function AgentInspector({
     if (busy) return
     setSaveError('')
     try {
-      await onSave(agent.id, {
+      const saved = await onSave(agent.id, {
         name: draft.name.trim() || agent.name,
         slug: draft.slug.trim() || agent.slug,
         role: draft.role,
@@ -142,6 +151,7 @@ export function AgentInspector({
         max_rework_attempts: Math.max(1, Number(draft.max_rework_attempts) || 3),
         strict_verify: draft.strict_verify
       })
+      setDraft(buildAgentDraft(saved))
     } catch (cause) {
       setSaveError(String((cause as Error)?.message || cause))
     }

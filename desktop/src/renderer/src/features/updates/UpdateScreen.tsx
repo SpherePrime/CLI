@@ -26,9 +26,24 @@ export function UpdateScreen({
   const [status, setStatus] = useState<UpdateStatus>({ state: 'idle' })
   const [error, setError] = useState('')
   const [forceRestarting, setForceRestarting] = useState(false)
+  const [dismissedKey, setDismissedKey] = useState('')
   const checked = useRef(false)
   const latest = useRef(status)
   latest.current = status
+  const statusKey = `${status.state}:${status.version || ''}`
+  const dismissible =
+    status.state === 'error' || (status.state === 'downloaded' && (terminals > 0 || busy))
+  const dismissed = dismissible && dismissedKey === statusKey
+  useEffect(() => {
+    if (!dismissible || dismissed || !shouldShowUpdateScreen(ready, status)) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      setDismissedKey(statusKey)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [dismissible, dismissed, ready, status, statusKey])
   useEffect(() => {
     let alive = true
     let received = false
@@ -79,7 +94,7 @@ export function UpdateScreen({
   const downloaded = status.state === 'downloaded'
   const failed = status.state === 'error'
   const installing = status.state === 'installing'
-  if (!shouldShowUpdateScreen(ready, status)) return null
+  if (!shouldShowUpdateScreen(ready, status) || dismissed) return null
   const percent = Math.round(status.percent || 0)
   const megabytes = (bytes?: number) => ((bytes || 0) / 1024 / 1024).toFixed(1)
   return (
@@ -191,22 +206,34 @@ export function UpdateScreen({
               <RefreshCw size={17} />
               {t('Остановить задачи и перезапустить')}
             </button>
+            <button
+              type="button"
+              onClick={() => setDismissedKey(statusKey)}
+            >
+              {t('Закрыть')}
+            </button>
           </>
         )}
         {failed && (
-          <button
-            className="primary"
-            onClick={() => {
-              setError('')
-              void window.prime
-                .update('check')
-                .then((value) => setStatus(value as UpdateStatus))
-                .catch((error) => setError(error.message))
-            }}
-          >
-            <RefreshCw size={16} />
-            {t('Повторить загрузку')}
-          </button>
+          <>
+            <button
+              className="primary"
+              onClick={() => {
+                setError('')
+                setDismissedKey('')
+                void window.prime
+                  .update('check')
+                  .then((value) => setStatus(value as UpdateStatus))
+                  .catch((error) => setError(error.message))
+              }}
+            >
+              <RefreshCw size={16} />
+              {t('Повторить загрузку')}
+            </button>
+            <button type="button" onClick={() => setDismissedKey(statusKey)}>
+              {t('Закрыть')}
+            </button>
+          </>
         )}
       </div>
     </section>

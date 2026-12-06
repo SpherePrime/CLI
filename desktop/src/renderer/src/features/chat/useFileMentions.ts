@@ -8,8 +8,9 @@ export type MentionFileEntry = {
 }
 
 export function extractMentionQuery(text: string): string | null {
-  if (!/@[^\s]*$/.test(text)) return null
-  return text.split('@').pop()!.toLowerCase()
+  const match = /(?:^|\s)@([^\s]*)$/.exec(text)
+  if (!match) return null
+  return match[1].toLowerCase()
 }
 
 export function toFileSuggestions(

@@ -30,6 +30,7 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const speaker = useRef<Speaker>(undefined)
+  const mounted = useRef(true)
   const voice = w.preferences.speechVoice ?? 'F1'
   const speed = w.preferences.speechSpeed ?? 1.05
   const micDeviceId = w.preferences.micDeviceId ?? ''
@@ -41,12 +42,28 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
     setError(String((failure as Error)?.message || failure).replace(/^.*Error: /, ''))
 
   useEffect(() => {
-    void window.prime.speech({ action: 'voices' }).then(setVoices).catch(report)
-    void window.prime.speech({ action: 'status' }).then(setStatus).catch(report)
+    mounted.current = true
+    void window.prime
+      .speech({ action: 'voices' })
+      .then((list) => {
+        if (mounted.current) setVoices(list)
+      })
+      .catch((failure) => {
+        if (mounted.current) report(failure)
+      })
+    void window.prime
+      .speech({ action: 'status' })
+      .then((value) => {
+        if (mounted.current) setStatus(value)
+      })
+      .catch((failure) => {
+        if (mounted.current) report(failure)
+      })
     const unsubscribe = window.prime.onEvent((event) => {
-      if ('type' in event && event.type === 'speech') setStatus(event.payload)
+      if (mounted.current && 'type' in event && event.type === 'speech') setStatus(event.payload)
     })
     return () => {
+      mounted.current = false
       unsubscribe()
       void speaker.current?.dispose()
     }
@@ -60,18 +77,22 @@ export function VoiceSettings({ workspace: w }: { workspace: Workspace }) {
       if (speaker.current && speaker.current.deviceId !== speakerDeviceId) {
         await speaker.current.dispose()
         speaker.current = undefined
+        if (!mounted.current) return
       }
+      if (!mounted.current) return
       speaker.current ??= new Speaker({
         voice,
         speed,
         deviceId: speakerDeviceId || undefined,
         onState: () => {},
-        onError: report
+        onError: (failure) => {
+          if (mounted.current) report(failure)
+        }
       })
       speaker.current.update({ voice, speed, deviceId: speakerDeviceId || undefined })
       await speaker.current.speak([t('Привет! Так я буду отвечать в голосовом разговоре.')])
     } finally {
-      setBusy(false)
+      if (mounted.current) setBusy(false)
     }
   }
 

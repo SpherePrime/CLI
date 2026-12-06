@@ -81,7 +81,12 @@ export function ContextPopover({
   }, [sessionId])
   useEffect(() => {
     let current = true
-    if (!sessionId) return
+    if (!sessionId) {
+      setData(null)
+      setError('')
+      return
+    }
+    setError('')
     void w
       .call('context', { sessionId })
       .then((result) => {

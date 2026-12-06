@@ -162,10 +162,22 @@ function AgentTeam({
             </button>
           </div>
         )}
-        <div className="agents-empty" role="status">
-          <LoaderCircle size={20} className="spin" />
-          <span>{t('Запуск агента…')}</span>
-        </div>
+        {roster.loading ? (
+          <div className="agents-empty" role="status">
+            <LoaderCircle size={20} className="spin" />
+            <span>{t('Запуск агента…')}</span>
+          </div>
+        ) : (
+          <div className="agents-empty" role="status">
+            <span className="agents-empty-icon">
+              <Bot size={20} />
+            </span>
+            <strong>{language === 'en' ? 'Agent not found' : 'Агент не найден'}</strong>
+            <button className="quiet" onClick={() => setSelected('')}>
+              {t('К списку агентов')}
+            </button>
+          </div>
+        )}
       </section>
     )
   return (

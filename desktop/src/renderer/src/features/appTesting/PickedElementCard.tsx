@@ -67,7 +67,11 @@ export function PickedElementCard({ copy, workspace, picked, onSend, onClose }: 
         }
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') onClose()
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          onClose()
+        }
       }}
     >
       <div className="element-pick-list">

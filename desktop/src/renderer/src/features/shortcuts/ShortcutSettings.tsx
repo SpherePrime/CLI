@@ -62,7 +62,6 @@ export function ShortcutSettings({ workspace: w }: { workspace: Workspace }) {
     // becomes the new binding; a plain left click keeps meaning "cancel".
     const handlePointer = (event: PointerEvent) => {
       if ((event.target as Element).closest?.('.shortcut-key.recording')) {
-        setRecording(null)
         return
       }
       const modified = event.ctrlKey || event.altKey || event.shiftKey || event.metaKey

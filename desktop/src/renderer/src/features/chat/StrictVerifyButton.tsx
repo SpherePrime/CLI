@@ -20,6 +20,10 @@ export function StrictVerifyButton({ workspace: w }: { workspace: Workspace }) {
     setOpen(false)
   }, [w.project?.id, w.session?.id])
 
+  useEffect(() => {
+    if (disabled) setOpen(false)
+  }, [disabled])
+
   async function toggle() {
     if (saving || disabled) return
     setSaving(true)
@@ -50,7 +54,7 @@ export function StrictVerifyButton({ workspace: w }: { workspace: Workspace }) {
         <BadgeCheck size={15} aria-hidden="true" />
         {enabled && <span className="strict-verify-chip-dot" aria-hidden="true" />}
       </button>
-      {open && (
+      {open && !disabled && (
         <Popover
           anchor={anchor}
           close={() => setOpen(false)}

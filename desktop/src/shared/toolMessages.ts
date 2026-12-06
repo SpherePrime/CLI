@@ -49,19 +49,25 @@ export function consolidateToolMessages(messages: Message[]): Message[] {
   let turn = ''
   for (const message of messages) {
     if (message.role === 'system') continue
-    if (message.role === 'user') turn = message.id
+    if (message.role === 'user' && (message.parts || []).some(visiblePart)) turn = message.id
     rows.push({ turn, message })
   }
   const calls = new Map<string, Part>()
+  const callsById = new Map<string, Part>()
   for (const { turn, message } of rows)
     for (const part of message.parts || [])
-      if (part.type === 'tool_call' && part.data?.id) calls.set(`${turn}:${part.data.id}`, part)
+      if (part.type === 'tool_call' && part.data?.id) {
+        calls.set(`${turn}:${part.data.id}`, part)
+        callsById.set(String(part.data.id), part)
+      }
   const results = new Map<Part, unknown>()
   const consumed = new Set<Part>()
   for (const { turn, message } of rows)
     for (const part of message.parts || []) {
       if (part.type !== 'tool_result' || !part.data?.tool_call_id) continue
-      const call = calls.get(`${turn}:${part.data.tool_call_id}`)
+      const call =
+        calls.get(`${turn}:${part.data.tool_call_id}`) ||
+        callsById.get(String(part.data.tool_call_id))
       if (!call) continue
       results.set(call, part.data)
       consumed.add(part)
@@ -98,7 +104,14 @@ export function consolidateToolMessages(messages: Message[]): Message[] {
       }
       parts.push(part)
     }
-    if (message.role === 'tool' && parts.every((part) => part.type === 'tool_result')) {
+    if (
+      message.role === 'tool' &&
+      parts.every(
+        (part) =>
+          part.type === 'tool_result' ||
+          (part.type === 'finish' && !['error', 'canceled'].includes(part.data?.reason))
+      )
+    ) {
       continue
     }
     const onlyNonErrorFinish =

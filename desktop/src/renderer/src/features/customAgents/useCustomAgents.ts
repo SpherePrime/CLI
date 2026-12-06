@@ -275,18 +275,16 @@ export function useCustomAgents() {
 
   useEffect(() => {
     if (!activeWorkflow) return
+    if (selectedAgentId && agents.some((item) => item.id === selectedAgentId)) return
     const wfAgents = agents.filter(
       (item) => (item.workflow_id || 'default') === activeWorkflow.id
     )
     if (wfAgents.length === 0) return
-    const currentInWorkflow = wfAgents.some((item) => item.id === selectedAgentId)
-    if (!currentInWorkflow) {
-      const entry =
-        (activeWorkflow.entry_agent_id &&
-          wfAgents.find((item) => item.id === activeWorkflow.entry_agent_id)) ||
-        wfAgents[0]
-      if (entry) setSelectedAgentId(entry.id)
-    }
+    const entry =
+      (activeWorkflow.entry_agent_id &&
+        wfAgents.find((item) => item.id === activeWorkflow.entry_agent_id)) ||
+      wfAgents[0]
+    if (entry) setSelectedAgentId(entry.id)
   }, [activeWorkflow, agents, selectedAgentId])
 
   const createAgent = useCallback(

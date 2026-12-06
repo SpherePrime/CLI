@@ -70,9 +70,15 @@ export function ToolCard({
   const card = (
     <details
       className={`tool-card cat-${category}${grouped ? ' is-grouped' : ''}${failed ? ' tool-error is-error' : ''}${running ? ' is-running' : ''}`}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      open={open}
     >
-      <summary>
+      <summary
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest('button, a')) return
+          event.preventDefault()
+          setOpen((current) => !current)
+        }}
+      >
         <span className="tool-badge tool-icon" aria-hidden="true">
           <Icon size={13} />
         </span>

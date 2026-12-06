@@ -109,6 +109,8 @@ export function WorkflowCanvas({
   const stageRef = useRef<HTMLDivElement>(null)
   const didFitWorkflowRef = useRef<string>('')
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dirtyLayoutRef = useRef(false)
+  const pendingLayoutRef = useRef(0)
 
   const activeWorkflowId = activeWorkflow?.id || 'default'
 
@@ -216,19 +218,30 @@ export function WorkflowCanvas({
     const wf = activeWorkflowRef.current
     const wfId = wf?.id || 'default'
     saveLayout(next, workflowStorageKey(wfId))
+    dirtyLayoutRef.current = true
     if (!wf || !onSaveLayout) return
     const serialized = serializeLayoutJson(next)
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current)
       saveTimerRef.current = null
     }
+    const commitSave = () => {
+      const token = ++pendingLayoutRef.current
+      void onSaveLayout(wf.id, serialized)
+        .then(() => {
+          if (pendingLayoutRef.current === token && !saveTimerRef.current) {
+            dirtyLayoutRef.current = false
+          }
+        })
+        .catch(() => {})
+    }
     if (immediate) {
-      void onSaveLayout(wf.id, serialized).catch(() => {})
+      commitSave()
       return
     }
     saveTimerRef.current = setTimeout(() => {
       saveTimerRef.current = null
-      void onSaveLayout(wf.id, serialized).catch(() => {})
+      commitSave()
     }, 350)
   }
 
@@ -239,6 +252,12 @@ export function WorkflowCanvas({
   }, [])
 
   useEffect(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    dirtyLayoutRef.current = false
+    pendingLayoutRef.current++
     const next = computeInitialPositions(scopedAgents, activeWorkflow)
     positionsRef.current = next
     setPositions(next)
@@ -250,8 +269,12 @@ export function WorkflowCanvas({
 
   useEffect(() => {
     const fromServer = parseLayoutJson(activeWorkflow?.layout_json)
+    const keepLocal = Boolean(
+      dragNodeRef.current || saveTimerRef.current || dirtyLayoutRef.current
+    )
     setPositions((current) => {
-      const merged = mergeNodePositions(scopedAgents, { ...current, ...fromServer })
+      const seed = keepLocal ? { ...fromServer, ...current } : { ...current, ...fromServer }
+      const merged = mergeNodePositions(scopedAgents, seed)
       positionsRef.current = merged
       return merged
     })
@@ -286,8 +309,11 @@ export function WorkflowCanvas({
       if (event.key === 'Escape') {
         setPortMenu(null)
         setSelectedEdge(null)
-        wireDraftRef.current = null
-        setWirePreview(null)
+        if (wireDraftRef.current) {
+          wireDraftRef.current = null
+          setWirePreview(null)
+          setGestureActive(false)
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -655,6 +681,7 @@ export function WorkflowCanvas({
     kind: WorkflowLinkKind,
     pos: NodePosition
   ) => {
+    if (event.button !== 0) return
     event.stopPropagation()
     const origin = getPortPoint(pos, kind)
     setSelectedEdge(null)
@@ -777,6 +804,7 @@ export function WorkflowCanvas({
         ref={stageRef}
         className={`ca-wf-stage ${isPanning ? 'panning' : ''}`}
         onPointerDown={(event) => {
+          if (event.button !== 0) return
           const target = event.target as HTMLElement
           if (
             target.closest(
@@ -1030,6 +1058,7 @@ export function WorkflowCanvas({
                       transform: `translate(${pos.x}px, ${pos.y}px)`
                     }}
                     onPointerDown={(event) => {
+                      if (event.button !== 0) return
                       if (
                         (event.target as HTMLElement).closest(
                           'button, input, select, textarea, .ca-wf-port-anchor'

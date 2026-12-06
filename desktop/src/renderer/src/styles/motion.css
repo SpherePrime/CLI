@@ -15,7 +15,7 @@ button {
     transform var(--fast) var(--ease-out),
     opacity var(--fast) ease;
 }
-button:active:not(:disabled) {
+button:active:not(:disabled):not(.agent-card):not(.chat-path-photo-preview):not(.tool-image) {
   transform: scale(0.98);
 }
 .send:not(:disabled):hover {

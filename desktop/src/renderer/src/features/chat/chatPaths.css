@@ -102,11 +102,11 @@
 }
 
 .chat-path-folder-card {
-  container-type: inline-size;
   box-sizing: border-box;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 11px;
+  gap: 8px 11px;
   width: min(440px, 100%);
   max-width: 100%;
   margin: 8px 0;
@@ -536,11 +536,6 @@
 }
 
 @container (max-width: 280px) {
-  .chat-path-folder-card {
-    flex-wrap: wrap;
-  }
-
-  .chat-path-folder-card .chat-path-open-btn,
   .chat-path-card-bar .chat-path-open-btn {
     width: 100%;
   }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useI18n } from '../../../i18n'
 import { VideoPlayer } from './VideoPlayer'
@@ -24,13 +25,21 @@ export function VideoLightbox({
 }: VideoLightboxProps) {
   const { t } = useI18n()
   const ref = useRef<HTMLDialogElement>(null)
+  const pointerDownOnBackdrop = useRef(false)
+  const closingFromCleanup = useRef(false)
 
   useEffect(() => {
-    ref.current?.showModal?.()
-    return () => ref.current?.close?.()
+    const dialog = ref.current
+    if (!dialog) return
+    closingFromCleanup.current = false
+    if (!dialog.open) dialog.showModal?.()
+    return () => {
+      closingFromCleanup.current = true
+      if (dialog.open) dialog.close?.()
+    }
   }, [])
 
-  return (
+  const content = (
     <dialog
       ref={ref}
       className="video-lightbox"
@@ -39,8 +48,16 @@ export function VideoLightbox({
         event.preventDefault()
         close()
       }}
+      onClose={() => {
+        if (!closingFromCleanup.current && !ref.current?.open) close()
+      }}
+      onPointerDown={(event) => {
+        pointerDownOnBackdrop.current = event.target === ref.current
+      }}
       onClick={(event) => {
-        if (event.target === ref.current) close()
+        const shouldClose = pointerDownOnBackdrop.current && event.target === ref.current
+        pointerDownOnBackdrop.current = false
+        if (shouldClose) close()
       }}
     >
       <div className="video-lightbox-frame">
@@ -66,4 +83,5 @@ export function VideoLightbox({
       </div>
     </dialog>
   )
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content
 }

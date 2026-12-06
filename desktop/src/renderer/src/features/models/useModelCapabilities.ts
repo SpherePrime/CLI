@@ -45,7 +45,7 @@ export function useModelCapabilities(workspace: Workspace) {
       return
     }
     const known = capabilityCache.get(projectId)
-    if (known) setModels(known)
+    setModels(known ?? [])
     setLoading(!known)
     void workspace
       .call('models')

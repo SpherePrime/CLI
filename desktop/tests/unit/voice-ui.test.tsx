@@ -4,6 +4,7 @@ import { I18nProvider } from '../../src/renderer/src/i18n'
 import { VoiceTranscriptPill } from '../../src/renderer/src/features/chat/VoiceTranscriptPill'
 import { VoiceWave } from '../../src/renderer/src/features/chat/VoiceWave'
 import { VoiceSettings } from '../../src/renderer/src/features/settings/VoiceSettings'
+import { isCancelAnswer, parseAnswer } from '../../src/renderer/src/features/voice/voiceQuestions'
 
 describe('VoiceTranscriptPill & VoiceWave', () => {
   it('renders floating live transcript with committed, open, and emerging tail words', () => {
@@ -81,5 +82,18 @@ describe('VoiceSettings simplified TinyASR section', () => {
     expect(html).toContain('Язык распознавания')
     expect(html).toContain('Русский')
     expect(html).not.toMatch(/Google STT|Whisper STT|Vosk STT|CUDA|Vulkan/i)
+  })
+})
+
+describe('voiceQuestions Russian recognition', () => {
+  it('recognizes Cyrillic yes, no, and cancel answers', () => {
+    const q = { id: 'q1', question: 'Продолжить?', type: 'yes_no' }
+    expect(parseAnswer(q, 'Да')).toEqual({ request_id: 'q1', yes: true })
+    expect(parseAnswer(q, 'Конечно, давай')).toEqual({ request_id: 'q1', yes: true })
+    expect(parseAnswer(q, 'Нет')).toEqual({ request_id: 'q1', yes: false })
+    expect(parseAnswer(q, 'Не надо')).toEqual({ request_id: 'q1', yes: false })
+    expect(isCancelAnswer('Отмена')).toBe(true)
+    expect(isCancelAnswer('Отменить')).toBe(true)
+    expect(isCancelAnswer('давайте сделаем')).toBe(false)
   })
 })
