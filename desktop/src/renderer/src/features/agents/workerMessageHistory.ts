@@ -129,7 +129,7 @@ export function createWorkerMessageHistory({
   }
 
   const load = async (direction: PageDirection) => {
-    if (disposed || pagingInFlight !== null) return
+    if (disposed || (pagingInFlight !== null && direction !== 'latest')) return
     if (direction === 'before' && !page.has_before) return
     if (direction === 'after' && !page.has_after) return
     const token = ++requestToken

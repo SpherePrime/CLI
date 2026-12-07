@@ -154,7 +154,8 @@ export function useMessageHistory() {
   }, [])
   const load = useCallback(
     async (projectId: string, sessionId: string, direction: PageDirection) => {
-      if (current.current.id !== sessionId || inFlight.current !== null) return
+      if (current.current.id !== sessionId || (inFlight.current !== null && direction !== 'latest'))
+        return
       const page = current.current.page
       if (
         (direction === 'before' && !page.has_before) ||

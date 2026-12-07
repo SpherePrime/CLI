@@ -13,6 +13,7 @@ import { ConversationSearch } from './ConversationSearch'
 import { conversationTiming, isEndOfTurn, turnCompletedDuration } from './conversationTiming'
 import { duration } from './elapsed'
 import { useHistoryPaging } from './useHistoryPaging'
+import { detectScrolledUp, shouldHoldLeavingBottom } from './scrollControl'
 import type { HistoryTiming, PageDirection } from './messageWindow'
 import './historyPaging.css'
 
@@ -182,7 +183,10 @@ export function MessageList({
     const view = viewport.current
     if (!view) return
     const targetTop = Math.max(0, view.scrollHeight - view.clientHeight)
-    if (Math.abs(view.scrollTop - targetTop) <= 1) return
+    if (Math.abs(view.scrollTop - targetTop) <= 1) {
+      paging.syncTop()
+      return
+    }
     view.scrollTop = targetTop
     markProgrammaticScroll(view)
   }
@@ -369,8 +373,13 @@ export function MessageList({
             programmaticTarget.current = null
             cancelAnimationFrame(programmaticFrame.current)
           }
-          const clampedByShrink = maxScrollTop < lastMaxScrollTop.current - 1 && top >= maxScrollTop - 2
-          const scrolledUp = !clampedByShrink && top < lastScrollTop.current - 1
+          const scrolledUp = detectScrolledUp({
+            top,
+            lastTop: lastScrollTop.current,
+            maxScrollTop,
+            lastMaxScrollTop: lastMaxScrollTop.current,
+            leavingBottom: leavingBottom.current
+          })
           lastScrollTop.current = top
           lastMaxScrollTop.current = maxScrollTop
           if (scrolledUp) {
@@ -385,7 +394,15 @@ export function MessageList({
           }
           if (!atBottom && settled) paging.interact()
           paging.onScroll()
-          if (leavingBottom.current && atBottom && scrolledUp) {
+          if (
+            shouldHoldLeavingBottom({
+              leavingBottom: leavingBottom.current,
+              atBottom,
+              scrolledUp,
+              top,
+              maxScrollTop
+            })
+          ) {
             setFollowing(true)
             return
           }
@@ -464,7 +481,7 @@ export function MessageList({
           className="jump-bottom"
           disabled={historyLoading}
           onClick={async () => {
-            if (hasAfter) await loadHistory?.('latest')
+            if (hasAfter) await paging.page('latest')
             leavingBottom.current = false
             followingRef.current = true
             setFollowing(true)

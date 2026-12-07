@@ -184,4 +184,47 @@ describe('worker message route and pagination', () => {
     expect(state.error).toBe('')
     expect(state.messages).toHaveLength(2)
   })
+
+  it('allows latest load to supersede an in-flight before load', async () => {
+    const all = makeMessages(0, 120)
+    let resolveBefore!: (value: MessagePage) => void
+    const fetchPage = vi.fn((args: { limit: number; before?: string; after?: string }) => {
+      if (args.before) {
+        return new Promise<MessagePage>((resolve) => {
+          resolveBefore = resolve
+        })
+      }
+      return Promise.resolve({
+        messages: all.slice(-60),
+        has_before: true,
+        has_after: false,
+        timing: { completed: {} }
+      })
+    })
+    let state!: WorkerMessageHistoryState
+    const history = createWorkerMessageHistory({
+      fetchPage,
+      onChange: (next) => {
+        state = next
+      }
+    })
+
+    await history.poll('running:1', true)
+    const pendingBefore = history.load('before')
+    await history.load('latest')
+
+    expect(state.hasAfter).toBe(false)
+    expect(state.messages.at(-1)?.id).toBe('msg-119')
+
+    resolveBefore({
+      messages: all.slice(0, 60),
+      has_before: false,
+      has_after: true,
+      timing: { completed: {} }
+    })
+    await pendingBefore
+
+    expect(state.hasAfter).toBe(false)
+    expect(state.messages.at(-1)?.id).toBe('msg-119')
+  })
 })

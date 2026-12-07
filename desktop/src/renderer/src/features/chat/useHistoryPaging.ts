@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PageDirection } from './messageWindow'
+import {
+  pagingThresholds,
+  shouldAwaitPendingAnchor,
+  type PagingAnchor
+} from './scrollControl'
 import type { MergedMessage } from './toolGroupMerge'
 
 export function useHistoryPaging({
@@ -21,19 +26,13 @@ export function useHistoryPaging({
   load?: (direction: PageDirection) => Promise<void>
   stopFollowing: () => void
 }) {
-  const anchor = useRef<{
-    id: string
-    offsetTop: number
-    offsetBottom: number
-    scrollHeight: number
-    first?: string
-    last?: string
-  } | null>(null)
+  const anchor = useRef<PagingAnchor | null>(null)
   const restoring = useRef(false)
   const lastTop = useRef(0)
   const interacted = useRef(false)
   const frame = useRef(0)
   const pending = useRef(false)
+  const requestToken = useRef(0)
   const lastDirection = useRef<PageDirection>('latest')
   const [pageSettled, setPageSettled] = useState(0)
 
@@ -45,12 +44,16 @@ export function useHistoryPaging({
     []
   )
 
-  function capture(preserveBounds = false) {
+  function capture(preserveBounds = false, direction: PageDirection = lastDirection.current) {
     const view = viewport.current
     if (!view) return
     const bounds = view.getBoundingClientRect()
     const rows = Array.from(view.querySelectorAll<HTMLElement>('[data-message-id]'))
-    const row = rows.find((element) => element.getBoundingClientRect().bottom > bounds.top + 1)
+    const row =
+      rows.find((element) => {
+        const rect = element.getBoundingClientRect()
+        return rect.height > 0 && rect.bottom > bounds.top + 1
+      }) ?? rows.find((element) => element.getBoundingClientRect().bottom > bounds.top + 1)
     if (row?.dataset.messageId) {
       const rect = row.getBoundingClientRect()
       const previous = preserveBounds ? anchor.current : null
@@ -59,6 +62,7 @@ export function useHistoryPaging({
         offsetTop: rect.top - bounds.top,
         offsetBottom: rect.bottom - bounds.top,
         scrollHeight: view.scrollHeight,
+        direction: previous ? previous.direction : direction,
         first: previous ? previous.first : messages[0]?.id,
         last: previous ? previous.last : messages.at(-1)?.id
       }
@@ -66,17 +70,24 @@ export function useHistoryPaging({
   }
 
   async function page(direction: PageDirection) {
-    if (!load || pending.current || loading) return
+    if (!load) return
+    if (direction !== 'latest' && (pending.current || loading)) return
+    const token = ++requestToken.current
     lastDirection.current = direction
     pending.current = true
-    stopFollowing()
-    if (direction !== 'latest') capture()
-    else anchor.current = null
+    if (direction !== 'latest') {
+      stopFollowing()
+      capture(false, direction)
+    } else {
+      anchor.current = null
+    }
     try {
       await load(direction)
     } finally {
-      pending.current = false
-      setPageSettled((count) => count + 1)
+      if (requestToken.current === token) {
+        pending.current = false
+        setPageSettled((count) => count + 1)
+      }
     }
   }
 
@@ -84,6 +95,8 @@ export function useHistoryPaging({
     const saved = anchor.current
     const view = viewport.current
     if (!saved || !view) return
+    if (shouldAwaitPendingAnchor(saved, pending.current, messages[0]?.id, messages.at(-1)?.id))
+      return
     if (saved.first === messages[0]?.id && saved.last === messages.at(-1)?.id) {
       if (!pending.current) anchor.current = null
       return
@@ -156,10 +169,14 @@ export function useHistoryPaging({
         return
       }
       if (!settled || !interacted.current || restoring.current || pending.current || loading) return
-      if (delta < 0 && view.scrollTop < 500 && hasBefore) void page('before')
+      const { beforeThreshold, afterThreshold } = pagingThresholds(
+        view.scrollHeight,
+        view.clientHeight
+      )
+      if (delta < 0 && view.scrollTop < beforeThreshold && hasBefore) void page('before')
       else if (
         delta > 0 &&
-        view.scrollHeight - view.scrollTop - view.clientHeight < 500 &&
+        view.scrollHeight - view.scrollTop - view.clientHeight < afterThreshold &&
         hasAfter
       )
         void page('after')
