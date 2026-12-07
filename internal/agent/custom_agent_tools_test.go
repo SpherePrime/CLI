@@ -874,6 +874,22 @@ func TestSessionAgentCustomAgentsNoteInjectionGate(t *testing.T) {
 	require.True(t, hasNote(runAndInspect(false, config.AgentGeneral)))
 	require.False(t, hasNote(runAndInspect(true, config.AgentGeneral)))
 	require.False(t, hasNote(runAndInspect(false, config.AgentDesigner)))
+
+	generalMsgs := runAndInspect(false, config.AgentGeneral)
+	var systemTexts []string
+	for _, m := range generalMsgs {
+		if m.Role != fantasy.MessageRoleSystem {
+			continue
+		}
+		for _, p := range m.Content {
+			if tp, ok := fantasy.AsMessagePart[fantasy.TextPart](p); ok {
+				systemTexts = append(systemTexts, tp.Text)
+			}
+		}
+	}
+	require.GreaterOrEqual(t, len(systemTexts), 2)
+	require.Equal(t, "base prompt", systemTexts[0])
+	require.Contains(t, systemTexts[len(systemTexts)-1], "<prime_identity>")
 }
 
 func TestCustomAgentWorkflowToolLifecycle(t *testing.T) {

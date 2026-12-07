@@ -1,10 +1,16 @@
 package primeai
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -529,4 +535,55 @@ func TestFetchModelsWithAccess_PreservesLockedAndTariffMetadata(t *testing.T) {
 	fresh, ok := client.ModelAccess("claude-opus-ultra")
 	require.True(t, ok)
 	require.Equal(t, []string{"Ultra"}, fresh.AllowedTariffNames)
+}
+
+func TestBuildCompletionRequest_DownscalesOversizedImagesDeterministically(t *testing.T) {
+	t.Parallel()
+
+	largeImg := image.NewRGBA(image.Rect(0, 0, 2400, 1600))
+	for y := 0; y < 1600; y += 10 {
+		for x := 0; x < 2400; x += 10 {
+			largeImg.Set(x, y, color.RGBA{R: uint8(x % 255), G: uint8(y % 255), B: 120, A: 255})
+		}
+	}
+	var largeBuf bytes.Buffer
+	require.NoError(t, png.Encode(&largeBuf, largeImg))
+
+	smallImg := image.NewRGBA(image.Rect(0, 0, 640, 480))
+	var smallBuf bytes.Buffer
+	require.NoError(t, png.Encode(&smallBuf, smallImg))
+
+	call := fantasy.Call{
+		Prompt: []fantasy.Message{
+			{
+				Role: fantasy.MessageRoleUser,
+				Content: []fantasy.MessagePart{
+					fantasy.TextPart{Text: "check"},
+					fantasy.FilePart{Data: largeBuf.Bytes(), MediaType: "image/png"},
+					fantasy.FilePart{Data: smallBuf.Bytes(), MediaType: "image/png"},
+				},
+			},
+		},
+	}
+
+	req1 := buildCompletionRequest("m", call)
+	req2 := buildCompletionRequest("m", call)
+	require.Equal(t, req1, req2)
+
+	parts, ok := req1.Messages[0].Content.([]RouterContentPart)
+	require.True(t, ok)
+	require.Len(t, parts, 3)
+
+	largeDataURL := parts[1].ImageURL.URL
+	commaIdx := strings.Index(largeDataURL, ",")
+	require.Greater(t, commaIdx, 0)
+	decodedLarge, err := base64.StdEncoding.DecodeString(largeDataURL[commaIdx+1:])
+	require.NoError(t, err)
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(decodedLarge))
+	require.NoError(t, err)
+	require.LessOrEqual(t, cfg.Width, 1568)
+	require.LessOrEqual(t, cfg.Height, 1568)
+
+	smallDataURL := parts[2].ImageURL.URL
+	require.Equal(t, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(smallBuf.Bytes()), smallDataURL)
 }

@@ -964,10 +964,12 @@ func withCustomAgentsNote(messages []fantasy.Message, note string) []fantasy.Mes
 	if note == "" {
 		return messages
 	}
-	for _, entry := range messages {
+	insertAt := 0
+	for i, entry := range messages {
 		if entry.Role != fantasy.MessageRoleSystem {
-			continue
+			break
 		}
+		insertAt = i + 1
 		for _, part := range entry.Content {
 			if text, ok := fantasy.AsMessagePart[fantasy.TextPart](part); ok &&
 				(strings.HasPrefix(text.Text, hermesIdentityHeader) ||
@@ -978,5 +980,9 @@ func withCustomAgentsNote(messages []fantasy.Message, note string) []fantasy.Mes
 			}
 		}
 	}
-	return append([]fantasy.Message{fantasy.NewSystemMessage(note)}, messages...)
+	out := make([]fantasy.Message, 0, len(messages)+1)
+	out = append(out, messages[:insertAt]...)
+	out = append(out, fantasy.NewSystemMessage(note))
+	out = append(out, messages[insertAt:]...)
+	return out
 }

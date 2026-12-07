@@ -177,7 +177,8 @@ func convertUserMessage(msg fantasy.Message) RouterMessage {
 			}
 			if isSupportedImageMIME(fp.MediaType) && len(fp.Data) > 0 {
 				hasImage = true
-				dataURL := fmt.Sprintf("data:%s;base64,%s", fp.MediaType, base64.StdEncoding.EncodeToString(fp.Data))
+				fittedData, fittedMime := fitChatImage(fp.Data, fp.MediaType)
+				dataURL := fmt.Sprintf("data:%s;base64,%s", fittedMime, base64.StdEncoding.EncodeToString(fittedData))
 				contentParts = append(contentParts, RouterContentPart{
 					Type:     "image_url",
 					ImageURL: &RouterImageURL{URL: dataURL},
