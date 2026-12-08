@@ -751,6 +751,126 @@
   gap: 9px;
 }
 
+.orch-member-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.orch-member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.orch-member-name strong {
+  font-family: var(--font-mono, monospace);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.orch-member-role {
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-family: var(--font-mono, monospace);
+}
+
+.orch-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
+  border: 1px solid var(--border-subtle);
+  background: var(--raised);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.orch-pill-tag.is-active {
+  background: color-mix(in srgb, var(--accent, #ffad85) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 38%, transparent);
+  color: var(--accent, #ffad85);
+}
+
+.orch-pill-tag.is-verifying {
+  background: rgba(108, 178, 255, 0.14);
+  border-color: rgba(108, 178, 255, 0.36);
+  color: #8cc2ff;
+}
+
+.orch-pill-tag.is-done {
+  background: rgba(95, 184, 120, 0.14);
+  border-color: rgba(95, 184, 120, 0.36);
+  color: #76d49b;
+}
+
+.orch-pill-tag.is-parked {
+  color: var(--muted);
+}
+
+.orch-empty-stage {
+  flex: 1;
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 24px;
+  border-radius: 16px;
+  border: 1px dashed var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: radial-gradient(circle at 50% 42%, rgba(255, 173, 133, 0.05), transparent 65%),
+    color-mix(in srgb, var(--surface) 45%, transparent);
+}
+
+.orch-empty-stage-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 28%, transparent);
+  background: color-mix(in srgb, var(--accent, #ffad85) 10%, var(--surface));
+  color: var(--accent, #ffad85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.orch-empty-stage h3 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.orch-empty-stage p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.orch-empty-stage code {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--accent, #ffad85);
+  font-family: var(--font-mono, monospace);
+  font-size: 11.5px;
+}
+
 .orch-fullscreen-backdrop {
   position: fixed;
   inset: 0;

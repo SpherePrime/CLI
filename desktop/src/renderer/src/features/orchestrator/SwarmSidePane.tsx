@@ -133,12 +133,26 @@ export function SwarmSidePane({
             <p className="orch-ag-goal-desc">{detail.mission.goal}</p>
           </div>
 
-          <div className="orch-ag-card">
-            <div className="orch-ag-card-head">
-              <span className="orch-ag-running-dot" />
-              <strong>В работе</strong>
-              <span className="orch-ag-count">{runningWorkers.length}</span>
+          {members.length === 0 ? (
+            <div className="orch-empty-stage">
+              <div className="orch-empty-stage-icon">
+                <Hexagon size={20} />
+              </div>
+              <h3>Оркестрация ещё не запускалась</h3>
+              <p>
+                Отправьте задачу в чат с <code>/swarm</code>, <code>/boost</code>,{' '}
+                <code>/teamwork</code> или <code>/plan</code> — здесь появятся реальные агенты,
+                треки и прогресс выполнения.
+              </p>
             </div>
+          ) : (
+            <>
+              <div className="orch-ag-card">
+                <div className="orch-ag-card-head">
+                  <span className="orch-ag-running-dot" />
+                  <strong>В работе</strong>
+                  <span className="orch-ag-count">{runningWorkers.length}</span>
+                </div>
             {runningWorkers.length === 0 ? (
               <div className="orch-ag-empty-row">Нет активно работающих воркеров в данный момент</div>
             ) : (
@@ -262,6 +276,8 @@ export function SwarmSidePane({
               </button>
             ))}
           </div>
+            </>
+          )}
         </div>
       )}
 
@@ -393,6 +409,14 @@ export function SwarmSidePane({
                   <Send size={14} />
                 </button>
               </div>
+            </div>
+          ) : members.length === 0 ? (
+            <div className="orch-empty-stage">
+              <div className="orch-empty-stage-icon">
+                <Users size={20} />
+              </div>
+              <h3>Нет активных участников</h3>
+              <p>Как только координатор запустит воркеров или верификаторов, они появятся здесь.</p>
             </div>
           ) : (
             <div className="orch-members-list">

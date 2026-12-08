@@ -335,6 +335,24 @@ export function SwarmGraphStage({
     URL.revokeObjectURL(url)
   }
 
+  if (members.length === 0 && steps.length === 0) {
+    return (
+      <div className={`orch-graph-stage ${fullscreen ? 'is-fullscreen' : ''}`}>
+        <div className="orch-empty-stage">
+          <div className="orch-empty-stage-icon">
+            <Hexagon size={22} />
+          </div>
+          <h3>Граф связей и Улей пока пусты</h3>
+          <p>
+            Агенты ещё не запускались в этом чате. Отправьте задачу с <code>/swarm</code>,{' '}
+            <code>/boost</code>, <code>/teamwork</code> или <code>/plan</code> — здесь в реальном
+            времени появятся участники, связи, соты Улья и таймлайн.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={`orch-graph-stage ${fullscreen ? 'is-fullscreen' : ''}`}>
       <div className="orch-replay-bar">

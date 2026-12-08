@@ -6,6 +6,8 @@ import { SwarmGraphStage } from './SwarmGraphStage'
 import { SwarmSidePane } from './SwarmSidePane'
 import { ArtifactsSidePane, type ArtifactSubTab } from './ArtifactsSidePane'
 import { missionModeShort, missionStatusLabel } from './orchestratorFormat'
+import './orchestratorCenter.css'
+import './swarmStage.css'
 
 type Props = {
   detail: MissionDetail

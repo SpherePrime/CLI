@@ -593,6 +593,12 @@
 .composer-actions .model-control.is-orchestrator {
   overflow: hidden;
   min-width: 0;
+  max-width: min(240px, 100%);
+}
+@container composer (max-width: 820px) {
+  .composer-actions .model-control.is-orchestrator {
+    max-width: 170px;
+  }
 }
 .model-control.is-orchestrator .model-control-name,
 .composer-actions .model-control.is-orchestrator .model-control-name {

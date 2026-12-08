@@ -10,129 +10,251 @@ import type {
 } from '../../../../shared/customAgents'
 import { resolveRoleDisplay } from '../models/orchestrator'
 
-export type DetectedSlashMode = {
+export type DetectedSlashCommand = {
   command: '/swarm' | '/boost' | '/teamwork' | '/plan'
   mode: MissionMode
   label: string
-  hint: string
+  description: string
 }
 
-export function detectChatSlashMode(text: string): DetectedSlashMode | null {
-  const trimmed = text.trimStart()
-  if (/^\/swarm(\s|$)/i.test(trimmed)) {
-    return {
-      command: '/swarm',
-      mode: 'swarm',
-      label: 'Параллельный рой',
-      hint: 'Координатор разделит задачу между воркерами и проверит результат'
-    }
-  }
-  if (/^\/boost(\s|$)/i.test(trimmed)) {
-    return {
-      command: '/boost',
-      mode: 'boost',
-      label: 'Глубокий разбор',
-      hint: 'Итеративный цикл «решение → критика → фикс → проверка»'
-    }
-  }
-  if (/^\/teamwork(\s|$)/i.test(trimmed)) {
-    return {
-      command: '/teamwork',
-      mode: 'teamwork',
-      label: 'Команда по вехам',
-      hint: 'Роли Explorer, Worker, Critic и Auditor с воротами приёмки'
-    }
-  }
-  if (/^\/plan(\s|$)/i.test(trimmed)) {
-    return {
-      command: '/plan',
-      mode: 'plan',
-      label: 'Строгий план',
-      hint: 'Read-only планировщик подготовит план и остановится на ревью'
-    }
-  }
-  return null
-}
-
-function parseJsonSafe(raw: unknown): Record<string, unknown> {
-  if (raw && typeof raw === 'object') return raw as Record<string, unknown>
-  if (typeof raw !== 'string') return {}
-  try {
-    const parsed = JSON.parse(raw)
-    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {}
-  } catch {
-    return {}
+const SLASH_META: Record<DetectedSlashCommand['command'], Omit<DetectedSlashCommand, 'command'>> = {
+  '/swarm': {
+    mode: 'swarm',
+    label: 'Параллельный рой',
+    description: 'Воркеры по трекам + доска + верификация'
+  },
+  '/boost': {
+    mode: 'boost',
+    label: 'Глубокий разбор',
+    description: 'Итеративный цикл решение → критика → фикс'
+  },
+  '/teamwork': {
+    mode: 'teamwork',
+    label: 'Команда по вехам',
+    description: 'Explorer · Worker · Critic · Auditor'
+  },
+  '/plan': {
+    mode: 'plan',
+    label: 'Строгий план',
+    description: 'Read-only планировщик с паузой на ревью'
   }
 }
 
-export function extractChatSubagents(messages: Message[]): {
-  members: MissionMember[]
-  blackboard: BlackboardEntry[]
-  steps: MissionGraphStep[]
-  activeCount: number
-} {
-  const membersMap = new Map<string, MissionMember>()
-  const blackboard: BlackboardEntry[] = []
-  const steps: MissionGraphStep[] = []
-  let activeCount = 0
+export function detectChatSlashMode(text: string): DetectedSlashCommand | null {
+  const m = text.match(/^\s*(\/(?:swarm|boost|teamwork|plan))(?:\s|$)/i)
+  if (!m) return null
+  const cmd = m[1].toLowerCase() as DetectedSlashCommand['command']
+  return { command: cmd, ...SLASH_META[cmd] }
+}
 
+export function extractChatSubagents(
+  messages: Message[],
+  busy = false
+): { members: MissionMember[]; runningCount: number } {
+  const toolResults = new Map<string, { isError: boolean }>()
   for (const msg of messages) {
-    const ts = msg.created_at || Math.floor(Date.now() / 1000)
-    if (msg.role === 'user') {
-      const text = msg.parts
-        .filter((p) => p.type === 'text')
-        .map((p) => String(p.data?.text || ''))
-        .join('\n')
-        .trim()
-      if (text) {
-        blackboard.push({
-          id: `bb-user-${msg.id}`,
-          chain_id: msg.session_id || 'chat',
-          run_id: msg.id,
-          from_agent_id: 'user',
-          from_agent_name: '@user',
-          to_agent_id: 'coordinator',
-          topic: 'prompt',
-          payload: text.slice(0, 320),
-          status: 'open',
-          created_at: ts
-        })
+    for (const part of msg.parts || []) {
+      if (part.type === 'tool_result' && part.data?.tool_call_id) {
+        toolResults.set(String(part.data.tool_call_id), { isError: Boolean(part.data.is_error) })
       }
-      continue
     }
-
-    for (const part of msg.parts) {
+  }
+  const map = new Map<string, MissionMember>()
+  let idx = 0
+  for (const msg of messages) {
+    for (const part of msg.parts || []) {
       if (part.type !== 'tool_call') continue
       const toolName = String(part.data?.name || '')
-      if (toolName !== 'agent' && toolName !== 'agent_message' && toolName !== 'custom_agent_swarm') {
+      if (
+        toolName !== 'agent' &&
+        toolName !== 'agent_message' &&
+        toolName !== 'custom_agent_swarm' &&
+        toolName !== 'custom_agent_dispatch'
+      ) {
         continue
       }
-      const input = parseJsonSafe(part.data?.input)
-      const result = part.data?.result
-      const role = String(input.agent || input.role || 'worker').toLowerCase()
-      const rawName = String(input.name || input.slug || `${role}-${membersMap.size + 1}`)
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9а-яё_-]+/gi, '-')
-        .replace(/^-|-$/g, '')
-      const slug = rawName || `worker-${membersMap.size + 1}`
-      const prompt = String(input.prompt || input.message || input.goal || '').trim()
-      const errored = Boolean(result?.is_error)
-      const finished = result !== undefined && !errored
-      const status = errored ? 'error' : finished ? 'done' : role === 'review' ? 'verifying' : 'active'
-
-      if (status === 'active' || status === 'verifying') activeCount++
-
-      membersMap.set(slug, {
+      idx += 1
+      const input = parseToolInput(part.data?.input)
+      const slug = slugFromAgentCall(input, idx)
+      const role = String(input.agent || input.role || 'worker')
+      const prompt = stripAnsiAndTags(String(input.prompt || input.task || input.goal || ''))
+      const res = part.data?.id ? toolResults.get(String(part.data.id)) : undefined
+      const status: MissionMember['status'] = res?.isError
+        ? 'error'
+        : res
+          ? 'done'
+          : busy
+            ? 'active'
+            : 'done'
+      map.set(slug, {
         id: slug,
         slug,
-        name: `@${slug}`,
+        name: String(input.name || slug),
         role,
-        model: String(input.model || role),
+        model: 'auto',
         status,
-        track: prompt.slice(0, 64) || `Трек ${slug}`,
-        token_overhead: finished ? 0 : 1,
-        progress: finished ? 100 : 52
+        track: prompt.slice(0, 88),
+        token_overhead: status === 'done' ? 0 : 1,
+        progress: res ? 100 : 50
+      })
+    }
+  }
+  const members = Array.from(map.values())
+  const runningCount = members.filter((m) => m.status === 'active' || m.status === 'verifying').length
+  return { members, runningCount }
+}
+
+const ANSI_PATTERN = /\u001b\[[0-9;]*[a-zA-Z]/g
+
+function stripAnsiAndTags(raw: string): string {
+  return raw
+    .replace(ANSI_PATTERN, '')
+    .replace(/<system_reminder>[\s\S]*?<\/system_reminder>/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isAutomatedSystemPrompt(text: string): boolean {
+  if (!text) return true
+  const lower = text.toLowerCase()
+  if (lower.startsWith('background job ') && lower.includes('finished with exit code')) return true
+  if (lower.startsWith('continue the task from where it stopped')) return true
+  if (lower.startsWith('here is the media content from the tool result')) return true
+  if (lower.startsWith('the remaining ') && lower.includes('images from the tool result')) return true
+  if (lower.startsWith('existing team workers in this chat:')) return true
+  if (lower.startsWith('this is an automatic notice')) return true
+  return false
+}
+
+function extractMessageText(msg: Message): string {
+  const texts: string[] = []
+  for (const part of msg.parts || []) {
+    if (part.type === 'text' && typeof part.data?.text === 'string') {
+      const cleaned = stripAnsiAndTags(part.data.text)
+      if (cleaned) texts.push(cleaned)
+    }
+  }
+  return texts.join('\n').trim()
+}
+
+function parseToolInput(raw: unknown): Record<string, unknown> {
+  if (!raw) return {}
+  if (typeof raw === 'object') return raw as Record<string, unknown>
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw)
+      return typeof parsed === 'object' && parsed ? (parsed as Record<string, unknown>) : {}
+    } catch {
+      return {}
+    }
+  }
+  return {}
+}
+
+function slugFromAgentCall(input: Record<string, unknown>, idx: number): string {
+  const candidate = String(
+    input.name || input.slug || input.worker_id || input.agent || `worker-${idx}`
+  )
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+  return candidate || `worker-${idx}`
+}
+
+export function buildChatMissionDetail(params: {
+  messages: Message[]
+  sessionTitle?: string
+  sessionGoal?: string
+  workspacePath?: string
+  config?: WorkspaceConfig
+  sessionId?: string
+  busy: boolean
+  orchestratorActive?: boolean
+}): MissionDetail {
+  const { messages, sessionTitle, sessionGoal, workspacePath, config, sessionId, busy } = params
+  const plannerDisplay = resolveRoleDisplay('planner', config, sessionId, [])
+  const executorDisplay = resolveRoleDisplay('executor', config, sessionId, [])
+  const plannerModel = plannerDisplay.name || config?.models?.large?.model || 'auto'
+  const executorModel = executorDisplay.name || config?.models?.small?.model || 'auto'
+
+  const toolResults = new Map<string, { isError: boolean; content: string }>()
+  for (const msg of messages) {
+    for (const part of msg.parts || []) {
+      if (part.type === 'tool_result' && part.data?.tool_call_id) {
+        toolResults.set(String(part.data.tool_call_id), {
+          isError: Boolean(part.data.is_error),
+          content: stripAnsiAndTags(String(part.data.content || ''))
+        })
+      }
+    }
+  }
+
+  let detectedMode: MissionMode = 'orchestrator'
+  let latestUserGoal = stripAnsiAndTags(sessionGoal || '')
+  let latestPhase: string = ''
+  const workerMap = new Map<string, MissionMember>()
+  const blackboard: BlackboardEntry[] = []
+  const steps: MissionGraphStep[] = []
+  const nowSec = Math.floor(Date.now() / 1000)
+
+  let callCounter = 0
+  let hasOrchestratorPhases = false
+
+  for (const msg of messages) {
+    const ts = msg.created_at || nowSec
+    if (msg.role === 'user') {
+      const text = extractMessageText(msg)
+      if (!isAutomatedSystemPrompt(text)) {
+        const slash = detectChatSlashMode(text)
+        if (slash) detectedMode = slash.mode
+        if (!latestUserGoal) {
+          latestUserGoal = text.slice(0, 260)
+        }
+      }
+    }
+    if (msg.orchestrator_phase) {
+      hasOrchestratorPhases = true
+      latestPhase = msg.orchestrator_phase
+    }
+
+    for (const part of msg.parts || []) {
+      if (part.type !== 'tool_call') continue
+      const toolName = String(part.data?.name || '')
+      if (
+        toolName !== 'agent' &&
+        toolName !== 'agent_message' &&
+        toolName !== 'custom_agent_swarm' &&
+        toolName !== 'custom_agent_dispatch'
+      ) {
+        continue
+      }
+      callCounter += 1
+      const input = parseToolInput(part.data?.input)
+      const slug = slugFromAgentCall(input, callCounter)
+      const role = String(input.agent || input.role || 'worker')
+      const prompt = stripAnsiAndTags(String(input.prompt || input.task || input.goal || ''))
+      const result = part.data?.id ? toolResults.get(String(part.data.id)) : undefined
+      const finished = Boolean(result)
+
+      const existing = workerMap.get(slug)
+      const memberStatus: MissionMember['status'] = result?.isError
+        ? 'error'
+        : finished
+          ? 'done'
+          : busy
+            ? 'active'
+            : 'done'
+
+      workerMap.set(slug, {
+        id: slug,
+        slug,
+        name: String(input.name || slug),
+        role,
+        model: role === 'review' || role === 'plan' ? plannerModel : executorModel,
+        status: memberStatus,
+        track: prompt ? prompt.slice(0, 88) : existing?.track || `Задача #${callCounter}`,
+        token_overhead: memberStatus === 'done' ? 0 : 1,
+        progress: finished ? 100 : 55
       })
 
       blackboard.push({
@@ -142,24 +264,26 @@ export function extractChatSubagents(messages: Message[]): {
         from_agent_id: 'coordinator',
         from_agent_name: '@coordinator',
         to_agent_id: slug,
-        topic: `dispatch -> @${slug}`,
-        payload: prompt ? `@${slug} ${prompt.slice(0, 280)}` : `Назначен трек для @${slug}`,
+        topic: `dispatch → @${slug}`,
+        payload: prompt ? `@${slug} ${prompt.slice(0, 280)}` : `Запущен агент @${slug}`,
         status: finished ? 'done' : 'open',
         created_at: ts
       })
 
       steps.push({
         seq: steps.length + 1,
-        title: `@coordinator назначил задачу @${slug}`,
-        phase: 'execute',
+        title: `Координатор делегировал задачу @${slug}`,
+        phase: latestPhase || 'execute',
         timestamp: ts,
-        active_ids: finished ? [] : ['coordinator', slug],
-        done_ids: finished ? [slug] : [],
+        active_ids: finished ? ['coordinator'] : ['coordinator', slug],
+        done_ids: Array.from(workerMap.values())
+          .filter((m) => m.status === 'done')
+          .map((m) => m.slug),
         parked_ids: [],
-        edges: [{ from: 'coordinator', to: slug, label: 'brief', count: 1 }]
+        edges: [{ from: 'coordinator', to: slug, count: 1 }]
       })
 
-      if (finished && result?.content) {
+      if (result && result.content) {
         blackboard.push({
           id: `bb-res-${msg.id}-${String(part.data?.id || blackboard.length)}`,
           chain_id: msg.session_id || 'chat',
@@ -167,235 +291,134 @@ export function extractChatSubagents(messages: Message[]): {
           from_agent_id: slug,
           from_agent_name: `@${slug}`,
           to_agent_id: 'coordinator',
-          topic: 'report',
-          payload: String(result.content).slice(0, 320),
-          status: 'done',
+          topic: result.isError ? 'error' : 'report',
+          payload: result.content.slice(0, 320),
+          status: result.isError ? 'error' : 'done',
           created_at: ts
         })
+
         steps.push({
           seq: steps.length + 1,
-          title: `@${slug} вернул результат @coordinator`,
+          title: `@${slug} вернул результат координатору`,
           phase: 'verify',
           timestamp: ts,
           active_ids: ['coordinator'],
-          done_ids: [slug],
+          done_ids: Array.from(workerMap.values())
+            .filter((m) => m.status === 'done')
+            .map((m) => m.slug),
           parked_ids: [slug],
-          edges: [{ from: slug, to: 'coordinator', label: 'done', count: 1 }]
+          edges: [{ from: slug, to: 'coordinator', count: 1 }]
         })
       }
     }
   }
 
-  return {
-    members: Array.from(membersMap.values()),
-    blackboard,
-    steps,
-    activeCount
-  }
-}
+  const realWorkers = Array.from(workerMap.values())
+  const hasRealActivity = realWorkers.length > 0 || hasOrchestratorPhases
 
-export function buildChatMissionDetail({
-  sessionId,
-  sessionTitle,
-  workspacePath,
-  messages,
-  config,
-  busy,
-  draftText
-}: {
-  sessionId: string
-  sessionTitle: string
-  workspacePath: string
-  messages: Message[]
-  config: WorkspaceConfig | null
-  busy: boolean
-  draftText?: string
-}): MissionDetail {
-  const now = Math.floor(Date.now() / 1000)
-  const planner = resolveRoleDisplay('planner', config, sessionId, [])
-  const executor = resolveRoleDisplay('executor', config, sessionId, [])
+  const members: MissionMember[] = hasRealActivity
+    ? [
+        {
+          id: 'coordinator',
+          slug: 'coordinator',
+          name: 'Координатор',
+          role: 'coordinator',
+          model: plannerModel,
+          status: busy ? 'active' : 'done',
+          track: 'Планирование и координация чата',
+          token_overhead: busy ? 1 : 0,
+          progress: busy ? 65 : 100
+        },
+        ...realWorkers
+      ]
+    : []
 
-  const extracted = extractChatSubagents(messages)
-  const slash = draftText ? detectChatSlashMode(draftText) : null
-  const mode: MissionMode =
-    slash?.mode || (extracted.members.length >= 2 ? 'swarm' : 'orchestrator')
-
-  const lastAssistantPhase = [...messages]
-    .reverse()
-    .find((m) => m.role === 'assistant' && m.orchestrator_phase)?.orchestrator_phase
-
-  const members: MissionMember[] = [
-    {
-      id: 'coordinator',
-      slug: 'coordinator',
-      name: '@coordinator',
-      role: 'coordinator',
-      model: planner.name || 'Planner',
-      status: busy ? 'active' : 'done',
-      track: 'Планирование и координация чата',
-      token_overhead: busy ? 1 : 0,
-      progress: busy ? 65 : 100
-    },
-    ...extracted.members
-  ]
-
-  if (extracted.members.length === 0) {
-    members.push(
-      {
-        id: 'executor',
-        slug: 'executor',
-        name: '@executor',
-        role: 'worker',
-        model: executor.name || 'Executor',
-        status:
-          lastAssistantPhase === 'execute' && busy
-            ? 'active'
-            : lastAssistantPhase === 'review'
-              ? 'done'
-              : 'parked',
-        track: 'Правки кода, сборка и запуск тестов',
-        token_overhead: lastAssistantPhase === 'execute' && busy ? 1 : 0,
-        progress: lastAssistantPhase === 'review' ? 100 : lastAssistantPhase === 'execute' ? 58 : 0
-      },
-      {
-        id: 'verifier',
-        slug: 'verifier',
-        name: '@verifier',
-        role: 'verifier',
-        model: planner.name || 'Verifier',
-        status:
-          lastAssistantPhase === 'review' && busy
-            ? 'verifying'
-            : lastAssistantPhase === 'review'
-              ? 'done'
-              : 'parked',
-        track: 'Финальное read-only ревью и проверка диффа',
-        token_overhead: lastAssistantPhase === 'review' && busy ? 1 : 0,
-        progress: lastAssistantPhase === 'review' ? 92 : 0
-      }
-    )
+  if (hasRealActivity && steps.length === 0) {
+    steps.push({
+      seq: 1,
+      title:
+        latestPhase === 'plan'
+          ? 'Фаза планирования (read-only)'
+          : latestPhase === 'review'
+            ? 'Финальная проверка координатором'
+            : 'Выполнение оркестратором',
+      phase: latestPhase || 'plan',
+      timestamp: nowSec,
+      active_ids: busy ? ['coordinator'] : [],
+      done_ids: busy ? [] : ['coordinator'],
+      parked_ids: [],
+      edges: []
+    })
   }
 
-  const graphSteps: MissionGraphStep[] =
-    extracted.steps.length > 0
-      ? extracted.steps
-      : [
+  const artifacts: MissionArtifact[] =
+    realWorkers.length > 0
+      ? [
           {
-            seq: 1,
-            title: `Планировщик (${planner.name || 'Planner'}) изучает задачу в read-only`,
-            phase: 'plan',
-            timestamp: now - 40,
-            active_ids: ['coordinator'],
-            done_ids: [],
-            parked_ids: ['executor', 'verifier'],
-            edges: [{ from: 'coordinator', to: 'executor', label: 'plan', count: 1 }]
-          },
-          {
-            seq: 2,
-            title: `Передача плана исполнителю (${executor.name || 'Executor'})`,
-            phase: 'execute',
-            timestamp: now - 20,
-            active_ids: ['executor'],
-            done_ids: ['coordinator'],
-            parked_ids: ['verifier'],
-            edges: [{ from: 'coordinator', to: 'executor', label: 'handoff', count: 1 }]
-          },
-          {
-            seq: 3,
-            title: 'Финальная верификация и ревью результата',
-            phase: 'verify',
-            timestamp: now,
-            active_ids: busy && lastAssistantPhase === 'review' ? ['verifier'] : [],
-            done_ids: !busy && messages.length > 0 ? ['coordinator', 'executor', 'verifier'] : ['coordinator'],
-            parked_ids: busy && lastAssistantPhase !== 'review' ? ['verifier'] : [],
-            edges: [{ from: 'executor', to: 'verifier', label: 'verify', count: 1 }]
+            id: 'chat-plan-1',
+            mission_id: sessionId || 'chat-live',
+            kind: 'plan',
+            title: 'Запущенные треки агентов',
+            content: realWorkers.map((w, i) => `${i + 1}. @${w.slug}: ${w.track}`).join('\n'),
+            status: busy ? 'draft' : 'approved',
+            sections: realWorkers.map((w, i) => ({
+              id: `sec-${w.slug}`,
+              title: `${i + 1}. ${w.track}`,
+              owner: `@${w.slug}`,
+              body: `Модель: ${w.model} · статус: ${w.status}`,
+              status: w.status === 'done' ? 'done' : w.status === 'active' ? 'in_progress' : 'pending'
+            })),
+            created_at: nowSec,
+            updated_at: nowSec
           }
         ]
+      : []
 
-  const firstUserGoal =
-    messages
-      .find((m) => m.role === 'user')
-      ?.parts.filter((p) => p.type === 'text')
-      .map((p) => String(p.data?.text || ''))
-      .join(' ')
-      .trim() ||
-    draftText?.trim() ||
-    'Текущий диалог проекта в режиме Оркестратора'
-
-  const status: MissionStatus = busy
-    ? lastAssistantPhase === 'review'
-      ? 'verifying'
-      : lastAssistantPhase === 'plan'
+  const status: MissionStatus = !hasRealActivity
+    ? 'planning'
+    : busy
+      ? latestPhase === 'plan'
         ? 'planning'
-        : 'executing'
-    : messages.length > 0
-      ? 'completed'
-      : 'planning'
-
-  const artifacts: MissionArtifact[] = [
-    {
-      id: `chat-art-plan-${sessionId}`,
-      mission_id: `chat-${sessionId}`,
-      kind: 'plan',
-      title: 'Конвейер оркестратора текущего чата',
-      status: status === 'completed' ? 'approved' : 'draft',
-      content: `Планировщик: ${planner.name || 'auto'}\nИсполнитель: ${executor.name || 'auto'}\nЦель: ${firstUserGoal}`,
-      sections: members
-        .filter((m) => m.slug !== 'coordinator')
-        .map((m, idx) => ({
-          id: `chat-sec-${idx + 1}`,
-          title: `${idx + 1}. ${m.track || m.name}`,
-          body: `Агент @${m.slug} (${m.model || m.role}) · статус: ${m.status}`,
-          owner: `@${m.slug}`,
-          status: m.status === 'done' ? 'done' : m.status === 'active' ? 'in_progress' : 'pending'
-        })),
-      created_at: now,
-      updated_at: now
-    }
-  ]
+        : latestPhase === 'review'
+          ? 'verifying'
+          : 'executing'
+      : 'completed'
 
   return {
     mission: {
-      id: `chat-${sessionId}`,
-      title: sessionTitle || 'Чат проекта · Оркестратор',
-      goal: firstUserGoal,
-      mode,
-      execution_mode: config?.orchestrator?.execution_mode || 'planning',
-      review_policy: config?.orchestrator?.review_policy || 'request_review',
-      workspace_path: workspacePath,
+      id: sessionId || 'chat-live',
+      title: sessionTitle || 'Текущий чат проекта',
+      goal: latestUserGoal || 'Задайте цель в чате (например с /swarm, /boost, /teamwork или /plan).',
+      mode: detectedMode,
+      workspace_path: workspacePath || '',
       is_playground: false,
       status,
-      current_phase: lastAssistantPhase || (busy ? 'execute' : 'plan'),
-      current_checkpoint_seq: graphSteps.length,
-      chain_id: sessionId,
-      planner_model: planner.name || 'Planner',
-      executor_model: executor.name || 'Executor',
-      verifier_model: planner.name || 'Verifier',
-      worktree_isolation: true,
-      zero_token_parking: true,
+      review_policy: config?.orchestrator?.review_policy || 'request_review',
+      execution_mode: config?.orchestrator?.execution_mode || 'planning',
+      worktree_isolation: config?.orchestrator?.worktree_isolation ?? true,
+      zero_token_parking: config?.orchestrator?.zero_token_parking ?? true,
+      current_phase: latestPhase || (hasRealActivity ? 'execute' : 'idle'),
+      current_checkpoint_seq: steps.length,
+      planner_model: plannerModel,
+      executor_model: executorModel,
+      verifier_model: plannerModel,
+      chain_id: sessionId || 'chat',
+      summary: hasRealActivity
+        ? `Агентов в чате: ${realWorkers.length}`
+        : 'Оркестрация в этом чате ещё не запускалась',
       escalations: 0,
-      milestone_index: 1,
-      milestone_total: 1,
-      summary: `${members.length} участников · ${extracted.blackboard.length} событий в чате`,
+      milestone_index: 0,
+      milestone_total: 0,
       last_error: '',
       members,
-      graph_steps: graphSteps,
-      created_at: now,
-      updated_at: now
+      graph_steps: steps,
+      created_at: nowSec,
+      updated_at: nowSec
     },
     artifacts,
     comments: [],
-    checkpoints: graphSteps.map((s) => ({
-      id: `chat-cp-${s.seq}`,
-      mission_id: `chat-${sessionId}`,
-      seq: s.seq,
-      phase: s.phase,
-      node_name: `step_${s.seq}`,
-      summary: s.title,
-      state_json: '{}',
-      created_at: s.timestamp
-    })),
-    blackboard: extracted.blackboard,
+    checkpoints: [],
+    blackboard,
     runs: []
   }
 }

@@ -265,7 +265,7 @@
     gap: 2px;
   }
 }
-@container composer (max-width: 680px) {
+@container composer (max-width: 820px) {
   .composer-options .gamedev-chip,
   .composer-options .goal-chip:not(.has-goal) {
     width: 30px;
