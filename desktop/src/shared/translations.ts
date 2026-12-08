@@ -1455,6 +1455,8 @@ export const english: Record<string, string> = {
   'Закрыть видео': 'Close video',
   'Не удалось загрузить видео': 'Failed to load video',
   'Свои агенты': 'Custom agents',
+  'Центр оркестрации': 'Orchestrator Center',
+  'Центр оркестрации (Ctrl+E)': 'Orchestrator Center (Ctrl+E)',
   'Список агентов': 'Agent roster',
   'Новый агент': 'New agent',
   'Поиск агентов…': 'Search agents…',

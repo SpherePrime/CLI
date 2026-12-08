@@ -56,6 +56,7 @@ import type {
   SwarmResult,
   SwarmWorkerResult
 } from '../../../shared/customAgents'
+import { createPreviewMissionStore } from './previewMissions'
 import {
   fileNameFromPath,
   isDirectMediaUrl,
@@ -165,6 +166,9 @@ export function installPreviewHost() {
   let browserLogs = createPreviewBrowserLogs()
   let customWorkflows: CustomWorkflow[] = createPreviewCustomWorkflows()
   let customAgents: CustomAgent[] = createPreviewCustomAgents()
+  const previewMissions = createPreviewMissionStore(
+    projects.find((p) => p.kind === 'project')?.path || '/repo/prime-desktop'
+  )
   let customAgentRuns: CustomAgentRun[] = createPreviewCustomAgentRuns()
   let customBlackboard: BlackboardEntry[] = createPreviewBlackboard()
   let globalMemory: GlobalMemoryDoc = createPreviewGlobalMemory()
@@ -1679,6 +1683,10 @@ export function installPreviewHost() {
           .replace(/[^a-z0-9а-яё]+/gi, '-')
           .replace(/^-+|-+$/g, '')
         return cleaned || fallback
+      }
+      const missionHandled = previewMissions.handle(request, emitCustom)
+      if (missionHandled !== undefined) {
+        return missionHandled
       }
       if (request.action === 'list') {
         return { agents: structuredClone(customAgents) }

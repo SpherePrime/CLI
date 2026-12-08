@@ -49,7 +49,7 @@ import {
 } from '../features/billing/PrimeBillingOverlay'
 import { getExhaustedResetKey } from '../features/auth/primeLimitsFormat'
 import { extractDesignFromMessage, type DesignPayload } from '../features/designer/designHandoff'
-import { CustomAgentsView } from '../features/customAgents/CustomAgentsView'
+import { OrchestratorView } from '../features/orchestrator/OrchestratorView'
 
 const FileEditor = lazy(() => import('../features/files/FileEditor'))
 
@@ -179,6 +179,20 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [pendingDesign, setPendingDesign] = useState<DesignPayload | null>(null)
   const [activeView, setActiveView] = useState<'workspace' | 'custom-agents'>('workspace')
   const isCustomAgents = activeView === 'custom-agents'
+  useEffect(() => {
+    const onToggleOrchestrator = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && (e.key === 'e' || e.key === 'E' || e.key === 'у' || e.key === 'У')) {
+        const target = e.target as HTMLElement | null
+        if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+          return
+        }
+        e.preventDefault()
+        setActiveView((current) => (current === 'custom-agents' ? 'workspace' : 'custom-agents'))
+      }
+    }
+    window.addEventListener('keydown', onToggleOrchestrator)
+    return () => window.removeEventListener('keydown', onToggleOrchestrator)
+  }, [])
   const isDesigner = w.project?.kind === 'designer'
   const isDesignerRef = useRef(isDesigner)
   isDesignerRef.current = isDesigner
@@ -609,7 +623,11 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           </>
         )}
         {isCustomAgents ? (
-          <CustomAgentsView workspace={navWorkspace} />
+          <OrchestratorView
+            workspace={navWorkspace}
+            onOpenEditor={() => setActiveView('workspace')}
+            onOpenSettings={() => setModal('settings')}
+          />
         ) : (
           <>
             <main

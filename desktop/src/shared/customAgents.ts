@@ -282,6 +282,164 @@ export type UpdateCustomAgentPatch = Partial<CustomAgent> & {
 
 export type UpdateCustomAgentInput = UpdateCustomAgentPatch
 
+export type MissionMode = 'orchestrator' | 'swarm' | 'boost' | 'teamwork' | 'plan'
+
+export type MissionStatus =
+  | 'planning'
+  | 'awaiting_review'
+  | 'executing'
+  | 'verifying'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+
+export type MissionReviewPolicy = 'request_review' | 'agent_decides' | 'always_proceed'
+
+export type MissionMemberStatus = 'active' | 'verifying' | 'parked' | 'done' | 'error'
+
+export interface MissionMember {
+  id: string
+  slug: string
+  name: string
+  role: CustomAgentRole | string
+  model: string
+  status: MissionMemberStatus | string
+  track: string
+  worktree?: string
+  token_overhead: number
+  progress: number
+  last_message?: string
+}
+
+export interface MissionGraphEdge {
+  from: string
+  to: string
+  label?: string
+  count?: number
+}
+
+export interface MissionGraphStep {
+  seq: number
+  title: string
+  phase: string
+  active_ids: string[]
+  done_ids: string[]
+  parked_ids: string[]
+  edges: MissionGraphEdge[]
+  timestamp: number
+}
+
+export interface OrchestratorMission {
+  id: string
+  title: string
+  goal: string
+  mode: MissionMode | string
+  execution_mode: 'planning' | 'fast' | string
+  review_policy: MissionReviewPolicy | string
+  workspace_path: string
+  is_playground: boolean
+  status: MissionStatus | string
+  current_phase: string
+  current_checkpoint_seq: number
+  chain_id: string
+  planner_model: string
+  executor_model: string
+  verifier_model: string
+  worktree_isolation: boolean
+  zero_token_parking: boolean
+  escalations: number
+  milestone_index: number
+  milestone_total: number
+  summary: string
+  last_error: string
+  members: MissionMember[]
+  graph_steps: MissionGraphStep[]
+  created_at: number
+  updated_at: number
+}
+
+export interface ArtifactSection {
+  id: string
+  title: string
+  body: string
+  owner?: string
+  status?: string
+}
+
+export interface MissionArtifact {
+  id: string
+  mission_id: string
+  kind: 'plan' | 'tasks' | 'diff' | 'walkthrough' | 'verification' | string
+  title: string
+  content: string
+  status: 'draft' | 'pending_review' | 'approved' | 'changes_requested' | string
+  sections: ArtifactSection[]
+  created_at: number
+  updated_at: number
+}
+
+export interface ArtifactComment {
+  id: string
+  mission_id: string
+  artifact_id: string
+  section_id: string
+  line_number?: number
+  author: string
+  body: string
+  status: 'open' | 'addressed' | string
+  created_at: number
+}
+
+export interface MissionCheckpoint {
+  id: string
+  mission_id: string
+  seq: number
+  phase: string
+  node_name: string
+  summary: string
+  state_json: string
+  created_at: number
+}
+
+export interface MissionDetail {
+  mission: OrchestratorMission
+  artifacts: MissionArtifact[]
+  comments: ArtifactComment[]
+  checkpoints: MissionCheckpoint[]
+  blackboard: BlackboardEntry[]
+  runs: CustomAgentRun[]
+}
+
+export interface InboxItem {
+  mission: OrchestratorMission
+  category: 'needs_review' | 'running' | 'completed' | string
+  action_label: string
+  open_comments: number
+}
+
+export interface InboxSummary {
+  needs_review: InboxItem[]
+  running: InboxItem[]
+  completed: InboxItem[]
+  total_unread: number
+}
+
+export interface CreateMissionInput {
+  title?: string
+  goal: string
+  mode?: MissionMode | string
+  execution_mode?: 'planning' | 'fast'
+  review_policy?: MissionReviewPolicy
+  workspace_path?: string
+  is_playground?: boolean
+  planner_model?: string
+  executor_model?: string
+  verifier_model?: string
+  worktree_isolation?: boolean
+  zero_token_parking?: boolean
+  async?: boolean
+}
+
 export type CustomAgentsRequest =
   | { action: 'list' }
   | { action: 'get'; agentId: string }
@@ -321,3 +479,33 @@ export type CustomAgentsRequest =
   | { action: 'updateWorkflow'; workflowId: string; patch: UpdateWorkflowPatch }
   | { action: 'deleteWorkflow'; workflowId: string; deleteAgents?: boolean }
   | { action: 'runWorkflow'; workflowId: string; prompt?: string }
+  | { action: 'getInbox' }
+  | { action: 'listMissions'; workspacePath?: string; limit?: number }
+  | { action: 'getMission'; missionId: string }
+  | { action: 'createMission'; input: CreateMissionInput }
+  | { action: 'deleteMission'; missionId: string }
+  | { action: 'approveMission'; missionId: string; note?: string }
+  | { action: 'requestMissionChanges'; missionId: string; feedback?: string }
+  | {
+      action: 'addMissionComment'
+      missionId: string
+      input: {
+        artifact_id: string
+        section_id?: string
+        line_number?: number
+        author?: string
+        body: string
+      }
+    }
+  | {
+      action: 'sendMissionMessage'
+      missionId: string
+      input: {
+        body: string
+        target_member?: string
+        topic?: string
+      }
+    }
+  | { action: 'cancelMission'; missionId: string }
+  | { action: 'promoteMission'; missionId: string; workspacePath: string }
+  | { action: 'restoreMissionCheckpoint'; missionId: string; seq: number }

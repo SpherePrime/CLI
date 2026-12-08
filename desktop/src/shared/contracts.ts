@@ -87,11 +87,19 @@ export type OrchestratorRoleConfig = {
   reasoning_mode?: string
   context_window?: number
 }
+export type OrchestratorReviewPolicy = 'request_review' | 'agent_decides' | 'always_proceed'
+export type OrchestratorExecutionMode = 'planning' | 'fast'
 export type OrchestratorConfig = {
   enabled?: boolean
   planner?: OrchestratorRoleConfig
   executor?: OrchestratorRoleConfig
+  verifier?: OrchestratorRoleConfig
   final_review?: boolean
+  review_policy?: OrchestratorReviewPolicy
+  execution_mode?: OrchestratorExecutionMode
+  worktree_isolation?: boolean
+  zero_token_parking?: boolean
+  checkpoints_enabled?: boolean
 }
 export type WorkspaceConfig = {
   options?: {
