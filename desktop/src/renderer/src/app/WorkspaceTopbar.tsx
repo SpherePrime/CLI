@@ -16,6 +16,7 @@ import {
 import { useI18n } from '../i18n'
 import { PrimeLimitsWidget } from '../features/auth/PrimeLimitsWidget'
 import { ChatActions } from '../features/chat/ChatActions'
+import { OrchestratorChatButton } from '../features/chat/OrchestratorChatButton'
 import type { Workspace } from './useWorkspace'
 
 export function WorkspaceTopbar({
@@ -116,6 +117,21 @@ export function WorkspaceTopbar({
         {!customAgentsOpen && !isDesigner && (
           <>
             <span className="topbar-divider" />
+            <OrchestratorChatButton
+              workspace={w}
+              variant="topbar"
+              onInsertCommand={(command) =>
+                window.dispatchEvent(
+                  new CustomEvent('prime:insert-chat-command', { detail: { command } })
+                )
+              }
+              onOpenGraph={() =>
+                window.dispatchEvent(new CustomEvent('prime:open-chat-orchestrator'))
+              }
+              onOpenCenter={() =>
+                window.dispatchEvent(new CustomEvent('prime:open-orchestrator-center'))
+              }
+            />
             <button
               className={`icon ${toolsOpen ? 'active-control' : ''}`}
               title={`${t('Терминал проекта')} · ${shortcutLabel(shortcuts.terminal)}`}

@@ -10,10 +10,7 @@ import { ModelControl } from '../models/ModelControl'
 import { VoiceWave } from './VoiceWave'
 import { VoiceTranscriptPill } from './VoiceTranscriptPill'
 import { TodoPanel } from './TodoPanel'
-import { GoalButton } from '../goal/GoalButton'
-import { GameDevButton } from './GameDevButton'
-import { StrictVerifyButton } from './StrictVerifyButton'
-import { OrchestratorChatButton } from './OrchestratorChatButton'
+import { ChatModesButton } from './ChatModesButton'
 import { ChatOrchestratorBar } from './ChatOrchestratorBar'
 import { Select } from '../../components/Select'
 import { ProjectPicker } from './ProjectPicker'
@@ -539,6 +536,20 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
+  useEffect(() => {
+    const onInsertCmd = (e: Event) => {
+      const cmd = (e as CustomEvent<{ command?: string }>).detail?.command
+      if (!cmd) return
+      editRevision.current++
+      setText((cur) => {
+        const stripped = cur.replace(/^\s*\/(swarm|boost|teamwork|plan)\s*/i, '')
+        return `${cmd} ${stripped}`
+      })
+      textarea.current?.focus()
+    }
+    window.addEventListener('prime:insert-chat-command', onInsertCmd)
+    return () => window.removeEventListener('prime:insert-chat-command', onInsertCmd)
+  }, [])
   const hasDraft = Boolean(text.trim()) || attachments.length > 0
   const stopLabel = hasDraft
     ? t('Остановить текущий ответ и отправить это сообщение')
@@ -741,29 +752,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
                 }}
               />
             )}
-            {!isDesigner && <GoalButton workspace={w} />}
-            {!isDesigner && <GameDevButton workspace={w} />}
-            {!isDesigner && <StrictVerifyButton workspace={w} />}
-            {!isDesigner && (
-              <OrchestratorChatButton
-                workspace={w}
-                draftText={text}
-                onInsertCommand={(cmd) => {
-                  editRevision.current++
-                  setText((cur) => {
-                    const stripped = cur.replace(/^\s*\/(swarm|boost|teamwork|plan)\s*/i, '')
-                    return `${cmd} ${stripped}`
-                  })
-                  textarea.current?.focus()
-                }}
-                onOpenGraph={() =>
-                  window.dispatchEvent(new CustomEvent('prime:open-chat-orchestrator'))
-                }
-                onOpenCenter={() =>
-                  window.dispatchEvent(new CustomEvent('prime:open-orchestrator-center'))
-                }
-              />
-            )}
+            {!isDesigner && <ChatModesButton workspace={w} />}
           </div>
           <div className="composer-actions">
             <ModelControl workspace={w} />

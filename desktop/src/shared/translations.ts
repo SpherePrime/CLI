@@ -1466,6 +1466,19 @@ export const english: Record<string, string> = {
   'Центр (Ctrl+E)': 'Center (Ctrl+E)',
   'Убрать команду': 'Remove command',
   'Открыть граф и рой': 'Open graph & swarm',
+  'Режимы чата': 'Chat modes',
+  'Режимы': 'Modes',
+  'Активно': 'Active',
+  'Цель чата, строгая проверка и GameDev': 'Chat goal, strict verify and GameDev',
+  'Дополнительные правила работы агента': 'Additional agent behavior controls',
+  'Доводить задачу до проверенного результата без остановок':
+    'Carry the goal to a verified finish without stopping',
+  'Задана': 'Active',
+  'Задать': 'Set',
+  '3D-сцены, ассеты, визуальный аудит и игровые движки':
+    '3D scenes, assets, visual audit and game engines',
+  'Планировщик + исполнитель, /swarm и граф связей':
+    'Planner + executor, /swarm and connection graph',
   'Список агентов': 'Agent roster',
   'Новый агент': 'New agent',
   'Поиск агентов…': 'Search agents…',

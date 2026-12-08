@@ -51,13 +51,15 @@ const REVIEW_POLICIES: { value: OrchestratorReviewPolicy; label: string }[] = [
 
 export function OrchestratorChatButton({
   workspace: w,
-  draftText,
+  draftText = '',
+  variant = 'composer',
   onInsertCommand,
   onOpenGraph,
   onOpenCenter
 }: {
   workspace: Workspace
-  draftText: string
+  draftText?: string
+  variant?: 'composer' | 'topbar'
   onInsertCommand: (cmd: string) => void
   onOpenGraph: () => void
   onOpenCenter: () => void
@@ -122,8 +124,16 @@ export function OrchestratorChatButton({
       <button
         ref={anchor}
         type="button"
-        className={`orch-chat-chip ${active ? 'is-active' : ''}`}
-        title={t('Режим оркестратора (Antigravity): планировщик + исполнитель, /swarm и граф связей (Alt+S)')}
+        className={
+          variant === 'topbar'
+            ? `orch-topbar-btn ${active ? 'is-active' : ''}`
+            : `orch-chat-chip ${active ? 'is-active' : ''}`
+        }
+        title={
+          active
+            ? `${t('Оркестратор')}: ${t('Включён')} · ${t('Планировщик + исполнитель, /swarm и граф связей')} (Alt+S)`
+            : `${t('Оркестратор')}: ${t('Выключен')} · ${t('Планировщик + исполнитель, /swarm и граф связей')} (Alt+S)`
+        }
         aria-label={t('Режим оркестратора')}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -132,7 +142,12 @@ export function OrchestratorChatButton({
         onClick={() => setOpen((v) => !v)}
       >
         <Hexagon size={15} aria-hidden="true" />
-        {slash && <span className="orch-chat-chip-label">{slash.command}</span>}
+        {variant === 'topbar' && (
+          <span className="orch-topbar-label">{t('Оркестратор')}</span>
+        )}
+        {variant === 'composer' && slash && (
+          <span className="orch-chat-chip-label">{slash.command}</span>
+        )}
         {active && <span className="orch-chat-chip-dot" aria-hidden="true" />}
       </button>
 

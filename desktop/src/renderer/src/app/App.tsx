@@ -51,6 +51,7 @@ import { getExhaustedResetKey } from '../features/auth/primeLimitsFormat'
 import { extractDesignFromMessage, type DesignPayload } from '../features/designer/designHandoff'
 import { OrchestratorView } from '../features/orchestrator/OrchestratorView'
 import { ChatOrchestratorModal } from '../features/chat/ChatOrchestratorModal'
+import { TooltipHost } from '../components/TooltipHost'
 
 const FileEditor = lazy(() => import('../features/files/FileEditor'))
 
@@ -842,6 +843,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             onClose={() => setChatOrchestratorOpen(false)}
           />
         )}
+        <TooltipHost />
       </WorkspaceMediaProvider>
     </>
   )
