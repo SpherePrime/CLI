@@ -49,9 +49,10 @@ export function ChatOrchestratorModal({
         workspacePath: w.project?.path || '',
         messages: w.messages || [],
         config: w.config,
-        busy: w.busy
+        busy: w.busy,
+        orchestratorActive: Boolean(w.orchestratorEnabled)
       }),
-    [w.session?.id, w.session?.title, w.project, w.messages, w.config, w.busy]
+    [w.session?.id, w.session?.title, w.project, w.messages, w.config, w.busy, w.orchestratorEnabled]
   )
 
   const hasRealChatSubagents =

@@ -161,6 +161,22 @@ function slugFromAgentCall(input: Record<string, unknown>, idx: number): string 
   return candidate || `worker-${idx}`
 }
 
+function summarizeToolAction(toolName: string, input: Record<string, unknown>): string {
+  const pathVal = String(input.file_path || input.path || '')
+  const fileName = pathVal ? pathVal.split(/[/\\]/).pop() || pathVal : ''
+  const desc = stripAnsiAndTags(String(input.description || input.pattern || input.query || ''))
+  if (fileName) return `${toolName}: ${fileName}`
+  if (desc) return `${toolName}: ${desc.slice(0, 80)}`
+  return toolName
+}
+
+function phaseTrackLabel(phase: string): string {
+  if (phase === 'plan') return 'Планирование и анализ задачи'
+  if (phase === 'execute') return 'Выполнение плана'
+  if (phase === 'review') return 'Проверка и верификация результата'
+  return 'Планирование и координация чата'
+}
+
 export function buildChatMissionDetail(params: {
   messages: Message[]
   sessionTitle?: string
@@ -192,13 +208,16 @@ export function buildChatMissionDetail(params: {
   let detectedMode: MissionMode = 'orchestrator'
   let latestUserGoal = stripAnsiAndTags(sessionGoal || '')
   let latestPhase: string = ''
+  let latestCoordinatorTrack = ''
+  let latestExecutorTrack = ''
+  let executorReturned = false
   const workerMap = new Map<string, MissionMember>()
   const blackboard: BlackboardEntry[] = []
   const steps: MissionGraphStep[] = []
   const nowSec = Math.floor(Date.now() / 1000)
 
   let callCounter = 0
-  let hasOrchestratorPhases = false
+  let hasOrchestratorPhases = Boolean(params.orchestratorActive)
 
   for (const msg of messages) {
     const ts = msg.created_at || nowSec
@@ -215,26 +234,109 @@ export function buildChatMissionDetail(params: {
     if (msg.orchestrator_phase) {
       hasOrchestratorPhases = true
       latestPhase = msg.orchestrator_phase
+      if (msg.orchestrator_phase === 'execute' && !workerMap.has('executor')) {
+        workerMap.set('executor', {
+          id: 'executor',
+          slug: 'executor',
+          name: 'Исполнитель',
+          role: 'executor',
+          model: executorModel,
+          status: busy ? 'active' : 'done',
+          track: latestExecutorTrack || 'Выполнение переданного плана',
+          token_overhead: busy ? 1 : 0,
+          progress: busy ? 60 : 100
+        })
+      }
+      if (msg.orchestrator_phase === 'review' && workerMap.has('executor') && !executorReturned) {
+        executorReturned = true
+        steps.push({
+          seq: steps.length + 1,
+          title: '@executor вернул результат координатору',
+          phase: 'verify',
+          timestamp: ts,
+          active_ids: busy ? ['coordinator'] : [],
+          done_ids: busy ? ['executor'] : ['coordinator', 'executor'],
+          parked_ids: [],
+          edges: [{ from: 'executor', to: 'coordinator', count: 1 }]
+        })
+      }
     }
+
+    const msgActor =
+      msg.orchestrator_phase === 'execute' && workerMap.has('executor') ? 'executor' : 'coordinator'
+    const msgToolActions: string[] = []
 
     for (const part of msg.parts || []) {
       if (part.type !== 'tool_call') continue
       const toolName = String(part.data?.name || '')
+      const input = parseToolInput(part.data?.input)
+      const result = part.data?.id ? toolResults.get(String(part.data.id)) : undefined
+      const finished = Boolean(result)
+
+      if (toolName === 'handoff_to_executor') {
+        hasOrchestratorPhases = true
+        executorReturned = false
+        const plan = stripAnsiAndTags(String(input.plan || ''))
+        if (plan) {
+          latestExecutorTrack = plan.slice(0, 96)
+        }
+        workerMap.set('executor', {
+          id: 'executor',
+          slug: 'executor',
+          name: 'Исполнитель',
+          role: 'executor',
+          model: executorModel,
+          status: result?.isError ? 'error' : 'active',
+          track: latestExecutorTrack || 'Выполнение переданного плана',
+          token_overhead: 1,
+          progress: 60
+        })
+        blackboard.push({
+          id: `bb-handoff-${msg.id}-${String(part.data?.id || blackboard.length)}`,
+          chain_id: msg.session_id || 'chat',
+          run_id: msg.id,
+          from_agent_id: 'coordinator',
+          from_agent_name: '@coordinator',
+          to_agent_id: 'executor',
+          topic: 'handoff → @executor',
+          payload: plan ? plan.slice(0, 320) : 'Передача задачи исполнителю',
+          status: finished ? 'done' : 'open',
+          created_at: ts
+        })
+        steps.push({
+          seq: steps.length + 1,
+          title: 'Координатор передал план @executor',
+          phase: 'execute',
+          timestamp: ts,
+          active_ids: ['executor'],
+          done_ids: [],
+          parked_ids: [],
+          edges: [{ from: 'coordinator', to: 'executor', count: 1 }]
+        })
+        continue
+      }
+
       if (
         toolName !== 'agent' &&
         toolName !== 'agent_message' &&
         toolName !== 'custom_agent_swarm' &&
         toolName !== 'custom_agent_dispatch'
       ) {
+        if (msg.role === 'assistant' && (msg.orchestrator_phase || hasOrchestratorPhases)) {
+          const actionSummary = summarizeToolAction(toolName, input)
+          msgToolActions.push(actionSummary)
+          if (msgActor === 'executor') {
+            latestExecutorTrack = actionSummary
+          } else {
+            latestCoordinatorTrack = actionSummary
+          }
+        }
         continue
       }
       callCounter += 1
-      const input = parseToolInput(part.data?.input)
       const slug = slugFromAgentCall(input, callCounter)
       const role = String(input.agent || input.role || 'worker')
       const prompt = stripAnsiAndTags(String(input.prompt || input.task || input.goal || ''))
-      const result = part.data?.id ? toolResults.get(String(part.data.id)) : undefined
-      const finished = Boolean(result)
 
       const existing = workerMap.get(slug)
       const memberStatus: MissionMember['status'] = result?.isError
@@ -311,10 +413,65 @@ export function buildChatMissionDetail(params: {
         })
       }
     }
+
+    if (msg.role === 'assistant' && (msg.orchestrator_phase || hasOrchestratorPhases)) {
+      const assistantText = extractMessageText(msg)
+      if (assistantText || msgToolActions.length > 0) {
+        const lines: string[] = []
+        if (assistantText) lines.push(assistantText.slice(0, 260))
+        if (msgToolActions.length > 0) {
+          lines.push(msgToolActions.slice(-4).join(' · '))
+        }
+        blackboard.push({
+          id: `bb-msg-${msg.id}`,
+          chain_id: msg.session_id || 'chat',
+          run_id: msg.id,
+          from_agent_id: msgActor,
+          from_agent_name: `@${msgActor}`,
+          to_agent_id: '',
+          topic: msg.orchestrator_phase || 'step',
+          payload: lines.join('\n'),
+          status: busy && msg === messages[messages.length - 1] ? 'open' : 'done',
+          created_at: ts
+        })
+      }
+    }
+  }
+
+  const execMember = workerMap.get('executor')
+  if (execMember) {
+    const execStatus: MissionMember['status'] =
+      execMember.status === 'error'
+        ? 'error'
+        : busy && latestPhase === 'execute'
+          ? 'active'
+          : 'done'
+    execMember.status = execStatus
+    execMember.track = latestExecutorTrack || execMember.track
+    execMember.token_overhead = execStatus === 'active' ? 1 : 0
+    execMember.progress = execStatus === 'active' ? 60 : 100
+
+    if (!busy && !executorReturned) {
+      executorReturned = true
+      steps.push({
+        seq: steps.length + 1,
+        title: '@executor вернул результат координатору',
+        phase: 'verify',
+        timestamp: nowSec,
+        active_ids: [],
+        done_ids: ['coordinator', 'executor'],
+        parked_ids: [],
+        edges: [{ from: 'executor', to: 'coordinator', count: 1 }]
+      })
+    }
   }
 
   const realWorkers = Array.from(workerMap.values())
   const hasRealActivity = realWorkers.length > 0 || hasOrchestratorPhases
+  const coordinatorTrack =
+    (busy && latestCoordinatorTrack) || phaseTrackLabel(latestPhase)
+  const coordinatorStatus: MissionMember['status'] =
+    busy && latestPhase === 'review' ? 'verifying' : busy ? 'active' : 'done'
 
   const members: MissionMember[] = hasRealActivity
     ? [
@@ -324,8 +481,8 @@ export function buildChatMissionDetail(params: {
           name: 'Координатор',
           role: 'coordinator',
           model: plannerModel,
-          status: busy ? 'active' : 'done',
-          track: 'Планирование и координация чата',
+          status: coordinatorStatus,
+          track: coordinatorTrack,
           token_overhead: busy ? 1 : 0,
           progress: busy ? 65 : 100
         },

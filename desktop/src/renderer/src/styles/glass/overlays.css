@@ -119,14 +119,25 @@ dialog.modal[open]::backdrop {
 }
 
 .prime-popover > .select-options {
-  padding: 0;
+  padding: 2px;
   border: 0;
   background: transparent;
   box-shadow: none;
   backdrop-filter: none;
   animation: none;
 }
-.select-options button[aria-selected='true'] {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+.select-options button[aria-selected='true'],
+.select-options button[aria-selected='true']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
   color: var(--accent);
+}
+.prime-popover .permission-menu > button[aria-checked='true'],
+.prime-popover .permission-menu > button[aria-checked='true']:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 15%, var(--surface)),
+    color-mix(in srgb, var(--accent) 7%, var(--surface))
+  );
 }

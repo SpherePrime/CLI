@@ -55,9 +55,10 @@ export function SwarmSidePane({
   const members = detail.mission.members || []
   const graphSteps = detail.mission.graph_steps || []
   const workers = members.filter((m) => m.slug !== 'coordinator')
-  const runningWorkers = workers.filter((m) => m.status === 'active' || m.status === 'verifying')
-  const doneWorkers = workers.filter((m) => m.status === 'done')
-  const parkedWorkers = workers.filter((m) => m.status === 'parked')
+  const trackMembers = workers.length > 0 ? workers : members
+  const runningMembers = members.filter((m) => m.status === 'active' || m.status === 'verifying')
+  const doneMembers = trackMembers.filter((m) => m.status === 'done')
+  const parkedMembers = trackMembers.filter((m) => m.status === 'parked')
 
   const selectedMember = members.find((m) => m.slug === selectedMemberSlug) || null
   const memberMessages = selectedMember
@@ -151,13 +152,13 @@ export function SwarmSidePane({
                 <div className="orch-ag-card-head">
                   <span className="orch-ag-running-dot" />
                   <strong>В работе</strong>
-                  <span className="orch-ag-count">{runningWorkers.length}</span>
+                  <span className="orch-ag-count">{runningMembers.length}</span>
                 </div>
-            {runningWorkers.length === 0 ? (
-              <div className="orch-ag-empty-row">Нет активно работающих воркеров в данный момент</div>
+            {runningMembers.length === 0 ? (
+              <div className="orch-ag-empty-row">Нет активно работающих агентов в данный момент</div>
             ) : (
               <div className="orch-ag-task-list">
-                {runningWorkers.map((w) => (
+                {runningMembers.map((w) => (
                   <button
                     key={w.slug}
                     type="button"
@@ -186,14 +187,14 @@ export function SwarmSidePane({
             <div className="orch-ag-card-head">
               <CheckCircle2 size={14} className="orch-done-icon" />
               <strong>
-                {doneWorkers.length} из {Math.max(1, workers.length)} задач готово
+                {doneMembers.length} из {Math.max(1, trackMembers.length)} задач готово
               </strong>
-              <span className="orch-ag-muted-right">{workers.length} треков</span>
+              <span className="orch-ag-muted-right">{trackMembers.length} треков</span>
             </div>
 
-            {doneWorkers.length > 0 && (
+            {doneMembers.length > 0 && (
               <div className="orch-ag-done-list">
-                {doneWorkers.map((w) => (
+                {doneMembers.map((w) => (
                   <div key={w.slug} className="orch-ag-done-row">
                     <span>{w.track || w.name}</span>
                     <span className="orch-ag-worker-pill">
@@ -205,10 +206,10 @@ export function SwarmSidePane({
               </div>
             )}
 
-            {parkedWorkers.length > 0 && (
+            {parkedMembers.length > 0 && (
               <div className="orch-ag-upnext">
-                <div className="orch-ag-eyebrow">ДАЛЕЕ (UP NEXT · {parkedWorkers.length})</div>
-                {parkedWorkers.map((w) => (
+                <div className="orch-ag-eyebrow">ДАЛЕЕ (UP NEXT · {parkedMembers.length})</div>
+                {parkedMembers.map((w) => (
                   <button
                     key={w.slug}
                     type="button"
@@ -246,7 +247,7 @@ export function SwarmSidePane({
             )}
           </div>
           <div className="orch-ag-threads">
-            {workers.map((w) => (
+            {trackMembers.map((w) => (
               <button
                 key={w.slug}
                 type="button"
