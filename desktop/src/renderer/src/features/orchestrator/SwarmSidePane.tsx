@@ -1,221 +1,266 @@
 import { useState } from 'react'
 import {
-  Activity,
+  CheckCircle2,
+  ChevronRight,
   GitBranch,
   Hexagon,
   LayoutGrid,
+  LoaderCircle,
   MessageSquare,
   Send,
-  ShieldCheck,
   Users
 } from 'lucide-react'
-import type {
-  BlackboardEntry,
-  MissionDetail,
-  MissionMember
-} from '../../../../shared/customAgents'
-import { SwarmHiveGraph } from './SwarmHiveGraph'
-import { formatShortTime, memberStatusLabel } from './orchestratorFormat'
+import type { MissionDetail, MissionMember } from '../../../../shared/customAgents'
+import { SwarmGraphStage } from './SwarmGraphStage'
+import { SwarmBotBadge } from './SwarmAvatars'
+import { formatShortTime } from './orchestratorFormat'
 
-export type SwarmSubTab = 'overview' | 'board' | 'members' | 'graph'
+export type SwarmPaneTab = 'overview' | 'board' | 'members' | 'graph'
+export type SwarmSubTab = SwarmPaneTab
+
+type Props = {
+  detail: MissionDetail
+  activeTab: SwarmPaneTab
+  onTabChange: (tab: SwarmPaneTab) => void
+  selectedMemberSlug: string | null
+  onSelectMember: (slug: string | null) => void
+  onSendMessage: (body: string, targetSlug?: string) => Promise<void>
+  onOpenFullscreen?: (tab: SwarmPaneTab) => void
+  hideTabs?: boolean
+  busy: boolean
+}
+
+function memberStatusBadge(m: MissionMember) {
+  if (m.status === 'active') return { text: 'Работает', cls: 'tone-active' }
+  if (m.status === 'verifying') return { text: 'Проверка', cls: 'tone-warn' }
+  if (m.status === 'done') return { text: 'Готово', cls: 'tone-done' }
+  if (m.status === 'parked') return { text: '0 tok', cls: 'tone-muted' }
+  return { text: 'Ошибка', cls: 'tone-err' }
+}
 
 export function SwarmSidePane({
   detail,
   activeTab,
   onTabChange,
+  selectedMemberSlug,
+  onSelectMember,
   onSendMessage,
-  onOpenCheckpoints
-}: {
-  detail: MissionDetail
-  activeTab: SwarmSubTab
-  onTabChange: (tab: SwarmSubTab) => void
-  onSendMessage: (body: string, targetMember?: string) => Promise<void>
-  onOpenCheckpoints: () => void
-}) {
+  onOpenFullscreen,
+  hideTabs = false,
+  busy
+}: Props) {
   const [boardDraft, setBoardDraft] = useState('')
-  const [selectedMember, setSelectedMember] = useState<MissionMember | null>(null)
-  const [directDraft, setDirectDraft] = useState('')
-  const [sending, setSending] = useState(false)
+  const [dmDraft, setDmDraft] = useState('')
 
-  const { mission, blackboard, checkpoints } = detail
-  const members = mission.members || []
-  const activeCount = members.filter(
-    (m) => m.status === 'active' || m.status === 'verifying'
-  ).length
-  const parkedCount = members.filter((m) => m.status === 'parked').length
-  const doneCount = members.filter((m) => m.status === 'done').length
+  const members = detail.mission.members || []
+  const graphSteps = detail.mission.graph_steps || []
+  const workers = members.filter((m) => m.slug !== 'coordinator')
+  const runningWorkers = workers.filter((m) => m.status === 'active' || m.status === 'verifying')
+  const doneWorkers = workers.filter((m) => m.status === 'done')
+  const parkedWorkers = workers.filter((m) => m.status === 'parked')
 
-  async function handleBoardSend() {
-    const trimmed = boardDraft.trim()
-    if (!trimmed || sending) return
-    setSending(true)
-    try {
-      await onSendMessage(trimmed)
-      setBoardDraft('')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  async function handleDirectSend() {
-    const trimmed = directDraft.trim()
-    if (!trimmed || !selectedMember || sending) return
-    setSending(true)
-    try {
-      const slug = selectedMember.slug || selectedMember.id
-      const text = trimmed.startsWith('@') ? trimmed : `@${slug} ${trimmed}`
-      await onSendMessage(text, slug)
-      setDirectDraft('')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  const memberFeed: BlackboardEntry[] = selectedMember
-    ? blackboard.filter(
+  const selectedMember = members.find((m) => m.slug === selectedMemberSlug) || null
+  const memberMessages = selectedMember
+    ? detail.blackboard.filter(
         (b) =>
-          b.from_agent_id === selectedMember.id ||
-          b.to_agent_id === selectedMember.slug ||
-          b.to_agent_id === selectedMember.id ||
-          b.payload.includes(selectedMember.name)
+          b.from_agent_id === selectedMember.slug ||
+          b.from_agent_name.includes(selectedMember.slug) ||
+          b.payload.includes(`@${selectedMember.slug}`)
       )
     : []
 
+  async function submitBoard() {
+    const clean = boardDraft.trim()
+    if (!clean || busy) return
+    setBoardDraft('')
+    await onSendMessage(clean)
+  }
+
+  async function submitDirect() {
+    if (!selectedMember) return
+    const clean = dmDraft.trim()
+    if (!clean || busy) return
+    setDmDraft('')
+    await onSendMessage(clean, selectedMember.slug)
+  }
+
   return (
-    <div className="orch-side-body">
-      <div className="orch-subtabs">
-        <button
-          type="button"
-          className={activeTab === 'overview' ? 'active' : ''}
-          onClick={() => onTabChange('overview')}
-        >
-          <LayoutGrid size={12} />
-          <span>Обзор</span>
-        </button>
-        <button
-          type="button"
-          className={activeTab === 'board' ? 'active' : ''}
-          onClick={() => onTabChange('board')}
-        >
-          <MessageSquare size={12} />
-          <span>Доска</span>
-        </button>
-        <button
-          type="button"
-          className={activeTab === 'members' ? 'active' : ''}
-          onClick={() => onTabChange('members')}
-        >
-          <Users size={12} />
-          <span>Участники</span>
-        </button>
-        <button
-          type="button"
-          className={activeTab === 'graph' ? 'active' : ''}
-          onClick={() => onTabChange('graph')}
-        >
-          <Hexagon size={12} />
-          <span>Граф</span>
-        </button>
-      </div>
+    <div className="orch-side-inner">
+      {!hideTabs && (
+        <div className="orch-subtabs">
+          <button
+            type="button"
+            className={activeTab === 'overview' ? 'active' : ''}
+            onClick={() => onTabChange('overview')}
+          >
+            <LayoutGrid size={13} />
+            <span>Обзор</span>
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'board' ? 'active' : ''}
+            onClick={() => onTabChange('board')}
+          >
+            <MessageSquare size={13} />
+            <span>Доска</span>
+            <span className="orch-tab-count">{detail.blackboard.length}</span>
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'members' ? 'active' : ''}
+            onClick={() => onTabChange('members')}
+          >
+            <Users size={13} />
+            <span>Участники</span>
+            <span className="orch-tab-count">{members.length}</span>
+          </button>
+          <button
+            type="button"
+            className={activeTab === 'graph' ? 'active' : ''}
+            onClick={() => onTabChange('graph')}
+          >
+            <Hexagon size={13} />
+            <span>Граф</span>
+          </button>
+        </div>
+      )}
 
       {activeTab === 'overview' && (
-        <div className="orch-pane-scroll">
-          <div className="orch-kpi-grid">
-            <div className="orch-kpi-card">
-              <span className="orch-kpi-label">Агенты</span>
-              <strong className="orch-kpi-value">
-                {activeCount} / {members.length}
-              </strong>
-              <span className="orch-kpi-sub">{parkedCount} на парковке (0 tok)</span>
-            </div>
-            <div className="orch-kpi-card">
-              <span className="orch-kpi-label">Готово</span>
-              <strong className="orch-kpi-value tone-green">
-                {doneCount} / {members.length}
-              </strong>
-              <span className="orch-kpi-sub">эскалаций: {mission.escalations}</span>
-            </div>
-            <div className="orch-kpi-card">
-              <span className="orch-kpi-label">Чекпоинты</span>
-              <strong className="orch-kpi-value tone-accent">#{mission.current_checkpoint_seq}</strong>
-              <span className="orch-kpi-sub">всего {checkpoints.length} в SQLite</span>
-            </div>
+        <div className="orch-side-scroll">
+          <div className="orch-ag-card">
+            <div className="orch-ag-eyebrow">ЦЕЛЬ (GOAL)</div>
+            <div className="orch-ag-goal-title">{detail.mission.title}</div>
+            <p className="orch-ag-goal-desc">{detail.mission.goal}</p>
           </div>
 
-          <div className="orch-side-card">
-            <div className="orch-side-card-head">
-              <strong>Топология выполнения</strong>
-              <span className="orch-chip-mini">
-                {mission.worktree_isolation ? 'Worktree' : 'Shared'}
-              </span>
+          <div className="orch-ag-card">
+            <div className="orch-ag-card-head">
+              <span className="orch-ag-running-dot" />
+              <strong>В работе</strong>
+              <span className="orch-ag-count">{runningWorkers.length}</span>
             </div>
-            <p className="orch-side-text">
-              {mission.summary ||
-                'Координатор ведёт треки параллельно, паркует завершивших агентов без расхода токенов и прогоняет верификацию до слияния.'}
-            </p>
-            <div className="orch-side-btn-row">
-              <button
-                type="button"
-                className="orch-soft-btn"
-                onClick={() => onTabChange('board')}
-              >
-                Открыть Доску
-              </button>
-              <button
-                type="button"
-                className="orch-soft-btn"
-                onClick={() => onTabChange('graph')}
-              >
-                Открыть Улей
-              </button>
-            </div>
+            {runningWorkers.length === 0 ? (
+              <div className="orch-ag-empty-row">Нет активно работающих воркеров в данный момент</div>
+            ) : (
+              <div className="orch-ag-task-list">
+                {runningWorkers.map((w) => (
+                  <button
+                    key={w.slug}
+                    type="button"
+                    className="orch-ag-task-row"
+                    onClick={() => {
+                      onSelectMember(w.slug)
+                      onTabChange('members')
+                    }}
+                  >
+                    <LoaderCircle size={14} className="orch-spin-blue" />
+                    <span className="orch-ag-task-copy">
+                      <strong>{w.track || w.name}</strong>
+                      <small>{w.model || w.role}</small>
+                    </span>
+                    <span className="orch-ag-worker-pill">
+                      <SwarmBotBadge slug={w.slug} role={w.role} status={w.status} size={16} />
+                      <span>{w.slug}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="orch-side-card">
-            <div className="orch-side-card-head">
-              <strong>Прогресс участников</strong>
-              <Activity size={13} className="orch-muted-icon" />
+          <div className="orch-ag-card">
+            <div className="orch-ag-card-head">
+              <CheckCircle2 size={14} className="orch-done-icon" />
+              <strong>
+                {doneWorkers.length} из {Math.max(1, workers.length)} задач готово
+              </strong>
+              <span className="orch-ag-muted-right">{workers.length} треков</span>
             </div>
-            <div className="orch-mini-members">
-              {members.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  className="orch-mini-member-row"
-                  onClick={() => {
-                    setSelectedMember(m)
-                    onTabChange('members')
-                  }}
-                >
-                  <div className="orch-mini-member-top">
-                    <span className="orch-mono-strong">{m.name}</span>
-                    <span className={`orch-member-pill is-${m.status}`}>
-                      {memberStatusLabel(m.status)}
+
+            {doneWorkers.length > 0 && (
+              <div className="orch-ag-done-list">
+                {doneWorkers.map((w) => (
+                  <div key={w.slug} className="orch-ag-done-row">
+                    <span>{w.track || w.name}</span>
+                    <span className="orch-ag-worker-pill">
+                      <SwarmBotBadge slug={w.slug} role={w.role} status="done" size={15} />
+                      <span>{w.slug}</span>
                     </span>
                   </div>
-                  <div className="orch-progress-bar">
-                    <div
-                      className={`orch-progress-fill is-${m.status}`}
-                      style={{ width: `${Math.max(6, m.progress)}%` }}
-                    />
-                  </div>
-                </button>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
+
+            {parkedWorkers.length > 0 && (
+              <div className="orch-ag-upnext">
+                <div className="orch-ag-eyebrow">ДАЛЕЕ (UP NEXT · {parkedWorkers.length})</div>
+                {parkedWorkers.map((w) => (
+                  <button
+                    key={w.slug}
+                    type="button"
+                    className="orch-ag-task-row"
+                    onClick={() => {
+                      onSelectMember(w.slug)
+                      onTabChange('members')
+                    }}
+                  >
+                    <span className="orch-dashed-circle" />
+                    <span className="orch-ag-task-copy">
+                      <strong>{w.track || w.name}</strong>
+                      <small>Припаркован · 0 tok</small>
+                    </span>
+                    <span className="orch-ag-worker-pill">
+                      <SwarmBotBadge slug={w.slug} role={w.role} status="parked" size={15} />
+                      <span>{w.slug}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          <div className="orch-side-card">
-            <div className="orch-side-card-head">
-              <strong>Durable Checkpoints</strong>
-              <ShieldCheck size={13} className="orch-green-icon" />
-            </div>
-            <p className="orch-side-text">
-              Состояние графа сохранено на каждом узле. Можно откатиться к любому чекпоинту в
-              верхней ленте миссии.
-            </p>
-            <button type="button" className="orch-soft-btn full" onClick={onOpenCheckpoints}>
-              Перейти к чекпоинтам ({checkpoints.length})
-            </button>
+          <div className="orch-ag-threads-head">
+            <span>Треки (Threads)</span>
+            {onOpenFullscreen && (
+              <button
+                type="button"
+                className="orch-link-btn"
+                onClick={() => onOpenFullscreen('graph')}
+              >
+                Открыть граф отдельно
+              </button>
+            )}
+          </div>
+          <div className="orch-ag-threads">
+            {workers.map((w) => (
+              <button
+                key={w.slug}
+                type="button"
+                className="orch-ag-thread-card"
+                onClick={() => {
+                  onSelectMember(w.slug)
+                  onTabChange('members')
+                }}
+              >
+                <div className="orch-ag-thread-top">
+                  <div className="orch-ag-thread-title">
+                    <span className={`orch-status-dot tone-${w.status === 'done' ? 'done' : w.status === 'active' || w.status === 'verifying' ? 'active' : 'muted'}`} />
+                    <strong>{w.track || w.name}</strong>
+                  </div>
+                  <div className="orch-ag-thread-right">
+                    <span className="orch-ag-thread-bar">
+                      <i style={{ width: `${Math.max(8, w.progress || (w.status === 'done' ? 100 : 40))}%` }} />
+                    </span>
+                    <span className="orch-ag-thread-frac">{w.status === 'done' ? '1/1' : '0/1'}</span>
+                    <ChevronRight size={13} />
+                  </div>
+                </div>
+                <div className="orch-ag-thread-sub">
+                  <span>@{w.slug}</span>
+                  {w.worktree && <code>{w.worktree}</code>}
+                </div>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -223,167 +268,180 @@ export function SwarmSidePane({
       {activeTab === 'board' && (
         <div className="orch-board-wrap">
           <div className="orch-board-feed">
-            {blackboard.length === 0 ? (
-              <div className="orch-side-empty">
-                Доска роя пока пуста. Сообщения координатора, воркеров и ваши @упоминания
-                появятся здесь.
-              </div>
+            {detail.blackboard.length === 0 ? (
+              <div className="orch-empty-mini">Доска пока пуста — сообщения агентов появятся здесь.</div>
             ) : (
-              blackboard.map((entry) => (
-                <div
-                  key={entry.id}
-                  className={`orch-board-msg ${entry.from_agent_id === 'user' ? 'is-user' : ''}`}
-                >
-                  <div className="orch-board-msg-head">
-                    <span className="orch-board-author">{entry.from_agent_name || entry.from_agent_id}</span>
-                    <span className="orch-board-topic">{entry.topic}</span>
+              detail.blackboard.map((entry, idx) => (
+                <div key={entry.id || idx} className="orch-board-post">
+                  <div className="orch-board-post-head">
+                    <span className="orch-board-author">
+                      <SwarmBotBadge
+                        slug={(entry.from_agent_id || 'coordinator').replace(/^@/, '')}
+                        size={17}
+                      />
+                      <strong>{entry.from_agent_name || entry.from_agent_id}</strong>
+                      <span className="orch-board-topic">#{idx + 1} · {entry.topic}</span>
+                    </span>
                     <span className="orch-board-time">{formatShortTime(entry.created_at)}</span>
                   </div>
-                  <div className="orch-board-msg-body">{entry.payload}</div>
+                  <div className="orch-board-payload">{entry.payload}</div>
                 </div>
               ))
             )}
           </div>
-
           <div className="orch-board-composer">
             <input
               type="text"
               value={boardDraft}
-              placeholder="Написать в доску или @worker-ui ..."
+              placeholder="Написать на доску или @worker-ui ..."
               onChange={(e) => setBoardDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') {
+                if (e.key === 'Enter' && !e.shiftKey) {
                   e.preventDefault()
-                  void handleBoardSend()
+                  void submitBoard()
                 }
               }}
             />
             <button
               type="button"
               className="orch-primary-icon-btn"
-              disabled={!boardDraft.trim() || sending}
-              onClick={() => void handleBoardSend()}
-              aria-label="Отправить на доску"
+              disabled={busy || !boardDraft.trim()}
+              onClick={() => void submitBoard()}
+              title="Отправить на доску"
             >
-              <Send size={13} />
+              <Send size={14} />
             </button>
           </div>
         </div>
       )}
 
       {activeTab === 'members' && (
-        <div className="orch-pane-scroll">
+        <div className="orch-side-scroll">
           {selectedMember ? (
-            <div className="orch-direct-panel">
-              <div className="orch-direct-head">
-                <button
-                  type="button"
-                  className="orch-ghost-btn"
-                  onClick={() => setSelectedMember(null)}
-                >
-                  ← Все участники
-                </button>
-                <span className={`orch-member-pill is-${selectedMember.status}`}>
-                  {memberStatusLabel(selectedMember.status)}
+            <div className="orch-dm-view">
+              <button
+                type="button"
+                className="orch-back-link"
+                onClick={() => onSelectMember(null)}
+              >
+                ← Все участники ({members.length})
+              </button>
+              <div className="orch-dm-header">
+                <div className="orch-dm-title-row">
+                  <SwarmBotBadge
+                    slug={selectedMember.slug}
+                    role={selectedMember.role}
+                    status={selectedMember.status}
+                    size={26}
+                  />
+                  <div>
+                    <strong>@{selectedMember.slug}</strong>
+                    <div className="orch-dm-meta">
+                      <span>{selectedMember.model || selectedMember.role}</span>
+                      {selectedMember.worktree && (
+                        <span>
+                          <GitBranch size={11} /> {selectedMember.worktree}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <span className={`orch-pill-tag ${memberStatusBadge(selectedMember).cls}`}>
+                  {memberStatusBadge(selectedMember).text}
                 </span>
               </div>
-
-              <div className="orch-direct-profile">
-                <strong>{selectedMember.name}</strong>
-                <span>{selectedMember.track}</span>
-                <div className="orch-direct-tags">
-                  <span>Модель: {selectedMember.model}</span>
-                  {selectedMember.worktree && (
-                    <span>
-                      <GitBranch size={11} /> {selectedMember.worktree}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="orch-direct-log">
-                {memberFeed.length === 0 ? (
-                  <div className="orch-side-empty">
-                    Отправьте адресную инструкцию — если воркер припаркован (0 tok), он сразу
-                    проснётся и подхватит правку.
+              {selectedMember.track && (
+                <div className="orch-dm-track">{selectedMember.track}</div>
+              )}
+              <div className="orch-dm-feed">
+                {memberMessages.length === 0 ? (
+                  <div className="orch-empty-mini">
+                    У агента пока нет сообщений. Напишите ниже, чтобы пробудить или скорректировать его напрямую.
                   </div>
                 ) : (
-                  memberFeed.map((entry) => (
-                    <div key={entry.id} className="orch-board-msg">
-                      <div className="orch-board-msg-head">
-                        <span className="orch-board-author">{entry.from_agent_name}</span>
-                        <span className="orch-board-time">{formatShortTime(entry.created_at)}</span>
+                  memberMessages.map((msg) => (
+                    <div key={msg.id} className="orch-board-post">
+                      <div className="orch-board-post-head">
+                        <span className="orch-board-author">{msg.from_agent_name}</span>
+                        <span className="orch-board-time">{formatShortTime(msg.created_at)}</span>
                       </div>
-                      <div className="orch-board-msg-body">{entry.payload}</div>
+                      <div className="orch-board-payload">{msg.payload}</div>
                     </div>
                   ))
                 )}
               </div>
-
               <div className="orch-board-composer">
                 <input
                   type="text"
-                  value={directDraft}
-                  placeholder={`Инструкция для ${selectedMember.name}...`}
-                  onChange={(e) => setDirectDraft(e.target.value)}
+                  value={dmDraft}
+                  placeholder={`Приватная правка для @${selectedMember.slug}...`}
+                  onChange={(e) => setDmDraft(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
+                    if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault()
-                      void handleDirectSend()
+                      void submitDirect()
                     }
                   }}
                 />
                 <button
                   type="button"
                   className="orch-primary-icon-btn"
-                  disabled={!directDraft.trim() || sending}
-                  onClick={() => void handleDirectSend()}
+                  disabled={busy || !dmDraft.trim()}
+                  onClick={() => void submitDirect()}
+                  title="Отправить агенту"
                 >
-                  <Send size={13} />
+                  <Send size={14} />
                 </button>
               </div>
             </div>
           ) : (
             <div className="orch-members-list">
-              {members.map((m) => (
-                <button
-                  type="button"
-                  key={m.id}
-                  className="orch-member-card"
-                  onClick={() => setSelectedMember(m)}
-                >
-                  <div className="orch-member-top">
-                    <span className="orch-mono-strong">{m.name}</span>
-                    <span className={`orch-member-pill is-${m.status}`}>
-                      {memberStatusLabel(m.status)}
-                    </span>
-                  </div>
-                  <p className="orch-member-track">{m.track}</p>
-                  <div className="orch-member-foot">
-                    <span>{m.model}</span>
-                    {m.worktree && (
-                      <span className="orch-wt-badge">
-                        <GitBranch size={11} />
-                        {m.worktree}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
+              {members.map((m) => {
+                const badge = memberStatusBadge(m)
+                return (
+                  <button
+                    key={m.slug}
+                    type="button"
+                    className="orch-member-card"
+                    onClick={() => onSelectMember(m.slug)}
+                  >
+                    <div className="orch-member-head">
+                      <div className="orch-member-name">
+                        <SwarmBotBadge slug={m.slug} role={m.role} status={m.status} size={22} />
+                        <strong>@{m.slug}</strong>
+                        <span className="orch-member-role">{m.role}</span>
+                      </div>
+                      <span className={`orch-pill-tag ${badge.cls}`}>{badge.text}</span>
+                    </div>
+                    {m.track && <div className="orch-member-track">{m.track}</div>}
+                    <div className="orch-member-foot">
+                      <span>{m.model || 'auto'}</span>
+                      {m.worktree && (
+                        <span>
+                          <GitBranch size={11} /> {m.worktree}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           )}
         </div>
       )}
 
       {activeTab === 'graph' && (
-        <div className="orch-pane-scroll">
-          <SwarmHiveGraph
+        <div className="orch-side-scroll">
+          <SwarmGraphStage
             members={members}
-            steps={mission.graph_steps || []}
-            onSelectMember={(member) => {
-              setSelectedMember(member)
+            steps={graphSteps}
+            blackboard={detail.blackboard}
+            selectedSlug={selectedMemberSlug}
+            onSelectMember={(slug) => {
+              onSelectMember(slug)
               onTabChange('members')
             }}
+            onToggleFullscreen={onOpenFullscreen ? () => onOpenFullscreen('graph') : undefined}
           />
         </div>
       )}

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, FileText, Hexagon, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, FileText, Hexagon, Maximize2, Sparkles, X } from 'lucide-react'
 import type { Workspace } from '../../app/useWorkspace'
 import { GlobalMemoryDialog } from '../customAgents/GlobalMemoryDialog'
 import { MissionSidebar, type OrchestratorCenterView } from './MissionSidebar'
@@ -8,6 +8,7 @@ import { InboxView } from './InboxView'
 import { MissionWorkspace } from './MissionWorkspace'
 import { SwarmSidePane, type SwarmSubTab } from './SwarmSidePane'
 import { ArtifactsSidePane, type ArtifactSubTab } from './ArtifactsSidePane'
+import { SwarmFullscreenModal } from './SwarmFullscreenModal'
 import { useOrchestratorCenter } from './useOrchestratorCenter'
 import { resolveRoleDisplay } from '../models/orchestrator'
 import { projectName } from '../projects/projectName'
@@ -34,6 +35,8 @@ export function OrchestratorView({
   const [sideMode, setSideMode] = useState<'swarm' | 'artifacts'>('swarm')
   const [swarmTab, setSwarmTab] = useState<SwarmSubTab>('graph')
   const [artifactTab, setArtifactTab] = useState<ArtifactSubTab>('plan')
+  const [selectedMemberSlug, setSelectedMemberSlug] = useState<string | null>(null)
+  const [fullscreenTab, setFullscreenTab] = useState<SwarmSubTab | 'artifacts' | null>(null)
   const [startWorkspacePath, setStartWorkspacePath] = useState('')
   const [startPlayground, setStartPlayground] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
@@ -275,14 +278,26 @@ export function OrchestratorView({
                 <span>Артефакты</span>
               </button>
             </div>
-            <button
-              type="button"
-              className="orch-ghost-btn"
-              title="Скрыть панель (Alt+S)"
-              onClick={() => setSideOpen(false)}
-            >
-              <X size={14} />
-            </button>
+            <div className="orch-side-top-actions">
+              <button
+                type="button"
+                className="orch-ghost-btn"
+                title="Открыть граф и рой отдельно на весь экран"
+                onClick={() =>
+                  setFullscreenTab(sideMode === 'artifacts' ? 'artifacts' : swarmTab)
+                }
+              >
+                <Maximize2 size={14} />
+              </button>
+              <button
+                type="button"
+                className="orch-ghost-btn"
+                title="Скрыть панель (Alt+S)"
+                onClick={() => setSideOpen(false)}
+              >
+                <X size={14} />
+              </button>
+            </div>
           </div>
 
           {sideMode === 'swarm' ? (
@@ -290,10 +305,13 @@ export function OrchestratorView({
               detail={state.activeDetail}
               activeTab={swarmTab}
               onTabChange={setSwarmTab}
+              selectedMemberSlug={selectedMemberSlug}
+              onSelectMember={setSelectedMemberSlug}
+              onOpenFullscreen={(t) => setFullscreenTab(t)}
+              busy={state.busy}
               onSendMessage={async (body, targetMember) => {
                 await state.sendMessage(state.activeDetail!.mission.id, body, targetMember)
               }}
-              onOpenCheckpoints={() => setSideMode('artifacts')}
             />
           ) : (
             <ArtifactsSidePane
@@ -318,6 +336,48 @@ export function OrchestratorView({
             />
           )}
         </aside>
+      )}
+
+      {fullscreenTab && state.activeDetail && (
+        <SwarmFullscreenModal
+          detail={state.activeDetail}
+          initialTab={fullscreenTab}
+          busy={state.busy}
+          onClose={() => setFullscreenTab(null)}
+          onSendMessage={async (body, targetSlug) => {
+            await state.sendMessage(state.activeDetail!.mission.id, body, targetSlug)
+          }}
+          onAddComment={async (artifactId, sectionId, body) => {
+            await state.addComment(state.activeDetail!.mission.id, artifactId, sectionId, body)
+          }}
+          onRequestChanges={async (feedback) => {
+            await state.requestMissionChanges(state.activeDetail!.mission.id, feedback)
+          }}
+          onApprove={async () => {
+            await state.approveMission(state.activeDetail!.mission.id)
+          }}
+        />
+      )}
+
+      {fullscreenTab && state.activeDetail && (
+        <SwarmFullscreenModal
+          detail={state.activeDetail}
+          initialTab={fullscreenTab}
+          busy={state.busy}
+          onClose={() => setFullscreenTab(null)}
+          onSendMessage={async (body, targetSlug) => {
+            await state.sendMessage(state.activeDetail!.mission.id, body, targetSlug)
+          }}
+          onAddComment={async (artifactId, sectionId, body) => {
+            await state.addComment(state.activeDetail!.mission.id, artifactId, sectionId, body)
+          }}
+          onRequestChanges={async (feedback) => {
+            await state.requestMissionChanges(state.activeDetail!.mission.id, feedback)
+          }}
+          onApprove={async () => {
+            await state.approveMission(state.activeDetail!.mission.id)
+          }}
+        />
       )}
 
       {memoryOpen && (

@@ -1803,6 +1803,8 @@ export function useWorkspace() {
       patch.planner !== undefined ||
       patch.executor !== undefined ||
       patch.finalReview !== undefined ||
+      patch.reviewPolicy !== undefined ||
+      patch.executionMode !== undefined ||
       patch.scope !== undefined
     if (needsBackendCall) {
       await call('orchestrator', {
@@ -1814,6 +1816,8 @@ export function useWorkspace() {
         ...(patch.planner ? { planner: patch.planner } : {}),
         ...(patch.executor ? { executor: patch.executor } : {}),
         ...(patch.finalReview !== undefined ? { finalReview: patch.finalReview } : {}),
+        ...(patch.reviewPolicy !== undefined ? { review_policy: patch.reviewPolicy } : {}),
+        ...(patch.executionMode !== undefined ? { execution_mode: patch.executionMode } : {}),
         ...(patch.scope !== undefined ? { scope: patch.scope } : {})
       })
       await scheduleRefresh(false, true)
@@ -2209,5 +2213,7 @@ export type OrchestratorPatch = {
   planner?: OrchestratorRoleConfig
   executor?: OrchestratorRoleConfig
   finalReview?: boolean
+  reviewPolicy?: 'request_review' | 'agent_decides' | 'always_proceed'
+  executionMode?: 'planning' | 'fast'
   scope?: number
 }

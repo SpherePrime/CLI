@@ -13,6 +13,8 @@ import { TodoPanel } from './TodoPanel'
 import { GoalButton } from '../goal/GoalButton'
 import { GameDevButton } from './GameDevButton'
 import { StrictVerifyButton } from './StrictVerifyButton'
+import { OrchestratorChatButton } from './OrchestratorChatButton'
+import { ChatOrchestratorBar } from './ChatOrchestratorBar'
 import { Select } from '../../components/Select'
 import { ProjectPicker } from './ProjectPicker'
 import { useI18n } from '../../i18n'
@@ -563,6 +565,19 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
         />
       )}
       <QueuePanel key={key} workspace={w} />
+      {!isDesigner && (
+        <ChatOrchestratorBar
+          workspace={w}
+          draftText={text}
+          onClearSlash={() => {
+            editRevision.current++
+            setText((cur) => cur.replace(/^\s*\/(swarm|boost|teamwork|plan)\s*/i, ''))
+          }}
+          onOpenGraph={() =>
+            window.dispatchEvent(new CustomEvent('prime:open-chat-orchestrator'))
+          }
+        />
+      )}
       {w.session?.todos?.length ? <TodoPanel todos={w.session.todos} /> : null}
       {conversation.state !== 'off' && !callOpen && (
         <ConversationCallPill
@@ -729,6 +744,26 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             {!isDesigner && <GoalButton workspace={w} />}
             {!isDesigner && <GameDevButton workspace={w} />}
             {!isDesigner && <StrictVerifyButton workspace={w} />}
+            {!isDesigner && (
+              <OrchestratorChatButton
+                workspace={w}
+                draftText={text}
+                onInsertCommand={(cmd) => {
+                  editRevision.current++
+                  setText((cur) => {
+                    const stripped = cur.replace(/^\s*\/(swarm|boost|teamwork|plan)\s*/i, '')
+                    return `${cmd} ${stripped}`
+                  })
+                  textarea.current?.focus()
+                }}
+                onOpenGraph={() =>
+                  window.dispatchEvent(new CustomEvent('prime:open-chat-orchestrator'))
+                }
+                onOpenCenter={() =>
+                  window.dispatchEvent(new CustomEvent('prime:open-orchestrator-center'))
+                }
+              />
+            )}
           </div>
           <div className="composer-actions">
             <ModelControl workspace={w} />
