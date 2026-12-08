@@ -188,8 +188,8 @@ export function ProjectRail({
       </button>
       <button
         className={`icon ${customAgentsOpen ? 'active' : ''}`}
-        title={t('Центр оркестрации (Ctrl+E)')}
-        aria-label={t('Центр оркестрации')}
+        title={t('Агенты (Ctrl+E)')}
+        aria-label={t('Агенты')}
         aria-pressed={customAgentsOpen}
         disabled={w.info.runtime !== 'ready'}
         onClick={onCustomAgents}

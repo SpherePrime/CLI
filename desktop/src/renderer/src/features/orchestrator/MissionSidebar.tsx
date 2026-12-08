@@ -93,12 +93,11 @@ export function MissionSidebar({
   }
 
   return (
-    <aside className="orch-sidebar" aria-label="Менеджер агентов">
+    <aside className="orch-sidebar" aria-label="Агенты и миссии">
       <div className="orch-sidebar-head">
         <div className="orch-sidebar-title">
           <Sparkles size={15} className="orch-accent-icon" />
-          <span>Менеджер агентов</span>
-          <span className="orch-version-pill">v2</span>
+          <span>Миссии из чата</span>
         </div>
         <button
           type="button"

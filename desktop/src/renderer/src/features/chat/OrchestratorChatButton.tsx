@@ -328,7 +328,7 @@ export function OrchestratorChatButton({
                   onOpenCenter()
                 }}
               >
-                <span>{t('Центр (Ctrl+E)')}</span>
+                <span>{t('Агенты (Ctrl+E)')}</span>
               </button>
             </div>
           </div>

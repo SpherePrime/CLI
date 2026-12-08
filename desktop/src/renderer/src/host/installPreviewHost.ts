@@ -1777,12 +1777,33 @@ export function installPreviewHost() {
             : request.patch.enabled === true && current.status === 'paused'
               ? 'idle'
               : request.patch.status || current.status
+        const nextTrigger =
+          request.patch.trigger_type !== undefined
+            ? request.patch.trigger_type
+            : current.trigger_type
+        const nextInterval =
+          request.patch.interval_minutes !== undefined
+            ? request.patch.interval_minutes
+            : current.interval_minutes
+        const scheduleChanged =
+          request.patch.trigger_type !== undefined ||
+          request.patch.interval_minutes !== undefined ||
+          request.patch.cron_expr !== undefined ||
+          request.patch.enabled === true
+        const nextRunAt = scheduleChanged
+          ? nextTrigger === 'interval' || nextTrigger === 'monitor'
+            ? nowSec() + Math.max(1, nextInterval || (nextTrigger === 'monitor' ? 5 : 1)) * 60
+            : nextTrigger === 'cron'
+              ? nowSec() + 900
+              : 0
+          : current.next_run_at
         const updated: CustomAgent = {
           ...current,
           ...request.patch,
           id: current.id,
           enabled: nextEnabled,
           status: nextStatus,
+          next_run_at: nextRunAt,
           updated_at: nowSec()
         }
         customAgents = customAgents.map((item) => (item.id === updated.id ? updated : item))

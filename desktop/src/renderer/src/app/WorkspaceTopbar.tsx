@@ -79,7 +79,7 @@ export function WorkspaceTopbar({
       <div className="breadcrumbs" title={status}>
         <span className={`dot ${ready ? 'green' : 'amber'}`} aria-hidden="true" />
         {customAgentsOpen ? (
-          <strong>{t('Центр оркестрации')}</strong>
+          <strong>{t('Агенты')}</strong>
         ) : (
           <>
             <span className="breadcrumb-project">{projectName || t('Рабочее пространство')}</span>

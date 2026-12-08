@@ -332,3 +332,46 @@ func TestRunWorkflowAutoAndExplicitEntryExecution(t *testing.T) {
 	_, err = svc.RunWorkflow(ctx, wfExplicit.ID, "should fail")
 	require.Error(t, err)
 }
+
+func TestWorkflowEntryScheduleUpdateRecalculatesNextRunAndTriggersChain(t *testing.T) {
+	ctx := context.Background()
+	store, err := OpenStore(t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.Close() })
+	require.NoError(t, store.EnsureDefaults(ctx))
+
+	exec := &mockExecutor{
+		handler: func(_ context.Context, _ ExecuteRequest, _ int) (ExecuteResult, error) {
+			return ExecuteResult{OutputText: "scheduled-ok"}, nil
+		},
+	}
+	svc := NewService(store, exec, &mockModelCatalog{models: testCatalog()}, &mockEventSink{})
+
+	wf, err := svc.CreateWorkflow(ctx, CreateWorkflowInput{Name: "Scheduled Flow"})
+	require.NoError(t, err)
+	entry, err := svc.CreateAgent(ctx, CreateAgentInput{
+		Name:       "Flow Entry",
+		WorkflowID: wf.ID,
+	})
+	require.NoError(t, err)
+	_, err = svc.UpdateWorkflow(ctx, wf.ID, UpdateWorkflowPatch{EntryAgentID: &entry.ID})
+	require.NoError(t, err)
+
+	trig := TriggerInterval
+	mins := 15
+	updated, err := svc.UpdateAgent(ctx, entry.ID, UpdateAgentPatch{
+		TriggerType:     &trig,
+		IntervalMinutes: &mins,
+	})
+	require.NoError(t, err)
+	require.Greater(t, updated.NextRunAt, time.Now().Unix())
+
+	updated.NextRunAt = time.Now().Unix() - 5
+	require.NoError(t, store.UpdateAgentRuntimeState(ctx, updated))
+
+	svc.schedulerTick(ctx)
+	require.Eventually(t, func() bool {
+		runs, listErr := store.ListRuns(ctx, entry.ID, 10)
+		return listErr == nil && len(runs) == 1 && runs[0].TriggerReason == "workflow:"+wf.Slug && runs[0].Status == RunPassed
+	}, 2*time.Second, 10*time.Millisecond)
+}

@@ -38,7 +38,15 @@ import './customAgents.css'
 
 type MobilePane = 'roster' | 'workspace' | 'inspector'
 
-export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
+export function CustomAgentsView({
+  workspace,
+  initialWorkflowId = '',
+  initialInspectorAgentId = ''
+}: {
+  workspace: Workspace
+  initialWorkflowId?: string
+  initialInspectorAgentId?: string
+}) {
   const { t } = useI18n()
   const state = useCustomAgents()
   const [query, setQuery] = useState('')
@@ -65,6 +73,20 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
   const activeWorkflow = state.activeWorkflow
   const activeWorkflowId = activeWorkflow?.id || state.activeWorkflowId || 'default'
   const { setSelectedChainId } = state
+
+  useEffect(() => {
+    if (initialWorkflowId) {
+      state.setActiveWorkflowId(initialWorkflowId)
+    }
+  }, [initialWorkflowId])
+
+  useEffect(() => {
+    if (initialInspectorAgentId) {
+      state.setSelectedAgentId(initialInspectorAgentId)
+      setInspectorOpen(true)
+      setMobilePane('inspector')
+    }
+  }, [initialInspectorAgentId])
 
   useEffect(() => {
     setSelectedChainId('')

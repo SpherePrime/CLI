@@ -906,10 +906,22 @@ func (s *Service) schedulerTick(ctx context.Context) {
 		if s.isAgentActive(agent.ID) {
 			continue
 		}
-		_, _ = s.Dispatch(ctx, DispatchRequest{
+		dispatchReq := DispatchRequest{
 			AgentID:       agent.ID,
 			TriggerReason: "schedule:" + agent.TriggerType,
-		})
+		}
+		if wfID := strings.TrimSpace(agent.WorkflowID); wfID != "" {
+			if wf, wfErr := s.store.GetWorkflow(ctx, wfID); wfErr == nil {
+				if !wf.Enabled {
+					continue
+				}
+				if wf.EntryAgentID == agent.ID || wf.EntryAgentID == agent.Slug {
+					dispatchReq.TriggerReason = "workflow:" + wf.Slug
+					dispatchReq.ChainID = "wf-" + wf.Slug + "-" + uuid.NewString()[:8]
+				}
+			}
+		}
+		_, _ = s.Dispatch(ctx, dispatchReq)
 	}
 }
 

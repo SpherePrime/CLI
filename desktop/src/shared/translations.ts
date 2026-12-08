@@ -1457,6 +1457,7 @@ export const english: Record<string, string> = {
   'Свои агенты': 'Custom agents',
   'Центр оркестрации': 'Orchestrator Center',
   'Центр оркестрации (Ctrl+E)': 'Orchestrator Center (Ctrl+E)',
+  'Агенты (Ctrl+E)': 'Agents (Ctrl+E)',
   'Режим оркестратора': 'Orchestrator mode',
   'Режим оркестратора (Antigravity): планировщик + исполнитель, /swarm и граф связей (Alt+S)':
     'Orchestrator mode: planner + executor, /swarm and connection graph (Alt+S)',

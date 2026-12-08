@@ -21,6 +21,8 @@ import { MessageItem } from '../../src/renderer/src/features/chat/MessageItem'
 import { ChatOrchestratorBar } from '../../src/renderer/src/features/chat/ChatOrchestratorBar'
 import { SwarmGraphStage } from '../../src/renderer/src/features/orchestrator/SwarmGraphStage'
 import { computeHiveLayout, computeMentionEdgeCurve, computeMentionsLayout } from '../../src/renderer/src/features/orchestrator/swarmGraphLayout'
+import { ChainMonitorView } from '../../src/renderer/src/features/orchestrator/ChainMonitorView'
+import { AllAgentsDirectory } from '../../src/renderer/src/features/orchestrator/AllAgentsDirectory'
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 import type { Message } from '../../src/shared/contracts'
 import type { ModelCapability } from '../../src/renderer/src/features/models/useModelCapabilities'
@@ -454,6 +456,102 @@ describe('OrchestratorSettings UI', () => {
     expect(bypass).not.toBeNull()
     const midX = (bypass!.startX + 2 * bypass!.cx + bypass!.endX) / 4
     expect(Math.abs(midX)).toBeGreaterThan(95)
+  })
+
+  it('renders ChainMonitorView with schedule controls and AllAgentsDirectory with live workspace', () => {
+    const wf = {
+      id: 'wf-1',
+      slug: 'release-watch',
+      name: 'Мониторинг релизов',
+      description: 'Отслеживание тегов',
+      enabled: true,
+      created_by: 'user',
+      entry_agent_id: 'a1',
+      layout_json: '',
+      created_at: 1000,
+      updated_at: 1000
+    }
+    const agents = [
+      {
+        id: 'a1',
+        slug: 'monitor-node',
+        name: 'Монитор',
+        description: '',
+        role: 'worker' as const,
+        system_prompt: 'Check tags',
+        memory: '',
+        model_mode: 'auto' as const,
+        provider_id: '',
+        model_id: '',
+        reasoning_mode: '',
+        auto_model_hint: '',
+        allowed_tools: [],
+        workspace_path: '',
+        workflow_id: 'wf-1',
+        enabled: true,
+        created_by: 'user',
+        trigger_type: 'interval' as const,
+        interval_minutes: 15,
+        cron_expr: '',
+        monitor_kind: '' as const,
+        monitor_target: '',
+        monitor_last_hash: '',
+        monitor_last_snapshot: '',
+        acceptance_criteria: '',
+        deterministic_checks: [],
+        verifier_agent_id: '',
+        next_agent_id: '',
+        max_rework_attempts: 3,
+        strict_verify: false,
+        status: 'idle' as const,
+        last_error: '',
+        last_run_at: 1000,
+        next_run_at: 1900,
+        created_at: 1000,
+        updated_at: 1000
+      }
+    ]
+    const monitorHtml = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ChainMonitorView
+          workflows={[wf]}
+          agents={agents}
+          runs={[]}
+          busy={false}
+          onOpenChain={vi.fn()}
+          onOpenGraph={vi.fn()}
+          onRunWorkflow={vi.fn(async () => {})}
+          onCancelRun={vi.fn(async () => {})}
+          onUpdateWorkflow={vi.fn(async () => {})}
+          onUpdateAgent={vi.fn(async () => {})}
+          onCreateWorkflow={vi.fn()}
+        />
+      </I18nProvider>
+    )
+    expect(monitorHtml).toContain('Мониторинг релизов')
+    expect(monitorHtml).toContain('По расписанию')
+    expect(monitorHtml).toContain('Каждые 15 мин')
+
+    const dirHtml = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <AllAgentsDirectory
+          agents={agents}
+          workflows={[wf]}
+          runs={[]}
+          blackboard={[]}
+          selectedAgentId="a1"
+          onSelectAgent={vi.fn()}
+          onRunAgent={vi.fn(async () => {})}
+          onCancelRun={vi.fn(async () => {})}
+          onPostBlackboard={vi.fn(async () => {})}
+          onOpenAgentSettings={vi.fn()}
+          onUpdateAgent={vi.fn(async () => {})}
+          onCreateAgent={vi.fn()}
+        />
+      </I18nProvider>
+    )
+    expect(dirHtml).toContain('@monitor-node')
+    expect(dirHtml).toContain('Живой ход и чат')
   })
 })
 

@@ -283,6 +283,9 @@ func (s *Service) UpdateAgent(ctx context.Context, idOrSlug string, patch Update
 	if patch.CronExpr != nil {
 		existing.CronExpr = *patch.CronExpr
 	}
+	if patch.TriggerType != nil || patch.IntervalMinutes != nil || patch.CronExpr != nil || (patch.Enabled != nil && *patch.Enabled) {
+		existing.NextRunAt = computeNextRunAt(existing, time.Now().Unix())
+	}
 	if patch.MonitorKind != nil {
 		existing.MonitorKind = *patch.MonitorKind
 	}
