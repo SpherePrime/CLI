@@ -1282,7 +1282,7 @@ if not exist "%PKG%\!NAME!" (
     echo  ERROR: could not create the archive for !NAME!
     exit /b 1
 )
-set "ASSETS=!ASSETS! %PKG%\!NAME!"
+echo "!ASSETS!" | findstr /i /c:"%PKG%\!NAME!" >nul 2>&1 || set "ASSETS=!ASSETS! %PKG%\!NAME!"
 set /a COUNT+=1
 exit /b 0
 
@@ -1584,19 +1584,30 @@ if /I "%CMD%"=="draft" set "GH_ARGS=--draft"
 gh release view "%TAG%" >nul 2>&1
 if errorlevel 1 (
     echo.
-    echo  Creating the release from the local archives ...
-    gh release create "%TAG%" --verify-tag --title "%TAG%" --notes-file "%NOTES%" !GH_ARGS! !ASSETS!
+    echo  Creating release %TAG% ...
+    gh release create "%TAG%" --verify-tag --title "%TAG%" --notes-file "%NOTES%" !GH_ARGS!
 ) else (
     echo.
-    echo  Release %TAG% exists, uploading the archives again ...
-    gh release upload "%TAG%" --clobber !ASSETS!
-    if not errorlevel 1 gh release edit "%TAG%" --notes-file "%NOTES%"
+    echo  Release %TAG% exists, updating notes ...
+    gh release edit "%TAG%" --notes-file "%NOTES%"
 )
 if errorlevel 1 (
     echo.
-    echo ERROR: could not publish the release.
-    echo        Re-run this script to retry the upload.
+    echo ERROR: could not create or update release %TAG%.
+    echo        Re-run this script to retry.
     exit /b 1
+)
+
+echo.
+echo  Uploading local archives to %TAG% ...
+for %%A in (!ASSETS!) do (
+    call :upload_release_asset "%TAG%" "%%~A"
+    if errorlevel 1 (
+        echo.
+        echo ERROR: could not upload %%~nxA to %TAG%.
+        echo        Re-run this script to retry the upload.
+        exit /b 1
+    )
 )
 
 set "LINUX_DISPATCHED=0"
@@ -1627,6 +1638,22 @@ echo  CLI archives and checksums: built here.
 if "!DESKTOP_RELEASE!"=="1" echo  Desktop Windows signed setup and latest.json: built here.
 if "!LINUX_DISPATCHED!"=="1" echo  Desktop Linux packages: Release workflow, about fifteen minutes. Watch: gh run watch
 exit /b 0
+
+:upload_release_asset
+set "UP_TAG=%~1"
+set "UP_FILE=%~2"
+set "UP_NAME=%~nx2"
+set "UP_TRY=0"
+:upload_release_asset_retry
+set /a UP_TRY+=1
+echo    Uploading !UP_NAME! ^(attempt !UP_TRY!/3^)...
+gh release upload "!UP_TAG!" --clobber "!UP_FILE!"
+if not errorlevel 1 exit /b 0
+if !UP_TRY! GEQ 3 exit /b 1
+echo    Upload failed for !UP_NAME!, clearing partial asset and retrying...
+gh release delete-asset "!UP_TAG!" "!UP_NAME!" --yes >nul 2>&1
+timeout /t 3 /nobreak >nul 2>&1
+goto upload_release_asset_retry
 
 rem ---------------------------------------------------------------------------
 rem ---------------------------------------------------------------------------

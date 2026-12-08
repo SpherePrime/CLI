@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 const tag = process.argv[2]
 if (!/^v\d+\.\d+\.\d+$/.test(tag || '')) throw new Error('A stable release tag is required')
 const repository = 'SpherePrime/CLI'
@@ -31,5 +31,20 @@ try {
 const platforms = { ...published, ...staged }
 await writeFile(join(directory, 'latest.json'), JSON.stringify({ version, platforms }, null, 2) + '\n')
 const assets = (await readdir(directory)).filter((name) => name === 'latest.json' || /\.(exe|AppImage|deb|rpm|sig)$/.test(name))
-execFileSync('gh', ['release', 'upload', tag, ...assets.map((name) => join(directory, name)), '--repo', repository, '--clobber'], { stdio: 'inherit' })
+for (const name of assets) {
+  const filePath = join(directory, name)
+  let uploaded = false
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = spawnSync('gh', ['release', 'upload', tag, filePath, '--repo', repository, '--clobber'], { stdio: 'inherit' })
+    if (res.status === 0) {
+      uploaded = true
+      break
+    }
+    if (attempt < 3) {
+      spawnSync('gh', ['release', 'delete-asset', tag, name, '--repo', repository, '--yes'], { stdio: 'ignore' })
+      await new Promise((resolve) => setTimeout(resolve, 3000))
+    }
+  }
+  if (!uploaded) throw new Error(`Failed to upload ${name} to ${tag}`)
+}
 console.log(`latest.json ${version}: ${Object.keys(platforms).sort().join(', ')}`)
