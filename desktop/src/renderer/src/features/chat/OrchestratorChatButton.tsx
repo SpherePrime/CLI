@@ -4,6 +4,7 @@ import {
   Hexagon,
   Layers,
   Maximize2,
+  Settings2,
   ShieldCheck,
   Sparkles,
   Wand2,
@@ -207,17 +208,34 @@ export function OrchestratorChatButton({
                   </small>
                 </div>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-label={t('Включить режим оркестратора')}
-                aria-checked={enabled}
-                disabled={saving}
-                className={`orch-chat-switch ${enabled ? 'is-on' : ''}`}
-                onClick={() => void toggleEnabled()}
-              >
-                <span className="orch-chat-switch-thumb" aria-hidden="true" />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  className="orch-chat-ghost-btn"
+                  style={{ padding: '5px 7px', minHeight: 26 }}
+                  title={t('Настройки оркестратора')}
+                  aria-label={t('Настройки оркестратора')}
+                  onClick={() => {
+                    setOpen(false)
+                    window.dispatchEvent(
+                      new CustomEvent('prime:open-settings', { detail: { tab: 'orchestrator' } })
+                    )
+                  }}
+                >
+                  <Settings2 size={13} />
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label={t('Включить режим оркестратора')}
+                  aria-checked={enabled}
+                  disabled={saving}
+                  className={`orch-chat-switch ${enabled ? 'is-on' : ''}`}
+                  onClick={() => void toggleEnabled()}
+                >
+                  <span className="orch-chat-switch-thumb" aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             <div className="orch-chat-pop-section">

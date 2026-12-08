@@ -541,7 +541,10 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const sidebarPanel = (
     <Sidebar
       workspace={navWorkspace}
-      onSettings={() => setModal('settings')}
+      onSettings={() => {
+        setSettingsTab('appearance')
+        setModal('settings')
+      }}
       onPlugins={() => setModal('plugins')}
       onRemote={() => setModal('remote')}
       onJobs={() => setModal('jobs')}
@@ -607,7 +610,10 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             <ProjectRail
               workspace={navWorkspace}
               onCommands={() => setModal('commands')}
-              onSettings={() => setModal('settings')}
+              onSettings={() => {
+                setSettingsTab('appearance')
+                setModal('settings')
+              }}
               onJobs={() => setModal('jobs')}
               onTools={() => {
                 setActiveView('workspace')
@@ -646,7 +652,10 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           <OrchestratorView
             workspace={navWorkspace}
             onOpenEditor={() => setActiveView('workspace')}
-            onOpenSettings={() => setModal('settings')}
+            onOpenSettings={() => {
+              setSettingsTab('orchestrator')
+              setModal('settings')
+            }}
           />
         ) : (
           <>

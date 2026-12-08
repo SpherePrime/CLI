@@ -13,13 +13,13 @@ export interface ViewportState {
 
 export type WorkflowLinkKind = 'next' | 'verifier'
 
-export const WORKFLOW_NODE_WIDTH = 256
-export const WORKFLOW_NODE_HEIGHT = 176
+export const WORKFLOW_NODE_WIDTH = 276
+export const WORKFLOW_NODE_HEIGHT = 192
 export const WORKFLOW_LAYOUT_STORAGE_KEY = 'prime.customAgents.layout.v1'
 
-export const PORT_IN_OFFSET_Y = 88
-export const PORT_NEXT_OFFSET_Y = 132
-export const PORT_VERIFIER_OFFSET_Y = 160
+export const PORT_IN_OFFSET_Y = 96
+export const PORT_NEXT_OFFSET_Y = 146
+export const PORT_VERIFIER_OFFSET_Y = 174
 
 const COLUMN_GAP = 368
 const ROW_GAP = 224

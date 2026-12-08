@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   Bot,
@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   SlidersHorizontal,
+  Square,
   Trash2,
   Users
 } from 'lucide-react'
@@ -29,7 +30,7 @@ import {
 import { CreateAgentDialog } from './CreateAgentDialog'
 import { CreateWorkflowDialog } from './CreateWorkflowDialog'
 import { GlobalMemoryDialog } from './GlobalMemoryDialog'
-import type { AgentPreset, RoleFilter } from './presentation'
+import { isActiveRunStatus, type AgentPreset, type RoleFilter } from './presentation'
 import { SwarmDialog } from './SwarmDialog'
 import { useCustomAgents } from './useCustomAgents'
 import type { PendingWorkflowLink } from './WorkflowCanvas'
@@ -48,6 +49,8 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
   const [confirmDeleteWorkflow, setConfirmDeleteWorkflow] = useState(false)
   const [deleteWorkflowAgents, setDeleteWorkflowAgents] = useState(false)
   const [runningWorkflow, setRunningWorkflow] = useState(false)
+  const [chainPrompt, setChainPrompt] = useState('')
+  const [liveDrawerOpen, setLiveDrawerOpen] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
   const [swarmOpen, setSwarmOpen] = useState(false)
   const [lastSwarmResult, setLastSwarmResult] = useState<SwarmResult | null>(null)
@@ -61,6 +64,12 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
   const latestRun = state.agentRuns[0] || null
   const activeWorkflow = state.activeWorkflow
   const activeWorkflowId = activeWorkflow?.id || state.activeWorkflowId || 'default'
+  const { setSelectedChainId } = state
+
+  useEffect(() => {
+    setSelectedChainId('')
+    setLiveDrawerOpen(false)
+  }, [activeWorkflowId, setSelectedChainId])
 
   const workflowNodeCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -106,15 +115,40 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
     }
   }
 
+  const activeWorkflowRuns = useMemo(() => {
+    const wfAgentIds = new Set(
+      state.agents
+        .filter((a) => (a.workflow_id || 'default') === activeWorkflowId)
+        .map((a) => a.id)
+    )
+    return state.runs.filter(
+      (r) =>
+        isActiveRunStatus(r.status) &&
+        ((state.selectedChainId && r.chain_id === state.selectedChainId) ||
+          wfAgentIds.has(r.agent_id))
+    )
+  }, [state.agents, state.runs, state.selectedChainId, activeWorkflowId])
+
   const handleRunWorkflow = async () => {
     if (!activeWorkflow || runningWorkflow || activeWorkflowAgentsCount === 0) return
     setRunningWorkflow(true)
     try {
-      await state.runWorkflow(activeWorkflow.id)
-      setWorkspaceTab('tasks')
+      const started = await state.runWorkflow(activeWorkflow.id, chainPrompt.trim() || undefined)
+      if (started?.agent_id) {
+        state.setSelectedAgentId(started.agent_id)
+      }
+      setChainPrompt('')
+      setWorkspaceTab('chain')
+      setLiveDrawerOpen(true)
       setMobilePane('workspace')
     } finally {
       setRunningWorkflow(false)
+    }
+  }
+
+  const handleStopWorkflowRuns = async () => {
+    for (const run of activeWorkflowRuns) {
+      await state.cancelRun(run.agent_id, run.id).catch(() => {})
     }
   }
 
@@ -220,8 +254,10 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
             <Select
               value={activeWorkflowId}
               onChange={(value) => {
-                state.setActiveWorkflowId(value)
-                setConfirmDeleteWorkflow(false)
+              state.setActiveWorkflowId(value)
+              state.setSelectedChainId('')
+              setLiveDrawerOpen(false)
+              setConfirmDeleteWorkflow(false)
               }}
               label={t('Активная цепочка')}
               options={
@@ -250,6 +286,30 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
         <div className="ca-wf-bar-actions">
           {activeWorkflow && (
             <>
+              <input
+                type="text"
+                className="ca-wf-prompt-input"
+                value={chainPrompt}
+                onChange={(e) => setChainPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    void handleRunWorkflow()
+                  }
+                }}
+                placeholder={t('Задача для запуска цепи (необязательно)…')}
+                aria-label={t('Задача для запуска цепи')}
+              />
+              {activeWorkflowRuns.length > 0 && (
+                <button
+                  type="button"
+                  className="danger ca-head-btn"
+                  onClick={() => void handleStopWorkflowRuns()}
+                >
+                  <Square size={12} aria-hidden="true" />
+                  <span>{t('Остановить цепь')}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="primary ca-head-btn"
@@ -417,7 +477,8 @@ export function CustomAgentsView({ workspace }: { workspace: Workspace }) {
             selectedChainId={state.selectedChainId}
             tab={workspaceTab}
             requestedRunsSubTab={requestedRunsSubTab}
-            onTabChange={setWorkspaceTab}
+            liveDrawerOpen={liveDrawerOpen}
+            onSetLiveDrawerOpen={setLiveDrawerOpen}
             onSelectChainId={state.setSelectedChainId}
             onSelectAgent={state.setSelectedAgentId}
             onConfigureAgent={openSettingsForAgent}

@@ -310,6 +310,26 @@ describe('OrchestratorSettings UI', () => {
     expect(enAutoInactiveHtml).toContain('Follows fast / primary model · Claude Sonnet 4')
     expect(enAutoInactiveHtml).toContain('aria-selected="false"')
   })
+
+  it('forwards verifier and isolation flags in orchestrator operation route', () => {
+    const [method, endpoint, body] = operationRoute('orchestrator', {
+      scope: 0,
+      verifier: { provider: 'openai', model: 'gpt-5.4-mini', reasoning_mode: 'high' },
+      worktree_isolation: false,
+      zero_token_parking: true,
+      checkpoints_enabled: false,
+      default_enabled: true
+    })
+    expect(method).toBe('POST')
+    expect(endpoint).toBe('config/orchestrator')
+    expect(body).toMatchObject({
+      verifier: { provider: 'openai', model: 'gpt-5.4-mini', reasoning_mode: 'high' },
+      worktree_isolation: false,
+      zero_token_parking: true,
+      checkpoints_enabled: false,
+      default_enabled: true
+    })
+  })
 })
 
 describe('ModelControl orchestrator visibility and context window', () => {

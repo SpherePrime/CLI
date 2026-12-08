@@ -142,6 +142,40 @@ describe('ToolExecutionGroup and consecutive tool message merging', () => {
     expect(html).not.toContain('has-error')
   })
 
+  it('keeps distinct orchestrator phases and executor model separate when merging turns', () => {
+    const merged = mergeConsecutiveToolMessages([
+      {
+        ...makeMsg('p1', [{ type: 'text', data: { text: 'Plan ready' } }]),
+        orchestrator_phase: 'plan',
+        model: 'gpt-5.4'
+      },
+      {
+        ...makeMsg('e1', [
+          { type: 'tool_call', data: { id: 'c1', name: 'edit', input: '{}', result: { content: 'ok' } } }
+        ]),
+        orchestrator_phase: 'execute',
+        model: 'hydrogen'
+      },
+      {
+        ...makeMsg('e2', [{ type: 'text', data: { text: 'Applied changes' } }]),
+        orchestrator_phase: 'execute',
+        model: 'hydrogen'
+      },
+      {
+        ...makeMsg('r1', [{ type: 'text', data: { text: 'Verified' } }]),
+        orchestrator_phase: 'review',
+        model: 'gpt-5.4'
+      }
+    ])
+
+    expect(merged).toHaveLength(3)
+    expect(merged.map((m) => [m.orchestrator_phase, m.model])).toEqual([
+      ['plan', 'gpt-5.4'],
+      ['execute', 'hydrogen'],
+      ['review', 'gpt-5.4']
+    ])
+  })
+
   it('does not show error summary in group header even when an inner step failed', () => {
     const html = renderToStaticMarkup(
       <I18nProvider language="en">

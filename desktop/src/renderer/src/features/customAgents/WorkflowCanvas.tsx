@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   Bot,
+  CheckCircle2,
   Crosshair,
+  Eye,
   Flag,
   Layers,
   LayoutGrid,
+  LoaderCircle,
   Minus,
   Play,
   Plus,
@@ -12,11 +16,13 @@ import {
   Settings2,
   ShieldCheck,
   Sparkles,
+  Square,
   TriangleAlert,
   X
 } from 'lucide-react'
 import type {
   CustomAgent,
+  CustomAgentRun,
   CustomWorkflow,
   ModelOption,
   UpdateCustomAgentInput
@@ -26,7 +32,9 @@ import { useI18n } from '../../i18n'
 import {
   AGENT_PRESETS,
   agentStatusMeta,
+  isActiveRunStatus,
   modelSummary,
+  runStatusMeta,
   triggerLabel,
   type AgentPreset
 } from './presentation'
@@ -78,10 +86,14 @@ export function WorkflowCanvas({
   agents,
   activeWorkflow = null,
   models,
+  runs = [],
+  activeChainId = '',
   selectedAgentId,
   onSelectAgent,
+  onInspectAgent,
   onConfigureAgent,
   onRunAgent,
+  onCancelRun,
   onUpdateAgent,
   onSaveLayout,
   onSetEntryAgent,
@@ -93,10 +105,14 @@ export function WorkflowCanvas({
   agents: CustomAgent[]
   activeWorkflow?: CustomWorkflow | null
   models: ModelOption[]
+  runs?: CustomAgentRun[]
+  activeChainId?: string
   selectedAgentId: string
   onSelectAgent: (id: string) => void
+  onInspectAgent?: (id: string) => void
   onConfigureAgent: (id: string) => void
   onRunAgent: (agentId: string) => void
+  onCancelRun?: (agentId: string, runId: string) => void
   onUpdateAgent: (agentId: string, patch: UpdateCustomAgentInput) => Promise<CustomAgent>
   onSaveLayout?: (workflowId: string, layoutJson: string) => Promise<unknown>
   onSetEntryAgent?: (workflowId: string, agentId: string) => Promise<unknown>
@@ -210,6 +226,31 @@ export function WorkflowCanvas({
     () => scopedAgents.find((item) => item.id === selectedAgentId) || null,
     [scopedAgents, selectedAgentId]
   )
+
+  const chainRuns = useMemo(() => {
+    if (!activeChainId) return []
+    const scopedIds = new Set(scopedAgents.map((a) => a.id))
+    return runs
+      .filter((r) => r.chain_id === activeChainId && scopedIds.has(r.agent_id))
+      .slice()
+      .sort((a, b) => a.started_at - b.started_at)
+  }, [runs, activeChainId, scopedAgents])
+
+  const runByAgentId = useMemo(() => {
+    const map = new Map<string, CustomAgentRun>()
+    for (const r of chainRuns) {
+      map.set(r.agent_id, r)
+    }
+    if (map.size === 0) {
+      const scopedSet = new Set(scopedAgents.map((a) => a.id))
+      for (const r of runs) {
+        if (scopedSet.has(r.agent_id) && !map.has(r.agent_id)) {
+          map.set(r.agent_id, r)
+        }
+      }
+    }
+    return map
+  }, [chainRuns, runs, scopedAgents])
 
   const persistPositions = (
     next: Record<string, NodePosition>,
@@ -765,6 +806,16 @@ export function WorkflowCanvas({
                 </span>
               </button>
             )}
+            {onInspectAgent && (
+              <button
+                type="button"
+                className="ca-wf-pill-action"
+                onClick={() => onInspectAgent(selectedAgent.id)}
+              >
+                <Eye size={12} aria-hidden="true" />
+                <span>{t('Ход работы')}</span>
+              </button>
+            )}
             <button
               type="button"
               className="ca-wf-pill-action primary"
@@ -879,6 +930,7 @@ export function WorkflowCanvas({
           </div>
         ) : (
           <>
+          <div className="ca-wf-hud-bottom">
             <div className="ca-wf-zoom-bar" role="group" aria-label={t('Управление холстом')}>
               <button
                 type="button"
@@ -930,6 +982,45 @@ export function WorkflowCanvas({
               </button>
             </div>
 
+            {chainRuns.length > 0 && (
+              <div className="ca-wf-chain-strip" role="region" aria-label={t('Ход выполнения цепочки')}>
+                <span className="ca-wf-chain-strip-label">
+                  <Activity size={12} aria-hidden="true" />
+                  <span>{t('Цепь')}</span>
+                </span>
+                <div className="ca-wf-chain-strip-nodes">
+                  {chainRuns.map((item, idx) => {
+                    const meta = runStatusMeta(item.status)
+                    const active = item.agent_id === selectedAgentId
+                    const running = isActiveRunStatus(item.status)
+                    return (
+                      <div key={item.id} className="ca-wf-chain-step-wrap">
+                        {idx > 0 && <span className="ca-wf-chain-arrow">→</span>}
+                        <button
+                          type="button"
+                          className={`ca-wf-chain-node-pill tone-${meta.tone} ${active ? 'active' : ''}`}
+                          onClick={() => {
+                            onSelectAgent(item.agent_id)
+                            onInspectAgent?.(item.agent_id)
+                          }}
+                        >
+                          {running ? (
+                            <LoaderCircle size={11} className="spin" />
+                          ) : item.status === 'passed' ? (
+                            <CheckCircle2 size={11} />
+                          ) : (
+                            <span className="ca-status-dot" />
+                          )}
+                          <span>{item.agent_name || item.agent_id}</span>
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
             <div
               className="ca-wf-world"
               style={{
@@ -967,6 +1058,13 @@ export function WorkflowCanvas({
                     selectedEdge?.kind === edge.kind
                   const isRelated =
                     edge.sourceId === selectedAgentId || edge.targetId === selectedAgentId
+                  const sourceRun = runByAgentId.get(edge.sourceId)
+                  const targetRun = runByAgentId.get(edge.targetId)
+                  const isActiveFlow = Boolean(
+                    sourceRun &&
+                      (sourceRun.status === 'passed' || isActiveRunStatus(sourceRun.status)) &&
+                      targetRun
+                  )
                   return (
                     <g key={edge.id}>
                       <path
@@ -984,7 +1082,7 @@ export function WorkflowCanvas({
                       />
                       <path
                         d={edge.path}
-                        className={`ca-wf-edge kind-${edge.kind} ${isRelated ? 'related' : ''} ${isSelected ? 'selected' : ''}`}
+                        className={`ca-wf-edge kind-${edge.kind} ${isRelated ? 'related' : ''} ${isSelected ? 'selected' : ''} ${isActiveFlow ? 'active-flow' : ''}`}
                         markerEnd={
                           edge.kind === 'next'
                             ? 'url(#ca-arrow-next)'
@@ -1048,12 +1146,19 @@ export function WorkflowCanvas({
                 const status = agentStatusMeta(agent.status)
                 const model = modelSummary(agent, models)
                 const hasTrigger = agent.trigger_type && agent.trigger_type !== 'manual'
+                const agentRun = runByAgentId.get(agent.id)
+                const runActive = Boolean(agentRun && isActiveRunStatus(agentRun.status))
+                const lastStep =
+                  agentRun?.steps && agentRun.steps.length > 0
+                    ? agentRun.steps[agentRun.steps.length - 1]
+                    : null
+                const runClass = agentRun ? `run-${agentRun.status}` : ''
 
                 return (
                   <article
                     key={agent.id}
                     data-wf-node-id={agent.id}
-                    className={`ca-wf-node role-${agent.role} ${selected ? 'selected' : ''} ${agent.enabled ? '' : 'disabled'} ${isExternal ? 'external' : ''}`}
+                    className={`ca-wf-node role-${agent.role} ${selected ? 'selected' : ''} ${agent.enabled ? '' : 'disabled'} ${isExternal ? 'external' : ''} ${runClass}`}
                     style={{
                       transform: `translate(${pos.x}px, ${pos.y}px)`
                     }}
@@ -1088,7 +1193,8 @@ export function WorkflowCanvas({
                         return
                       }
                       onSelectAgent(agent.id)
-                      onConfigureAgent(agent.id)
+                      if (onInspectAgent) onInspectAgent(agent.id)
+                      else onConfigureAgent(agent.id)
                     }}
                     onClick={() => {
                       setPortMenu(null)
@@ -1123,6 +1229,21 @@ export function WorkflowCanvas({
                         <span>{`@${agent.slug}`}</span>
                       </div>
                       <div className="ca-wf-node-actions">
+                        {onInspectAgent && (
+                          <button
+                            type="button"
+                            className="ca-wf-node-btn"
+                            title={t('Смотреть ход работы {name}', { name: agent.name })}
+                            aria-label={t('Смотреть ход работы {name}', { name: agent.name })}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onSelectAgent(agent.id)
+                              onInspectAgent(agent.id)
+                            }}
+                          >
+                            <Eye size={12} aria-hidden="true" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="ca-wf-node-btn"
@@ -1136,26 +1257,45 @@ export function WorkflowCanvas({
                         >
                           <Settings2 size={12} aria-hidden="true" />
                         </button>
-                        <button
-                          type="button"
-                          className="ca-wf-node-btn ca-wf-run-btn"
-                          title={t('Запустить {name}', { name: agent.name })}
-                          aria-label={t('Запустить {name}', { name: agent.name })}
-                          onClick={(event) => {
-                            event.stopPropagation()
-                            onSelectAgent(agent.id)
-                            onRunAgent(agent.id)
-                          }}
-                        >
-                          <Play size={12} aria-hidden="true" />
-                        </button>
+                        {runActive && agentRun && onCancelRun ? (
+                          <button
+                            type="button"
+                            className="ca-wf-node-btn danger"
+                            title={t('Остановить {name}', { name: agent.name })}
+                            aria-label={t('Остановить {name}', { name: agent.name })}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onCancelRun(agent.id, agentRun.id)
+                            }}
+                          >
+                            <Square size={11} aria-hidden="true" />
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="ca-wf-node-btn ca-wf-run-btn"
+                            title={t('Запустить {name}', { name: agent.name })}
+                            aria-label={t('Запустить {name}', { name: agent.name })}
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              onSelectAgent(agent.id)
+                              onRunAgent(agent.id)
+                            }}
+                          >
+                            <Play size={12} aria-hidden="true" />
+                          </button>
+                        )}
                       </div>
                     </header>
 
                     <div className="ca-wf-node-body">
                       <div className="ca-wf-node-row">
                         <span className={`ca-status-badge tone-${status.tone}`}>
-                          <span className="ca-status-dot" aria-hidden="true" />
+                          {runActive ? (
+                            <LoaderCircle size={10} className="spin" aria-hidden="true" />
+                          ) : (
+                            <span className="ca-status-dot" aria-hidden="true" />
+                          )}
                           {t(status.label)}
                         </span>
                         <span
@@ -1170,10 +1310,44 @@ export function WorkflowCanvas({
                         <span className="ca-chip ca-chip-muted" title={model}>
                           {model === 'Авто' ? t('Авто') : model}
                         </span>
-                        <span className="ca-chip ca-chip-muted">
+                        <span className="ca-chip ca-chip-muted" title={qualityBadge(agent)}>
                           {qualityBadge(agent)}
                         </span>
                       </div>
+
+                      {agentRun ? (
+                        <button
+                          type="button"
+                          className={`ca-wf-node-live ${runActive ? 'is-active' : `is-${agentRun.status}`}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onSelectAgent(agent.id)
+                            onInspectAgent?.(agent.id)
+                          }}
+                          title={lastStep?.title || agentRun.output_text || agentRun.error || ''}
+                        >
+                          {runActive ? (
+                            <LoaderCircle size={11} className="spin" />
+                          ) : agentRun.status === 'passed' ? (
+                            <CheckCircle2 size={11} />
+                          ) : (
+                            <TriangleAlert size={11} />
+                          )}
+                          <span>
+                            {lastStep
+                              ? lastStep.title
+                              : agentRun.error
+                                ? agentRun.error
+                                : agentRun.status === 'passed'
+                                  ? t('Выполнено · открыть отчёт')
+                                  : t('В процессе…')}
+                          </span>
+                        </button>
+                      ) : (
+                        <div className="ca-wf-node-live is-idle">
+                          <span>{t('Кликните, чтобы выбрать или открыть ход')}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="ca-wf-node-footer">

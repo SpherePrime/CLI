@@ -1156,6 +1156,10 @@ export function installPreviewHost() {
           if (!args.executor.provider && !args.executor.model) delete nextOrch.executor
           else nextOrch.executor = { ...args.executor }
         }
+        if (args?.verifier) {
+          if (!args.verifier.provider && !args.verifier.model) delete nextOrch.verifier
+          else nextOrch.verifier = { ...args.verifier }
+        }
         if (args?.finalReview !== undefined) {
           nextOrch.final_review = Boolean(args.finalReview)
         }
@@ -1164,6 +1168,15 @@ export function installPreviewHost() {
         }
         if (args?.execution_mode !== undefined) {
           nextOrch.execution_mode = args.execution_mode
+        }
+        if (args?.worktree_isolation !== undefined) {
+          nextOrch.worktree_isolation = Boolean(args.worktree_isolation)
+        }
+        if (args?.zero_token_parking !== undefined) {
+          nextOrch.zero_token_parking = Boolean(args.zero_token_parking)
+        }
+        if (args?.checkpoints_enabled !== undefined) {
+          nextOrch.checkpoints_enabled = Boolean(args.checkpoints_enabled)
         }
         config.orchestrator = nextOrch
         emit({ workspaceId, type: 'config_changed', payload: {} })
@@ -2453,46 +2466,166 @@ export function installPreviewHost() {
         if (!entry.enabled) {
           throw new Error(`Стартовый агент ${entry.name} отключён`)
         }
-        const started = nowSec()
         const chainId = `wf-${wf.slug}-${Date.now()}`
-        const runId = `crun-${Date.now()}`
-        const chosen = customModels[0]
-        const run: CustomAgentRun = {
-          id: runId,
-          agent_id: entry.id,
-          agent_name: entry.name,
-          agent_role: entry.role,
-          chain_id: chainId,
-          parent_run_id: '',
-          trigger_reason: `workflow:${wf.slug}`,
-          input_prompt: request.prompt || '',
-          status: 'passed',
-          attempt: 1,
-          resolved_provider: chosen.provider_id,
-          resolved_model: chosen.model_id,
-          resolved_reasoning: chosen.default_reasoning_mode || 'medium',
-          auto_model_reason: `Запуск цепочки «${wf.name}» со стартового узла «${entry.name}».`,
-          output_text: `Цепочка «${wf.name}» выполнена (старт: ${entry.name}).`,
-          verifier_verdict: entry.strict_verify ? 'PASS' : '',
-          verifier_feedback: entry.strict_verify ? 'VERDICT: PASS' : '',
-          deterministic_report: '',
-          monitor_diff: '',
-          steps: [
-            {
-              kind: 'execute',
-              title: `Старт цепочки «${wf.name}»`,
-              detail: entry.name,
+        const scheduleNode = (
+          node: CustomAgent,
+          parentRunId: string,
+          promptText: string,
+          depth: number
+        ): CustomAgentRun => {
+          const started = nowSec()
+          const runId = `crun-${Date.now()}-${depth}`
+          const chosen = customModels[depth % customModels.length] || customModels[0]
+          const initialRun: CustomAgentRun = {
+            id: runId,
+            agent_id: node.id,
+            agent_name: node.name,
+            agent_role: node.role,
+            chain_id: chainId,
+            parent_run_id: parentRunId,
+            trigger_reason: depth === 0 ? `workflow:${wf.slug}` : `chain:${node.slug}`,
+            input_prompt: promptText,
+            status: 'running',
+            attempt: 1,
+            resolved_provider: chosen.provider_id,
+            resolved_model: chosen.model_id,
+            resolved_reasoning: chosen.default_reasoning_mode || 'medium',
+            auto_model_reason: `Выбрана модель ${chosen.name} для узла «${node.name}».`,
+            output_text: '',
+            verifier_verdict: '',
+            verifier_feedback: '',
+            deterministic_report: '',
+            monitor_diff: '',
+            steps: [],
+            error: '',
+            started_at: started,
+            finished_at: 0
+          }
+          customAgentRuns = [initialRun, ...customAgentRuns]
+          const runningNode: CustomAgent = { ...node, status: 'running', updated_at: started }
+          customAgents = customAgents.map((a) => (a.id === node.id ? runningNode : a))
+          emitCustom('agent.status', node.id, '', '', structuredClone(runningNode))
+          emitCustom('run.started', node.id, runId, chainId, structuredClone(initialRun))
+
+          const t1 = setTimeout(() => {
+            const step1 = {
+              kind: 'tool_call',
+              title: `Анализ задачи узлом ${node.name}`,
+              detail: promptText || `Выполнение по роли ${node.role}`,
               status: 'ok',
-              timestamp: started
+              timestamp: nowSec()
             }
-          ],
-          error: '',
-          started_at: started,
-          finished_at: started
+            customAgentRuns = customAgentRuns.map((r) =>
+              r.id === runId ? { ...r, steps: [...r.steps, step1] } : r
+            )
+            emitCustom('run.step', node.id, runId, chainId, step1)
+          }, 220)
+
+          const t2 = setTimeout(() => {
+            customRunTimers.delete(runId)
+            const doneAt = nowSec()
+            const outputText = `Узел «${node.name}» завершил шаг для цепочки «${wf.name}».`
+            const finalStep = {
+              kind: 'llm_step',
+              title: 'Результат сформирован',
+              detail: outputText,
+              status: 'ok',
+              timestamp: doneAt
+            }
+            let completedRun: CustomAgentRun | null = null
+            customAgentRuns = customAgentRuns.map((r) => {
+              if (r.id !== runId) return r
+              completedRun = {
+                ...r,
+                status: 'passed',
+                output_text: outputText,
+                verifier_verdict: node.strict_verify ? 'PASS' : '',
+                verifier_feedback: node.strict_verify ? 'VERDICT: PASS' : '',
+                steps: [...r.steps, finalStep],
+                finished_at: doneAt
+              }
+              return completedRun
+            })
+            const idleNode: CustomAgent = {
+              ...node,
+              status: node.enabled ? 'idle' : 'paused',
+              last_run_at: doneAt,
+              updated_at: doneAt
+            }
+            customAgents = customAgents.map((a) => (a.id === node.id ? idleNode : a))
+            emitCustom('agent.status', node.id, '', '', structuredClone(idleNode))
+            if (completedRun) {
+              emitCustom('run.passed', node.id, runId, chainId, structuredClone(completedRun))
+            }
+            if (node.verifier_agent_id && depth < 4) {
+              const verifierNode = customAgents.find((a) => a.id === node.verifier_agent_id)
+              if (verifierNode) {
+                const vStart = nowSec()
+                const vRunId = `crun-${Date.now()}-v${depth}`
+                const vRun: CustomAgentRun = {
+                  id: vRunId,
+                  agent_id: verifierNode.id,
+                  agent_name: verifierNode.name,
+                  agent_role: verifierNode.role,
+                  chain_id: chainId,
+                  parent_run_id: runId,
+                  trigger_reason: `verify:${node.slug}`,
+                  input_prompt: outputText,
+                  status: 'passed',
+                  attempt: 1,
+                  resolved_provider: chosen.provider_id,
+                  resolved_model: chosen.model_id,
+                  resolved_reasoning: 'high',
+                  auto_model_reason: `Верификация узла «${node.name}»`,
+                  output_text: `VERDICT: PASS — результат узла «${node.name}» подтверждён.`,
+                  verifier_verdict: 'PASS',
+                  verifier_feedback: 'Все критерии приёмки выполнены.',
+                  deterministic_report: '',
+                  monitor_diff: '',
+                  steps: [
+                    {
+                      kind: 'verifier',
+                      title: `Проверка результата «${node.name}»`,
+                      detail: 'VERDICT: PASS',
+                      status: 'ok',
+                      timestamp: vStart
+                    }
+                  ],
+                  error: '',
+                  started_at: vStart,
+                  finished_at: vStart
+                }
+                customAgentRuns = [vRun, ...customAgentRuns]
+                emitCustom('run.started', verifierNode.id, vRunId, chainId, structuredClone(vRun))
+                emitCustom('run.passed', verifierNode.id, vRunId, chainId, structuredClone(vRun))
+              }
+            }
+            if (node.next_agent_id && depth < 4) {
+              const nextNode = customAgents.find((a) => a.id === node.next_agent_id)
+              if (nextNode) {
+                const bb: BlackboardEntry = {
+                  id: `bb-${Date.now()}-${depth}`,
+                  chain_id: chainId,
+                  run_id: runId,
+                  from_agent_id: node.id,
+                  from_agent_name: node.name,
+                  to_agent_id: nextNode.id,
+                  topic: 'handoff',
+                  payload: outputText,
+                  status: 'open',
+                  created_at: doneAt
+                }
+                customBlackboard = [bb, ...customBlackboard]
+                emitCustom('blackboard.posted', node.id, runId, chainId, structuredClone(bb))
+                scheduleNode(nextNode, runId, outputText, depth + 1)
+              }
+            }
+          }, 620)
+          customRunTimers.set(runId, [t1, t2])
+          return initialRun
         }
-        customAgentRuns = [run, ...customAgentRuns]
-        emitCustom('run.passed', entry.id, runId, chainId, structuredClone(run))
-        return structuredClone(run)
+        const firstRun = scheduleNode(entry, '', request.prompt || '', 0)
+        return structuredClone(firstRun)
       }
       return {}
     },

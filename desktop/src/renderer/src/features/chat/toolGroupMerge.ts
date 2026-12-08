@@ -14,6 +14,14 @@ function isMergeableAssistantTurn(message: Message): boolean {
   return message.role === 'assistant' && !message.is_summary_message
 }
 
+function canMergeAssistantMessages(current: Message, next: Message): boolean {
+  if (!isMergeableAssistantTurn(next)) return false
+  if ((current.orchestrator_phase || '') !== (next.orchestrator_phase || '')) return false
+  if (current.model && next.model && current.model !== next.model) return false
+  if (current.provider && next.provider && current.provider !== next.provider) return false
+  return true
+}
+
 function isVisibleTextPart(part: Part): boolean {
   return part.type === 'text' && !part.data?.hidden && Boolean(part.data?.text?.trim())
 }
@@ -115,7 +123,7 @@ export function mergeConsecutiveToolMessages(messages: Message[]): MergedMessage
 
     const turnMessages: Message[] = [current]
     let nextIndex = index + 1
-    while (nextIndex < messages.length && isMergeableAssistantTurn(messages[nextIndex])) {
+    while (nextIndex < messages.length && canMergeAssistantMessages(current, messages[nextIndex])) {
       turnMessages.push(messages[nextIndex])
       nextIndex += 1
     }

@@ -507,13 +507,14 @@
   min-height: 0;
   overflow-y: auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
   padding: 28px;
 }
 
 .orch-start-shell {
   width: min(760px, 100%);
+  margin: auto 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -568,6 +569,93 @@
   align-items: center;
   gap: 6px;
   cursor: pointer;
+}
+
+.orch-target-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--raised);
+  gap: 3px;
+}
+
+.orch-target-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.orch-target-switch button.active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.orch-target-switch button.active.is-playground {
+  color: var(--accent, #ffad85);
+}
+
+.orch-playground-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 34%, transparent);
+  background: color-mix(in srgb, var(--accent, #ffad85) 9%, var(--surface));
+}
+
+.orch-playground-banner-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--accent, #ffad85);
+}
+
+.orch-playground-banner-info strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.orch-playground-banner-info span {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.orch-playground-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.orch-playground-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.12));
+  background: var(--surface);
+  color: var(--secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.orch-playground-chip:hover {
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 50%, transparent);
+  color: var(--text);
 }
 
 .orch-composer-hero {

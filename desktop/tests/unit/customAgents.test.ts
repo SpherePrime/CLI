@@ -360,8 +360,10 @@ describe('customAgents preview host', () => {
         workflowId: 'wf-release-watch',
         prompt: 'Проверь тег'
       })
-      expect(run.status).toBe('passed')
+      expect(run.status).toBe('running')
       expect(run.trigger_reason).toBe('workflow:release-watch')
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(events).toContain('run.passed')
 
       await expect(
         env.prime.customAgents({ action: 'deleteWorkflow', workflowId: 'default' })
@@ -613,16 +615,16 @@ describe('customAgents presentation helpers and nativeBridge normalization', () 
     expect(canConnectAgents(chain, 'n1', 'n3', 'next').ok).toBe(true)
     expect(canConnectAgents(chain, 'n1', 'v1', 'verifier').ok).toBe(true)
 
-    expect(WORKFLOW_NODE_WIDTH).toBe(256)
-    expect(WORKFLOW_NODE_HEIGHT).toBe(176)
-    expect(PORT_IN_OFFSET_Y).toBe(88)
-    expect(PORT_NEXT_OFFSET_Y).toBe(132)
-    expect(PORT_VERIFIER_OFFSET_Y).toBe(160)
+    expect(WORKFLOW_NODE_WIDTH).toBe(276)
+    expect(WORKFLOW_NODE_HEIGHT).toBe(192)
+    expect(PORT_IN_OFFSET_Y).toBe(96)
+    expect(PORT_NEXT_OFFSET_Y).toBe(146)
+    expect(PORT_VERIFIER_OFFSET_Y).toBe(174)
 
     const p1 = getPortPoint({ x: 50, y: 40 }, 'next')
     const p2 = getPortPoint({ x: 418, y: 40 }, 'in')
-    expect(p1).toEqual({ x: 50 + 256, y: 40 + 132 })
-    expect(p2).toEqual({ x: 418, y: 40 + 88 })
+    expect(p1).toEqual({ x: 50 + 276, y: 40 + 146 })
+    expect(p2).toEqual({ x: 418, y: 40 + 96 })
 
     const adjacentCurve = buildBezierPath(p1.x, p1.y, p2.x, p2.y)
     expect(adjacentCurve.path.startsWith('M ')).toBe(true)
@@ -786,7 +788,6 @@ describe('customAgents presentation helpers and nativeBridge normalization', () 
             blackboard: [],
             selectedChainId: '',
             tab: 'chain',
-            onTabChange: () => {},
             onSelectChainId: () => {},
             onSelectAgent: () => {},
             onConfigureAgent: () => {},
@@ -822,7 +823,6 @@ describe('customAgents presentation helpers and nativeBridge normalization', () 
             blackboard: [],
             selectedChainId: '',
             tab: 'tasks',
-            onTabChange: () => {},
             onSelectChainId: () => {},
             onSelectAgent: () => {},
             onConfigureAgent: () => {},

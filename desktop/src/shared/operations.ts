@@ -110,11 +110,22 @@ export function operationRoute(operation: Operation, args: any = {}): Route {
         scope: args.scope ?? 0,
         session_id: args.sessionId || '',
         ...(args.enabled !== undefined ? { enabled: args.enabled } : {}),
+        ...(args.default_enabled !== undefined ? { default_enabled: args.default_enabled } : {}),
         ...(args.planner ? { planner: args.planner } : {}),
         ...(args.executor ? { executor: args.executor } : {}),
+        ...(args.verifier ? { verifier: args.verifier } : {}),
         ...(args.finalReview !== undefined ? { final_review: args.finalReview } : {}),
         ...(args.review_policy !== undefined ? { review_policy: args.review_policy } : {}),
-        ...(args.execution_mode !== undefined ? { execution_mode: args.execution_mode } : {})
+        ...(args.execution_mode !== undefined ? { execution_mode: args.execution_mode } : {}),
+        ...(args.worktree_isolation !== undefined
+          ? { worktree_isolation: args.worktree_isolation }
+          : {}),
+        ...(args.zero_token_parking !== undefined
+          ? { zero_token_parking: args.zero_token_parking }
+          : {}),
+        ...(args.checkpoints_enabled !== undefined
+          ? { checkpoints_enabled: args.checkpoints_enabled }
+          : {})
       }
     ],
     gamedev: () => [

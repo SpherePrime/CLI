@@ -216,37 +216,34 @@ export function MissionSidebar({
         </div>
 
         <div className="orch-ws-items">
-          {playgroundMissions.length === 0 ? (
-            <button
-              type="button"
-              className="orch-playground-empty"
-              onClick={onStartPlayground}
-            >
-              <FlaskConical size={13} />
-              <span>Быстрый изолированный эксперимент</span>
-            </button>
-          ) : (
-            playgroundMissions.map((mission) => {
-              const tone = missionStatusTone(mission.status)
-              const isSelected = activeView === 'mission' && selectedMissionId === mission.id
-              return (
-                <button
-                  type="button"
-                  key={mission.id}
-                  className={`orch-mission-item ${isSelected ? 'active' : ''}`}
-                  onClick={() => onSelectMission(mission.id)}
-                >
-                  <span className={`orch-status-dot tone-${tone}`} />
-                  <span className="orch-mission-item-body">
-                    <span className="orch-mission-item-title">{mission.title}</span>
-                    <span className="orch-mission-item-sub">
-                      Песочница · {missionStatusLabel(mission.status)}
-                    </span>
+          <button
+            type="button"
+            className="orch-playground-empty"
+            onClick={onStartPlayground}
+          >
+            <FlaskConical size={13} />
+            <span>Быстрый изолированный эксперимент</span>
+          </button>
+          {playgroundMissions.map((mission) => {
+            const tone = missionStatusTone(mission.status)
+            const isSelected = activeView === 'mission' && selectedMissionId === mission.id
+            return (
+              <button
+                type="button"
+                key={mission.id}
+                className={`orch-mission-item ${isSelected ? 'active' : ''}`}
+                onClick={() => onSelectMission(mission.id)}
+              >
+                <span className={`orch-status-dot tone-${tone}`} />
+                <span className="orch-mission-item-body">
+                  <span className="orch-mission-item-title">{mission.title}</span>
+                  <span className="orch-mission-item-sub">
+                    Песочница · {missionStatusLabel(mission.status)}
                   </span>
-                </button>
-              )
-            })
-          )}
+                </span>
+              </button>
+            )
+          })}
         </div>
       </div>
 

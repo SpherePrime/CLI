@@ -210,6 +210,8 @@ export function buildChatMissionDetail(params: {
   let latestPhase: string = ''
   let latestCoordinatorTrack = ''
   let latestExecutorTrack = ''
+  let observedPlannerModel = plannerModel
+  let observedExecutorModel = executorModel
   let executorReturned = false
   const workerMap = new Map<string, MissionMember>()
   const blackboard: BlackboardEntry[] = []
@@ -234,15 +236,20 @@ export function buildChatMissionDetail(params: {
     if (msg.orchestrator_phase) {
       hasOrchestratorPhases = true
       latestPhase = msg.orchestrator_phase
-      if (msg.orchestrator_phase === 'execute' && !workerMap.has('executor')) {
+      if ((msg.orchestrator_phase === 'plan' || msg.orchestrator_phase === 'review') && msg.model) {
+        observedPlannerModel = msg.model
+      }
+      if (msg.orchestrator_phase === 'execute') {
+        if (msg.model) observedExecutorModel = msg.model
+        const existingExec = workerMap.get('executor')
         workerMap.set('executor', {
           id: 'executor',
           slug: 'executor',
           name: 'Исполнитель',
           role: 'executor',
-          model: executorModel,
-          status: busy ? 'active' : 'done',
-          track: latestExecutorTrack || 'Выполнение переданного плана',
+          model: observedExecutorModel,
+          status: existingExec?.status || (busy ? 'active' : 'done'),
+          track: existingExec?.track || latestExecutorTrack || 'Выполнение переданного плана',
           token_overhead: busy ? 1 : 0,
           progress: busy ? 60 : 100
         })
@@ -285,7 +292,7 @@ export function buildChatMissionDetail(params: {
           slug: 'executor',
           name: 'Исполнитель',
           role: 'executor',
-          model: executorModel,
+          model: observedExecutorModel,
           status: result?.isError ? 'error' : 'active',
           track: latestExecutorTrack || 'Выполнение переданного плана',
           token_overhead: 1,
@@ -480,7 +487,7 @@ export function buildChatMissionDetail(params: {
           slug: 'coordinator',
           name: 'Координатор',
           role: 'coordinator',
-          model: plannerModel,
+          model: observedPlannerModel,
           status: coordinatorStatus,
           track: coordinatorTrack,
           token_overhead: busy ? 1 : 0,

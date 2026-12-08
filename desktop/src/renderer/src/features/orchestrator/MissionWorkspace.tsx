@@ -38,6 +38,7 @@ export function MissionWorkspace({
   defaultWorkspacePath,
   onToggleSide,
   onOpenSideSwarm,
+  onInspectMember,
   onOpenSideArtifacts,
   onApprove,
   onRequestChanges,
@@ -55,6 +56,7 @@ export function MissionWorkspace({
   defaultWorkspacePath: string
   onToggleSide: () => void
   onOpenSideSwarm: (tab: 'overview' | 'board' | 'members' | 'graph') => void
+  onInspectMember?: (slug: string) => void
   onOpenSideArtifacts: (tab: 'plan' | 'tasks' | 'diff' | 'walkthrough') => void
   onApprove: (note?: string) => Promise<void>
   onRequestChanges: (feedback?: string) => Promise<void>
@@ -371,7 +373,10 @@ export function MissionWorkspace({
                   type="button"
                   key={member.id}
                   className={`orch-member-chip is-${member.status}`}
-                  onClick={() => onOpenSideSwarm('members')}
+                  onClick={() => {
+                    if (onInspectMember) onInspectMember(member.slug)
+                    else onOpenSideSwarm('members')
+                  }}
                 >
                   <span className="orch-chip-dot" />
                   <span className="orch-mono-strong">{member.name}</span>

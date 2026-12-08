@@ -161,3 +161,33 @@ func TestMissionLifecycleReviewCommentsCheckpointsAndSwarm(t *testing.T) {
 	require.False(t, promoted.IsPlayground)
 	require.Equal(t, "/repo/cli", promoted.WorkspacePath)
 }
+
+func TestMissionExplicitModelsAndPlaygroundIsolation(t *testing.T) {
+	store, err := OpenStore(filepath.Join(t.TempDir(), "custom_agents.db"))
+	require.NoError(t, err)
+	defer store.Close()
+	require.NoError(t, store.EnsureDefaults(t.Context()))
+
+	exec := &missionStubExecutor{}
+	svc := NewService(store, exec, missionStubModels{}, nil)
+	defer svc.Stop()
+
+	asyncFalse := false
+	detail, err := svc.StartMission(t.Context(), CreateMissionRequest{
+		Goal:          "Быстрый изолированный эксперимент",
+		IsPlayground:  true,
+		ReviewPolicy:  ReviewPolicyAlwaysProceed,
+		PlannerModel:  "anthropic/claude-opus-4.6",
+		ExecutorModel: "anthropic/claude-sonnet-4.6",
+		VerifierModel: "anthropic/claude-opus-4.6",
+		Async:         &asyncFalse,
+	})
+	require.NoError(t, err)
+	require.Equal(t, MissionStatusCompleted, detail.Mission.Status)
+	require.True(t, detail.Mission.IsPlayground)
+	require.NotEmpty(t, detail.Mission.WorkspacePath)
+	require.Equal(t, "claude-opus-4.6", detail.Mission.PlannerModel)
+	require.Equal(t, "claude-sonnet-4.6", detail.Mission.ExecutorModel)
+	require.Equal(t, "claude-opus-4.6", detail.Mission.VerifierModel)
+	require.GreaterOrEqual(t, len(detail.Runs), 3)
+}

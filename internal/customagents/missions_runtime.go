@@ -5,9 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
+
+	"github.com/SpherePrime/CLI/vendordeps/google/uuid"
 )
 
 type checkpointSnapshot struct {
@@ -141,13 +146,23 @@ func (s *Service) StartMission(ctx context.Context, req CreateMissionRequest) (M
 		Timestamp: time.Now().Unix(),
 	}
 
+	workspacePath := strings.TrimSpace(req.WorkspacePath)
+	if req.IsPlayground && workspacePath == "" {
+		pgDir := filepath.Join(DefaultDataDir(), "playgrounds", "pg-"+uuid.NewString()[:8])
+		if mkErr := os.MkdirAll(pgDir, 0o755); mkErr == nil {
+			workspacePath = pgDir
+		} else if tmpDir, tmpErr := os.MkdirTemp("", "prime-playground-*"); tmpErr == nil {
+			workspacePath = tmpDir
+		}
+	}
+
 	mission, err := s.store.CreateMission(ctx, Mission{
 		Title:             deriveMissionTitle(req.Title, goal),
 		Goal:              goal,
 		Mode:              mode,
 		ExecutionMode:     execMode,
 		ReviewPolicy:      policy,
-		WorkspacePath:     strings.TrimSpace(req.WorkspacePath),
+		WorkspacePath:     workspacePath,
 		IsPlayground:      req.IsPlayground,
 		Status:            MissionStatusPlanning,
 		CurrentPhase:      MissionPhasePlan,
@@ -603,7 +618,43 @@ func (s *Service) GetInbox(ctx context.Context) (InboxSummary, error) {
 	return summary, nil
 }
 
-func (s *Service) resolveMissionModel(ctx context.Context, agent CustomAgent, prompt string) (ResolvedModelChoice, error) {
+func isExplicitMissionModel(spec string) bool {
+	trimmed := strings.TrimSpace(spec)
+	if trimmed == "" {
+		return false
+	}
+	switch strings.ToLower(trimmed) {
+	case "auto", "auto-planner", "auto-executor", "auto-verifier", "planner", "executor", "verifier":
+		return false
+	}
+	return true
+}
+
+func matchExplicitMissionModel(catalog []ModelOption, spec string, agent CustomAgent) (ResolvedModelChoice, bool) {
+	if !isExplicitMissionModel(spec) {
+		return ResolvedModelChoice{}, false
+	}
+	needle := strings.ToLower(strings.TrimSpace(spec))
+	for _, m := range catalog {
+		if m.Locked {
+			continue
+		}
+		fullID := strings.ToLower(m.ProviderID + "/" + m.ModelID)
+		if fullID == needle || strings.ToLower(m.ModelID) == needle || strings.ToLower(m.Name) == needle {
+			reasoning := normalizeManualReasoning(m, agent.ReasoningMode)
+			return ResolvedModelChoice{
+				ProviderID:    m.ProviderID,
+				ModelID:       m.ModelID,
+				ReasoningMode: reasoning,
+				Reason:        "Выбрана модель роли оркестратора: " + m.ModelID,
+				Tier:          inferModelTier(m),
+			}, true
+		}
+	}
+	return ResolvedModelChoice{}, false
+}
+
+func (s *Service) resolveMissionModel(ctx context.Context, agent CustomAgent, prompt string, explicitSpec string) (ResolvedModelChoice, error) {
 	if s.models == nil {
 		return ResolvedModelChoice{}, errors.New("каталог моделей не настроен")
 	}
@@ -611,7 +662,115 @@ func (s *Service) resolveMissionModel(ctx context.Context, agent CustomAgent, pr
 	if err != nil {
 		return ResolvedModelChoice{}, err
 	}
+	if matched, ok := matchExplicitMissionModel(catalog, explicitSpec, agent); ok {
+		return matched, nil
+	}
 	return SelectModelForTask(catalog, agent, prompt)
+}
+
+func (s *Service) executeMissionTrackedRun(
+	ctx context.Context,
+	mission *Mission,
+	agent CustomAgent,
+	prompt string,
+	explicitModel string,
+	triggerReason string,
+) (ExecuteResult, ResolvedModelChoice, error) {
+	sel, err := s.resolveMissionModel(ctx, agent, prompt, explicitModel)
+	if err != nil {
+		return ExecuteResult{}, ResolvedModelChoice{}, err
+	}
+
+	now := time.Now().Unix()
+	run := CustomAgentRun{
+		ID:                uuid.NewString(),
+		AgentID:           agent.ID,
+		AgentName:         agent.Name,
+		AgentRole:         agent.Role,
+		ChainID:           mission.ChainID,
+		TriggerReason:     triggerReason,
+		InputPrompt:       prompt,
+		Status:            RunRunning,
+		Attempt:           1,
+		ResolvedProvider:  sel.ProviderID,
+		ResolvedModel:     sel.ModelID,
+		ResolvedReasoning: sel.ReasoningMode,
+		AutoModelReason:   sel.Reason,
+		StartedAt:         now,
+	}
+	if created, cErr := s.store.CreateRun(context.Background(), run); cErr == nil {
+		run = created
+	}
+	s.publish(Event{
+		Type:      "run.started",
+		AgentID:   agent.ID,
+		RunID:     run.ID,
+		ChainID:   mission.ChainID,
+		Payload:   run,
+		Timestamp: now,
+	})
+
+	var stepMu sync.Mutex
+	res, execErr := s.executor.Execute(ctx, ExecuteRequest{
+		Agent:         agent,
+		ChainID:       mission.ChainID,
+		RunID:         run.ID,
+		Prompt:        prompt,
+		ProviderID:    sel.ProviderID,
+		ModelID:       sel.ModelID,
+		ReasoningMode: sel.ReasoningMode,
+		OnStep: func(step RunStep) {
+			if step.Timestamp == 0 {
+				step.Timestamp = time.Now().Unix()
+			}
+			stepMu.Lock()
+			run.Steps = append(run.Steps, step)
+			stepMu.Unlock()
+			s.publish(Event{
+				Type:      "run.step",
+				AgentID:   agent.ID,
+				RunID:     run.ID,
+				ChainID:   mission.ChainID,
+				Payload:   step,
+				Timestamp: step.Timestamp,
+			})
+		},
+	})
+	stepMu.Lock()
+	if len(res.Steps) > 0 {
+		run.Steps = append(run.Steps, res.Steps...)
+	}
+	stepMu.Unlock()
+
+	doneAt := time.Now().Unix()
+	run.FinishedAt = doneAt
+	run.OutputText = res.OutputText
+	if execErr != nil {
+		run.Status = RunFailed
+		run.Error = execErr.Error()
+		_ = s.store.UpdateRun(context.Background(), run)
+		s.publish(Event{
+			Type:      "run.failed",
+			AgentID:   agent.ID,
+			RunID:     run.ID,
+			ChainID:   mission.ChainID,
+			Payload:   run,
+			Timestamp: doneAt,
+		})
+		return res, sel, execErr
+	}
+
+	run.Status = RunPassed
+	_ = s.store.UpdateRun(context.Background(), run)
+	s.publish(Event{
+		Type:      "run.passed",
+		AgentID:   agent.ID,
+		RunID:     run.ID,
+		ChainID:   mission.ChainID,
+		Payload:   run,
+		Timestamp: doneAt,
+	})
+	return res, sel, nil
 }
 
 func (s *Service) runMissionPlanning(ctx context.Context, missionID string, revisionFeedback string) {
@@ -634,16 +793,9 @@ func (s *Service) runMissionPlanning(ctx context.Context, missionID string, revi
 			WorkspacePath: mission.WorkspacePath,
 			SystemPrompt:  "Ты read-only планировщик в стиле Google Antigravity Orchestrator. Составь структурированный план реализации, треки работы и критерии проверки без внесения правок.",
 		}
-		if sel, selErr := s.resolveMissionModel(ctx, plannerAgent, planPrompt); selErr == nil {
+		if res, sel, execErr := s.executeMissionTrackedRun(ctx, &mission, plannerAgent, planPrompt, mission.PlannerModel, "mission:plan"); execErr == nil {
 			resolvedPlanner = sel.ModelID
-			if res, execErr := s.executor.Execute(ctx, ExecuteRequest{
-				Agent:         plannerAgent,
-				ChainID:       mission.ChainID,
-				Prompt:        planPrompt,
-				ProviderID:    sel.ProviderID,
-				ModelID:       sel.ModelID,
-				ReasoningMode: sel.ReasoningMode,
-			}); execErr == nil && strings.TrimSpace(res.OutputText) != "" {
+			if strings.TrimSpace(res.OutputText) != "" {
 				planText = strings.TrimSpace(res.OutputText)
 			}
 		}
@@ -922,19 +1074,10 @@ func (s *Service) executeStandardMission(ctx context.Context, mission *Mission, 
 		SystemPrompt:  "Ты быстрый исполнитель оркестратора. Выполни одобренный план строго по шагам и отчитайся о результатах.",
 	}
 	prompt := fmt.Sprintf("Цель миссии: %s\n\nОдобренный план:\n%s", mission.Goal, plan)
-	sel, err := s.resolveMissionModel(ctx, execAgent, prompt)
-	if err != nil {
-		return "", err
+	res, sel, err := s.executeMissionTrackedRun(ctx, mission, execAgent, prompt, mission.ExecutorModel, "mission:execute")
+	if sel.ModelID != "" {
+		mission.ExecutorModel = sel.ModelID
 	}
-	mission.ExecutorModel = sel.ModelID
-	res, err := s.executor.Execute(ctx, ExecuteRequest{
-		Agent:         execAgent,
-		ChainID:       mission.ChainID,
-		Prompt:        prompt,
-		ProviderID:    sel.ProviderID,
-		ModelID:       sel.ModelID,
-		ReasoningMode: sel.ReasoningMode,
-	})
 	if err != nil {
 		mission.Escalations++
 		_, _ = s.store.PostBlackboard(ctx, BlackboardEntry{
@@ -983,12 +1126,22 @@ func (s *Service) executeSwarmMission(ctx context.Context, mission *Mission, pla
 			workerMembers = append(workerMembers, m)
 		}
 	}
+	var swarmModelChoice ResolvedModelChoice
+	swarmExplicit := false
+	if isExplicitMissionModel(mission.ExecutorModel) && s.models != nil {
+		if catalog, catErr := s.models.ListAvailableModels(ctx); catErr == nil {
+			if matched, ok := matchExplicitMissionModel(catalog, mission.ExecutorModel, CustomAgent{Role: RoleWorker}); ok {
+				swarmModelChoice = matched
+				swarmExplicit = true
+			}
+		}
+	}
 	for i, w := range workerMembers {
 		task := mission.Goal
 		if i < len(sections) {
 			task = fmt.Sprintf("%s: %s", sections[i].Title, sections[i].Body)
 		}
-		specs = append(specs, SwarmWorkerSpec{
+		spec := SwarmWorkerSpec{
 			Slug:               w.Slug,
 			Name:               w.Name,
 			Role:               RoleWorker,
@@ -997,7 +1150,14 @@ func (s *Service) executeSwarmMission(ctx context.Context, mission *Mission, pla
 			WorkspacePath:      mission.WorkspacePath,
 			StrictVerify:       true,
 			AcceptanceCriteria: "Выполнить свой трек без конфликтов с соседними треками и зафиксировать итог на доске.",
-		})
+		}
+		if swarmExplicit {
+			spec.ModelMode = ModelModeManual
+			spec.ProviderID = swarmModelChoice.ProviderID
+			spec.ModelID = swarmModelChoice.ModelID
+			spec.ReasoningMode = swarmModelChoice.ReasoningMode
+		}
+		specs = append(specs, spec)
 		edges = append(edges, MissionGraphEdge{From: "coord", To: w.ID, Label: "fan-out", Count: 1})
 		activeIDs = append(activeIDs, w.ID)
 	}
@@ -1145,19 +1305,10 @@ func (s *Service) runMissionVerification(ctx context.Context, mission *Mission, 
 		SystemPrompt:  defaultVerifierPrompt,
 	}
 	prompt := fmt.Sprintf("Проверь итог миссии.\nЦель: %s\nОтчёт выполнения:\n%s\nВерни краткий вердикт VERDICT: PASS или VERDICT: REWORK.", mission.Goal, summary)
-	sel, err := s.resolveMissionModel(ctx, verAgent, prompt)
-	if err != nil {
-		return "VERDICT: PASS — верификация завершена без блокирующих замечаний."
+	res, sel, err := s.executeMissionTrackedRun(ctx, mission, verAgent, prompt, mission.VerifierModel, "mission:verify")
+	if sel.ModelID != "" {
+		mission.VerifierModel = sel.ModelID
 	}
-	mission.VerifierModel = sel.ModelID
-	res, err := s.executor.Execute(ctx, ExecuteRequest{
-		Agent:         verAgent,
-		ChainID:       mission.ChainID,
-		Prompt:        prompt,
-		ProviderID:    sel.ProviderID,
-		ModelID:       sel.ModelID,
-		ReasoningMode: sel.ReasoningMode,
-	})
 	if err != nil || strings.TrimSpace(res.OutputText) == "" {
 		return "VERDICT: PASS — верификация завершена."
 	}

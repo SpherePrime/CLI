@@ -195,6 +195,7 @@ export function useCustomAgents() {
               remaining[0]?.id ||
               'default'
             setActiveWorkflowId(nextActive)
+            setSelectedChainId('')
           }
           void call<{ agents?: CustomAgent[] }>({ action: 'list' })
             .then((res) => {
@@ -233,6 +234,13 @@ export function useCustomAgents() {
         const runPayload = custom.payload as CustomAgentRun | undefined
         if (runPayload?.id) {
           setRuns((current) => upsertRun(current, runPayload))
+          if (
+            custom.type === 'run.started' &&
+            runPayload.chain_id &&
+            runPayload.trigger_reason?.startsWith('workflow:')
+          ) {
+            setSelectedChainId(runPayload.chain_id)
+          }
         }
         return
       }
@@ -275,15 +283,23 @@ export function useCustomAgents() {
 
   useEffect(() => {
     if (!activeWorkflow) return
-    if (selectedAgentId && agents.some((item) => item.id === selectedAgentId)) return
-    const wfAgents = agents.filter(
+    const primary = agents.filter(
       (item) => (item.workflow_id || 'default') === activeWorkflow.id
     )
-    if (wfAgents.length === 0) return
+    const allowedIds = new Set(primary.map((item) => item.id))
+    for (const item of primary) {
+      if (item.next_agent_id) allowedIds.add(item.next_agent_id)
+      if (item.verifier_agent_id) allowedIds.add(item.verifier_agent_id)
+    }
+    if (selectedAgentId && allowedIds.has(selectedAgentId)) return
+    if (primary.length === 0) {
+      if (selectedAgentId) setSelectedAgentId('')
+      return
+    }
     const entry =
       (activeWorkflow.entry_agent_id &&
-        wfAgents.find((item) => item.id === activeWorkflow.entry_agent_id)) ||
-      wfAgents[0]
+        primary.find((item) => item.id === activeWorkflow.entry_agent_id)) ||
+      primary[0]
     if (entry) setSelectedAgentId(entry.id)
   }, [activeWorkflow, agents, selectedAgentId])
 

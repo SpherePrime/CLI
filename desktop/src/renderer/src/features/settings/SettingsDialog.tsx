@@ -11,6 +11,7 @@ import {
   Boxes,
   Code2,
   BookOpen,
+  GitBranch,
   Monitor,
   Server,
   SlidersHorizontal,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react'
 import { VoiceSettings } from './VoiceSettings'
 import { SudoSettings } from './SudoSettings'
+import { OrchestratorSettingsTab } from './OrchestratorSettingsTab'
 import { AccountCard } from '../auth/AccountCard'
 import { Modal } from '../../components/Modal'
 import type { Workspace } from '../../app/useWorkspace'
@@ -88,6 +90,7 @@ export function SettingsDialog({
     { id: 'appearance', label: t('Интерфейс'), icon: Monitor },
     { id: 'shortcuts', label: t('Горячие клавиши'), icon: Keyboard },
     { id: 'providers', label: t('Провайдеры'), icon: Server },
+    { id: 'orchestrator', label: t('Оркестратор'), icon: GitBranch },
     { id: 'voice', label: t('Голос и речь'), icon: AudioLines },
     { id: 'sudo', label: t('Sudo'), icon: KeyRound },
     { id: 'mcp', label: 'MCP', icon: Boxes },
@@ -242,6 +245,7 @@ export function SettingsDialog({
           )}
           {tab === 'shortcuts' && <ShortcutSettings workspace={w} />}
           {tab === 'providers' && <ProviderSettings workspace={w} scope={0} />}
+          {tab === 'orchestrator' && <OrchestratorSettingsTab workspace={w} />}
           {tab === 'advanced' && <PrimeSettings workspace={w} />}
           {(['mcp', 'lsp', 'skills'] as const).map(
             (kind) => tab === kind && <IntegrationSettings key={kind} kind={kind} workspace={w} />

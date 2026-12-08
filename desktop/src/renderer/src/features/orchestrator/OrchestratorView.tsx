@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, FileText, Hexagon, Maximize2, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, FileText, Hexagon, Maximize2, X } from 'lucide-react'
 import type { Workspace } from '../../app/useWorkspace'
 import { GlobalMemoryDialog } from '../customAgents/GlobalMemoryDialog'
 import { MissionSidebar, type OrchestratorCenterView } from './MissionSidebar'
@@ -39,6 +39,7 @@ export function OrchestratorView({
   const [fullscreenTab, setFullscreenTab] = useState<SwarmSubTab | 'artifacts' | null>(null)
   const [startWorkspacePath, setStartWorkspacePath] = useState('')
   const [startPlayground, setStartPlayground] = useState(false)
+  const [startFocusKey, setStartFocusKey] = useState(0)
   const [memoryOpen, setMemoryOpen] = useState(false)
 
   useEffect(() => {
@@ -87,9 +88,21 @@ export function OrchestratorView({
 
   const plannerDisplay = resolveRoleDisplay('planner', w.config, w.session?.id, [])
   const executorDisplay = resolveRoleDisplay('executor', w.config, w.session?.id, [])
+  const verifierDisplay = resolveRoleDisplay('verifier', w.config, w.session?.id, [])
   const plannerPairLabel = `${plannerDisplay.name || 'Planner'} → ${executorDisplay.name || 'Executor'}`
+  const plannerModelSpec = plannerDisplay.ref
+    ? `${plannerDisplay.ref.provider}/${plannerDisplay.ref.model}`
+    : ''
+  const executorModelSpec = executorDisplay.ref
+    ? `${executorDisplay.ref.provider}/${executorDisplay.ref.model}`
+    : ''
+  const verifierModelSpec = verifierDisplay.ref
+    ? `${verifierDisplay.ref.provider}/${verifierDisplay.ref.model}`
+    : ''
   const defaultReviewPolicy = (w.config?.orchestrator?.review_policy ||
     'request_review') as MissionReviewPolicy
+  const worktreeIsolation = w.config?.orchestrator?.worktree_isolation !== false
+  const zeroTokenParking = w.config?.orchestrator?.zero_token_parking !== false
 
   if (studioMode) {
     return (
@@ -128,6 +141,7 @@ export function OrchestratorView({
         selectedMissionId={state.selectedMissionId}
         onSelectView={(view) => {
           setStartPlayground(false)
+          if (view === 'start') setStartFocusKey((k) => k + 1)
           setCenterView(view)
         }}
         onSelectMission={(id) => {
@@ -137,10 +151,12 @@ export function OrchestratorView({
         onStartInWorkspace={(path) => {
           setStartWorkspacePath(path)
           setStartPlayground(false)
+          setStartFocusKey((k) => k + 1)
           setCenterView('start')
         }}
         onStartPlayground={() => {
           setStartPlayground(true)
+          setStartFocusKey((k) => k + 1)
           setCenterView('start')
         }}
         onOpenMemory={() => setMemoryOpen(true)}
@@ -166,6 +182,12 @@ export function OrchestratorView({
             defaultPlayground={startPlayground}
             defaultReviewPolicy={defaultReviewPolicy}
             plannerPairLabel={plannerPairLabel}
+            plannerModelSpec={plannerModelSpec}
+            executorModelSpec={executorModelSpec}
+            verifierModelSpec={verifierModelSpec}
+            worktreeIsolation={worktreeIsolation}
+            zeroTokenParking={zeroTokenParking}
+            focusKey={startFocusKey}
             inboxUnread={state.inbox.total_unread}
             busy={state.busy}
             onSubmit={async (input) => {
@@ -221,6 +243,12 @@ export function OrchestratorView({
               setSideOpen(true)
               setSideMode('swarm')
               setSwarmTab(tab)
+            }}
+            onInspectMember={(slug) => {
+              setSelectedMemberSlug(slug)
+              setSideOpen(true)
+              setSideMode('swarm')
+              setSwarmTab('members')
             }}
             onOpenSideArtifacts={(tab) => {
               setSideOpen(true)
@@ -336,27 +364,6 @@ export function OrchestratorView({
             />
           )}
         </aside>
-      )}
-
-      {fullscreenTab && state.activeDetail && (
-        <SwarmFullscreenModal
-          detail={state.activeDetail}
-          initialTab={fullscreenTab}
-          busy={state.busy}
-          onClose={() => setFullscreenTab(null)}
-          onSendMessage={async (body, targetSlug) => {
-            await state.sendMessage(state.activeDetail!.mission.id, body, targetSlug)
-          }}
-          onAddComment={async (artifactId, sectionId, body) => {
-            await state.addComment(state.activeDetail!.mission.id, artifactId, sectionId, body)
-          }}
-          onRequestChanges={async (feedback) => {
-            await state.requestMissionChanges(state.activeDetail!.mission.id, feedback)
-          }}
-          onApprove={async () => {
-            await state.approveMission(state.activeDetail!.mission.id)
-          }}
-        />
       )}
 
       {fullscreenTab && state.activeDetail && (

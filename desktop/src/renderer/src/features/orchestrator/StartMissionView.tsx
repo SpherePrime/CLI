@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   Code2,
   FileCheck2,
   FlaskConical,
+  FolderGit2,
   Hexagon,
   Inbox,
   Layers,
@@ -95,12 +96,24 @@ function reviewPolicyHint(policy: MissionReviewPolicy): string {
   return 'Запрос ревью: сначала показывает план и ждёт вашего подтверждения.'
 }
 
+const PLAYGROUND_TEMPLATES = [
+  'Проверить новую идею архитектуры в изолированной среде без правок основного проекта',
+  'Собрать быстрый прототип и прогнать верификацию перед переносом',
+  'Воспроизвести и диагностировать баг на тестовых данных'
+]
+
 export function StartMissionView({
   workspaces,
   defaultWorkspacePath,
   defaultPlayground,
   defaultReviewPolicy,
   plannerPairLabel,
+  plannerModelSpec = '',
+  executorModelSpec = '',
+  verifierModelSpec = '',
+  worktreeIsolation = true,
+  zeroTokenParking = true,
+  focusKey = 0,
   inboxUnread,
   busy,
   onSubmit,
@@ -113,6 +126,12 @@ export function StartMissionView({
   defaultPlayground: boolean
   defaultReviewPolicy: MissionReviewPolicy
   plannerPairLabel: string
+  plannerModelSpec?: string
+  executorModelSpec?: string
+  verifierModelSpec?: string
+  worktreeIsolation?: boolean
+  zeroTokenParking?: boolean
+  focusKey?: number
   inboxUnread: number
   busy: boolean
   onSubmit: (input: CreateMissionInput) => Promise<void>
@@ -130,6 +149,29 @@ export function StartMissionView({
   )
   const [modelsOpen, setModelsOpen] = useState(false)
   const modelsAnchor = useRef<HTMLButtonElement>(null)
+  const goalInputRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    setIsPlayground(defaultPlayground)
+  }, [defaultPlayground, focusKey])
+
+  useEffect(() => {
+    if (defaultWorkspacePath) {
+      setWorkspacePath(defaultWorkspacePath)
+    } else if (!workspacePath && workspaces[0]?.path) {
+      setWorkspacePath(workspaces[0].path)
+    }
+  }, [defaultWorkspacePath, workspaces, focusKey])
+
+  useEffect(() => {
+    setReviewPolicy(defaultReviewPolicy)
+  }, [defaultReviewPolicy])
+
+  useEffect(() => {
+    if (focusKey > 0) {
+      goalInputRef.current?.focus()
+    }
+  }, [focusKey])
 
   const pair = compactPair(plannerPairLabel)
 
@@ -142,7 +184,12 @@ export function StartMissionView({
       execution_mode: executionMode,
       review_policy: reviewPolicy,
       workspace_path: isPlayground ? '' : workspacePath,
-      is_playground: isPlayground
+      is_playground: isPlayground,
+      ...(plannerModelSpec ? { planner_model: plannerModelSpec } : {}),
+      ...(executorModelSpec ? { executor_model: executorModelSpec } : {}),
+      ...(verifierModelSpec ? { verifier_model: verifierModelSpec } : {}),
+      worktree_isolation: worktreeIsolation,
+      zero_token_parking: zeroTokenParking
     })
     setGoal('')
   }
@@ -157,18 +204,29 @@ export function StartMissionView({
               <span>Центр оркестрации Prime</span>
             </span>
             <div className="orch-start-title-row">
-              <h1>Начать новую миссию в</h1>
-              {isPlayground ? (
+              <h1>{isPlayground ? 'Быстрый изолированный эксперимент' : 'Начать новую миссию в'}</h1>
+              <div className="orch-target-switch" role="group" aria-label="Среда запуска">
                 <button
                   type="button"
-                  className="orch-ws-pill is-playground"
+                  className={!isPlayground ? 'active' : ''}
                   onClick={() => setIsPlayground(false)}
-                  title="Переключить на воркспейс"
+                >
+                  <FolderGit2 size={13} />
+                  <span>Проект</span>
+                </button>
+                <button
+                  type="button"
+                  className={isPlayground ? 'active is-playground' : ''}
+                  onClick={() => {
+                    setIsPlayground(true)
+                    goalInputRef.current?.focus()
+                  }}
                 >
                   <FlaskConical size={13} />
                   <span>Песочница</span>
                 </button>
-              ) : (
+              </div>
+              {!isPlayground && (
                 <select
                   className="orch-ws-select"
                   value={workspacePath}
@@ -193,12 +251,46 @@ export function StartMissionView({
           </button>
         </div>
 
+        {isPlayground && (
+          <div className="orch-playground-banner">
+            <div className="orch-playground-banner-info">
+              <FlaskConical size={15} />
+              <div>
+                <strong>Изолированная песочница (Playground)</strong>
+                <span>
+                  Создаёт отдельный временный каталог без изменений в основном проекте. Удачный результат можно перенести в проект одной кнопкой.
+                </span>
+              </div>
+            </div>
+            <div className="orch-playground-chips">
+              {PLAYGROUND_TEMPLATES.map((tpl) => (
+                <button
+                  key={tpl}
+                  type="button"
+                  className="orch-playground-chip"
+                  onClick={() => {
+                    setGoal(tpl)
+                    goalInputRef.current?.focus()
+                  }}
+                >
+                  {tpl}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="orch-composer-hero">
           <textarea
+            ref={goalInputRef}
             className="orch-composer-textarea"
             rows={4}
             value={goal}
-            placeholder="Опишите задачу обычными словами — оркестратор сам подберёт стратегию. Или укажите /swarm, /boost, /teamwork, /plan..."
+            placeholder={
+              isPlayground
+                ? 'Опишите идею или эксперимент для изолированной песочницы...'
+                : 'Опишите задачу обычными словами — оркестратор сам подберёт стратегию. Или укажите /swarm, /boost, /teamwork, /plan...'
+            }
             onChange={(e) => setGoal(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || !e.shiftKey)) {

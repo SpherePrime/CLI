@@ -4,6 +4,7 @@ import type {
   BlackboardEntry,
   CreateMissionInput,
   CustomAgentEvent,
+  CustomAgentRun,
   CustomAgentsRequest,
   GlobalMemoryDoc,
   InboxSummary,
@@ -11,7 +12,8 @@ import type {
   MissionCheckpoint,
   MissionDetail,
   ModelOption,
-  OrchestratorMission
+  OrchestratorMission,
+  RunStep
 } from '../../../../shared/customAgents'
 import type { DesktopEvent } from '../../../../shared/contracts'
 
@@ -186,13 +188,59 @@ export function useOrchestratorCenter() {
         return
       }
 
-      if (custom.type === 'blackboard.entry') {
+      if (custom.type === 'blackboard.entry' || custom.type === 'blackboard.posted') {
         const entry = custom.payload as BlackboardEntry | undefined
         if (entry?.id && activeDetailRef.current?.mission.chain_id === entry.chain_id) {
           setActiveDetail((prev) => {
             if (!prev) return prev
             if (prev.blackboard.some((b) => b.id === entry.id)) return prev
             return { ...prev, blackboard: [...prev.blackboard, entry] }
+          })
+        }
+        return
+      }
+
+      if (custom.type === 'run.step' && custom.run_id) {
+        const step = custom.payload as RunStep | undefined
+        if (step && activeDetailRef.current?.mission.chain_id === custom.chain_id) {
+          setActiveDetail((prev) => {
+            if (!prev) return prev
+            return {
+              ...prev,
+              runs: (prev.runs || []).map((r) =>
+                r.id === custom.run_id ? { ...r, steps: [...(r.steps || []), step] } : r
+              )
+            }
+          })
+        }
+        return
+      }
+
+      if (
+        [
+          'run.started',
+          'run.verifying',
+          'run.rework',
+          'run.passed',
+          'run.failed',
+          'run.skipped',
+          'run.cancelled'
+        ].includes(custom.type)
+      ) {
+        const runPayload = custom.payload as CustomAgentRun | undefined
+        if (
+          runPayload?.id &&
+          activeDetailRef.current?.mission.chain_id ===
+            (runPayload.chain_id || custom.chain_id)
+        ) {
+          setActiveDetail((prev) => {
+            if (!prev) return prev
+            const currentRuns = prev.runs || []
+            const exists = currentRuns.some((r) => r.id === runPayload.id)
+            const runs = exists
+              ? currentRuns.map((r) => (r.id === runPayload.id ? runPayload : r))
+              : [runPayload, ...currentRuns]
+            return { ...prev, runs }
           })
         }
       }

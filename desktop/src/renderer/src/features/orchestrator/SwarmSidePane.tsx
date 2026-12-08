@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   CheckCircle2,
   ChevronRight,
@@ -69,6 +69,46 @@ export function SwarmSidePane({
           b.payload.includes(`@${selectedMember.slug}`)
       )
     : []
+
+  const memberRun = useMemo(() => {
+    if (!selectedMember) return null
+    const allRuns = (detail.runs || []).slice().sort((a, b) => b.started_at - a.started_at)
+    const slugLower = selectedMember.slug.toLowerCase()
+    return (
+      allRuns.find((r) => {
+        if (
+          r.agent_id === selectedMember.id ||
+          r.agent_id === selectedMember.slug ||
+          r.agent_id.endsWith(`-${selectedMember.slug}`) ||
+          r.agent_name === selectedMember.name ||
+          r.agent_name.toLowerCase().includes(slugLower)
+        ) {
+          return true
+        }
+        if (selectedMember.role === 'coordinator' || slugLower === 'coordinator') {
+          return (
+            r.trigger_reason === 'mission:plan' ||
+            r.agent_role === 'coordinator' ||
+            r.agent_id.startsWith('mission-planner-')
+          )
+        }
+        if (selectedMember.role === 'executor' || slugLower === 'executor') {
+          return (
+            r.trigger_reason === 'mission:execute' ||
+            r.agent_id.startsWith('mission-executor-')
+          )
+        }
+        if (selectedMember.role === 'verifier' || slugLower === 'verifier') {
+          return (
+            r.trigger_reason === 'mission:verify' ||
+            r.agent_role === 'verifier' ||
+            r.agent_id.startsWith('mission-verifier-')
+          )
+        }
+        return false
+      }) || null
+    )
+  }, [detail.runs, selectedMember])
 
   async function submitBoard() {
     const clean = boardDraft.trim()
@@ -369,6 +409,36 @@ export function SwarmSidePane({
               </div>
               {selectedMember.track && (
                 <div className="orch-dm-track">{selectedMember.track}</div>
+              )}
+              {memberRun && (
+                <div className="orch-dm-run-box">
+                  <div className="orch-dm-run-head">
+                    <strong>Ход работы агента</strong>
+                    <span>
+                      {memberRun.resolved_model || selectedMember.model || 'auto'}
+                      {memberRun.resolved_reasoning ? ` · ${memberRun.resolved_reasoning}` : ''}
+                    </span>
+                  </div>
+                  {memberRun.steps && memberRun.steps.length > 0 && (
+                    <ul className="orch-dm-steps">
+                      {memberRun.steps.map((st, idx) => (
+                        <li key={`${st.timestamp}-${idx}`} className={`status-${st.status}`}>
+                          <span className="orch-dm-step-kind">{st.kind}</span>
+                          <div>
+                            <strong>{st.title}</strong>
+                            {st.detail && <small>{st.detail}</small>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {memberRun.output_text && (
+                    <pre className="orch-dm-output">{memberRun.output_text}</pre>
+                  )}
+                  {memberRun.error && (
+                    <div className="orch-dm-error">{memberRun.error}</div>
+                  )}
+                </div>
               )}
               <div className="orch-dm-feed">
                 {memberMessages.length === 0 ? (

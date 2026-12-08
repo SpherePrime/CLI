@@ -1,6 +1,7 @@
 import type {
   ArtifactComment,
   BlackboardEntry,
+  CustomAgentRun,
   CustomAgentsRequest,
   InboxSummary,
   MissionArtifact,
@@ -529,7 +530,49 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
         checkpoints.filter((c) => c.mission_id === missionId).sort((a, b) => a.seq - b.seq)
       ),
       blackboard: structuredClone(board.filter((b) => b.chain_id === mission.chain_id)),
-      runs: []
+      runs: (mission.members || []).map((mb): CustomAgentRun => ({
+        id: `mrun-${mission.id}-${mb.slug}`,
+        agent_id: mb.slug,
+        agent_name: mb.name,
+        agent_role: mb.role,
+        chain_id: mission.chain_id,
+        parent_run_id: '',
+        trigger_reason: `mission:${mission.mode}`,
+        input_prompt: mb.track || mission.goal,
+        status:
+          mb.status === 'done'
+            ? 'passed'
+            : mb.status === 'error'
+              ? 'failed'
+              : mb.status === 'verifying'
+                ? 'verifying'
+                : 'running',
+        attempt: 1,
+        resolved_provider: '',
+        resolved_model: mb.model || mission.executor_model,
+        resolved_reasoning: 'medium',
+        auto_model_reason: `Роль ${mb.role} в миссии ${mission.mode}`,
+        output_text:
+          mb.status === 'done'
+            ? `Трек «${mb.track}» успешно завершён.`
+            : '',
+        verifier_verdict: mb.status === 'done' ? 'PASS' : '',
+        verifier_feedback: '',
+        deterministic_report: '',
+        monitor_diff: '',
+        steps: [
+          {
+            kind: 'llm_step',
+            title: mb.track || 'Выполнение задачи трека',
+            detail: mb.status === 'done' ? 'Шаг завершён успешно' : 'В процессе выполнения',
+            status: mb.status === 'done' ? 'ok' : mb.status === 'error' ? 'failed' : 'running',
+            timestamp: mission.updated_at
+          }
+        ],
+        error: mb.status === 'error' ? mission.last_error || 'Ошибка выполнения' : '',
+        started_at: mission.created_at,
+        finished_at: mb.status === 'done' ? mission.updated_at : 0
+      }))
     }
   }
 
@@ -591,6 +634,9 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
         const reviewPolicy = request.input.review_policy || 'request_review'
         const pause = reviewPolicy !== 'always_proceed' || mode === 'plan'
         const goal = request.input.goal.trim()
+        const plannerModel = request.input.planner_model || 'claude-opus-4.6'
+        const executorModel = request.input.executor_model || 'claude-sonnet-4.6'
+        const verifierModel = request.input.verifier_model || plannerModel
         const created: OrchestratorMission = {
           id,
           title: request.input.title?.trim() || goal.slice(0, 62),
@@ -598,15 +644,17 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
           mode,
           execution_mode: request.input.execution_mode || 'planning',
           review_policy: reviewPolicy,
-          workspace_path: request.input.is_playground ? '' : request.input.workspace_path || defaultWorkspacePath,
+          workspace_path: request.input.is_playground
+            ? `.prime/playgrounds/${id}`
+            : request.input.workspace_path || defaultWorkspacePath,
           is_playground: Boolean(request.input.is_playground),
           status: pause ? 'awaiting_review' : 'completed',
           current_phase: pause ? 'review' : 'done',
           current_checkpoint_seq: 2,
           chain_id: chainId,
-          planner_model: 'claude-opus-4.6',
-          executor_model: 'claude-sonnet-4.6',
-          verifier_model: 'claude-opus-4.6',
+          planner_model: plannerModel,
+          executor_model: executorModel,
+          verifier_model: verifierModel,
           worktree_isolation: request.input.worktree_isolation ?? true,
           zero_token_parking: request.input.zero_token_parking ?? true,
           escalations: 0,
@@ -622,7 +670,7 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
               slug: 'coordinator',
               name: '@coordinator',
               role: 'orchestrator',
-              model: 'claude-opus-4.6',
+              model: plannerModel,
               status: pause ? 'parked' : 'done',
               track: 'План и координация',
               token_overhead: 0,
@@ -633,7 +681,7 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
               slug: 'worker-backend',
               name: '@worker-backend',
               role: 'worker',
-              model: 'claude-sonnet-4.6',
+              model: executorModel,
               status: pause ? 'parked' : 'done',
               track: 'Основная логика',
               worktree: '.prime/worktrees/backend',
@@ -645,7 +693,7 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
               slug: 'worker-ui',
               name: '@worker-ui',
               role: 'worker',
-              model: 'claude-sonnet-4.6',
+              model: executorModel,
               status: pause ? 'parked' : 'done',
               track: 'Интерфейс',
               worktree: '.prime/worktrees/ui',
@@ -657,7 +705,7 @@ export function createPreviewMissionStore(defaultWorkspacePath: string): Preview
               slug: 'verifier',
               name: '@verifier',
               role: 'verifier',
-              model: 'claude-opus-4.6',
+              model: verifierModel,
               status: pause ? 'parked' : 'done',
               track: 'Строгая верификация',
               token_overhead: 0,

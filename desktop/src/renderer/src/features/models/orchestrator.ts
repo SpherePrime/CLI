@@ -6,7 +6,7 @@ import type {
 import { reasoningLabel } from './reasoning'
 import { findCapability, type ModelCapability } from './useModelCapabilities'
 
-export type OrchestratorRole = 'planner' | 'executor'
+export type OrchestratorRole = 'planner' | 'executor' | 'verifier'
 
 export const PLANNER_REASONING_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'] as const
 export const EXECUTOR_REASONING_LEVELS = ['off', 'low', 'medium', 'high', 'xhigh'] as const
@@ -16,7 +16,7 @@ export function roleReasoningOptions(
   capability?: ModelCapability
 ): string[] {
   const candidates =
-    role === 'planner' ? [...PLANNER_REASONING_LEVELS] : [...EXECUTOR_REASONING_LEVELS]
+    role === 'executor' ? [...EXECUTOR_REASONING_LEVELS] : [...PLANNER_REASONING_LEVELS]
   if (capability?.reasoning_levels?.length) {
     const allowed = new Set(capability.reasoning_levels)
     const filtered = candidates.filter((level) => allowed.has(level))
@@ -34,8 +34,12 @@ export function resolveRoleConfig(
   sessionId?: string
 ): OrchestratorRoleConfig | undefined {
   const orch: OrchestratorConfig | undefined = config?.orchestrator
-  const explicit = role === 'planner' ? orch?.planner : orch?.executor
+  const explicit =
+    role === 'planner' ? orch?.planner : role === 'executor' ? orch?.executor : orch?.verifier
   if (explicit?.provider && explicit?.model) return explicit
+  if (role === 'verifier') {
+    return resolveRoleConfig('planner', config, sessionId)
+  }
   const sessionModel = sessionId ? config?.session_models?.[sessionId] : undefined
   if (role === 'planner') {
     const fallback = sessionModel ?? config?.models?.large
@@ -58,7 +62,12 @@ export function resolveRoleConfig(
 }
 
 export function hasExplicitRoleOverride(config: any, role: OrchestratorRole): boolean {
-  const explicit = role === 'planner' ? config?.orchestrator?.planner : config?.orchestrator?.executor
+  const explicit =
+    role === 'planner'
+      ? config?.orchestrator?.planner
+      : role === 'executor'
+        ? config?.orchestrator?.executor
+        : config?.orchestrator?.verifier
   return Boolean(explicit?.provider && explicit?.model)
 }
 
@@ -105,7 +114,7 @@ export function resolveRoleReasoning(
   if (explicit && (!options.length || options.includes(explicit))) return explicit
   const capDefault = capability?.default_reasoning_mode
   if (capDefault && (!options.length || options.includes(capDefault))) return capDefault
-  if (role === 'planner') {
+  if (role !== 'executor') {
     if (options.includes('high')) return 'high'
     if (options.includes('medium')) return 'medium'
     return options[0] || 'medium'

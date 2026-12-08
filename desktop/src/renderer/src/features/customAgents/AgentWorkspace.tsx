@@ -34,6 +34,7 @@ import {
   type AgentPreset
 } from './presentation'
 import { WorkflowCanvas, type PendingWorkflowLink } from './WorkflowCanvas'
+import { ChainRunDrawer } from './ChainRunDrawer'
 
 export type WorkspaceTab = 'chain' | 'tasks' | 'runs'
 export type RunsSubTab = 'history' | 'board'
@@ -49,7 +50,8 @@ export function AgentWorkspace({
   selectedChainId,
   tab,
   requestedRunsSubTab,
-  onTabChange,
+  liveDrawerOpen = false,
+  onSetLiveDrawerOpen,
   onSelectChainId,
   onSelectAgent,
   onConfigureAgent,
@@ -75,7 +77,8 @@ export function AgentWorkspace({
   selectedChainId: string
   tab: WorkspaceTab
   requestedRunsSubTab?: RunsSubTab
-  onTabChange: (tab: WorkspaceTab) => void
+  liveDrawerOpen?: boolean
+  onSetLiveDrawerOpen?: (open: boolean) => void
   onSelectChainId: (chainId: string) => void
   onSelectAgent: (agentId: string) => void
   onConfigureAgent: (agentId: string) => void
@@ -224,6 +227,29 @@ export function AgentWorkspace({
 
   const hasMonitor = Boolean(agent?.monitor_kind && agent?.monitor_target)
 
+  const activeChainRuns = useMemo(() => {
+    if (!selectedChainId) return []
+    const scopedIds = new Set(
+      agents
+        .filter((a) => !activeWorkflow || (a.workflow_id || 'default') === activeWorkflow.id)
+        .map((a) => a.id)
+    )
+    if (scopedIds.size === 0) return []
+    return allRuns
+      .filter((r) => r.chain_id === selectedChainId && scopedIds.has(r.agent_id))
+      .slice()
+      .sort((a, b) => a.started_at - b.started_at)
+  }, [allRuns, selectedChainId, agents, activeWorkflow])
+
+  const inspectedRun = useMemo(() => {
+    if (!agent) return null
+    if (selectedChainId) {
+      const match = activeChainRuns.find((r) => r.agent_id === agent.id)
+      if (match) return match
+    }
+    return runs[0] || null
+  }, [agent, selectedChainId, activeChainRuns, runs])
+
   if (tab === 'chain') {
     return (
       <section className="ca-workspace is-canvas" aria-label={t('Конструктор цепей')}>
@@ -233,25 +259,54 @@ export function AgentWorkspace({
             <span>{actionError}</span>
           </div>
         )}
-        <WorkflowCanvas
-          agents={agents}
-          activeWorkflow={activeWorkflow}
-          models={models}
-          selectedAgentId={agentId}
-          onSelectAgent={onSelectAgent}
-          onConfigureAgent={onConfigureAgent}
-          onRunAgent={(targetId) => {
-            void handleDispatch(targetId, '')
-            onTabChange('tasks')
-          }}
-          onUpdateAgent={onUpdateAgent}
-          onSaveLayout={onSaveLayout}
-          onSetEntryAgent={onSetEntryAgent}
-          onQuickCreateStarter={onQuickCreateStarter}
-          onAttachExistingAgent={onAttachExistingAgent}
-          onOpenCreate={onOpenCreate}
-          onOpenSwarm={onOpenSwarm}
-        />
+        <div className={`ca-canvas-split ${liveDrawerOpen && agent ? 'with-drawer' : ''}`}>
+          <WorkflowCanvas
+            agents={agents}
+            activeWorkflow={activeWorkflow}
+            models={models}
+            runs={allRuns}
+            activeChainId={selectedChainId}
+            selectedAgentId={agentId}
+            onSelectAgent={onSelectAgent}
+            onInspectAgent={(targetId) => {
+              onSelectAgent(targetId)
+              onSetLiveDrawerOpen?.(true)
+            }}
+            onConfigureAgent={onConfigureAgent}
+            onRunAgent={(targetId) => {
+              onSelectAgent(targetId)
+              onSetLiveDrawerOpen?.(true)
+              void handleDispatch(targetId, '')
+            }}
+            onCancelRun={(targetAgentId, targetRunId) => {
+              void onCancelRun(targetAgentId, targetRunId)
+            }}
+            onUpdateAgent={onUpdateAgent}
+            onSaveLayout={onSaveLayout}
+            onSetEntryAgent={onSetEntryAgent}
+            onQuickCreateStarter={onQuickCreateStarter}
+            onAttachExistingAgent={onAttachExistingAgent}
+            onOpenCreate={onOpenCreate}
+            onOpenSwarm={onOpenSwarm}
+          />
+          {liveDrawerOpen && agent && (
+            <ChainRunDrawer
+              agent={agent}
+              run={inspectedRun}
+              chainRuns={activeChainRuns}
+              blackboard={blackboard}
+              onSelectAgent={onSelectAgent}
+              onRunAgent={(targetId) => {
+                void handleDispatch(targetId, '')
+              }}
+              onCancelRun={(targetAgentId, targetRunId) => {
+                void onCancelRun(targetAgentId, targetRunId)
+              }}
+              onConfigureAgent={onConfigureAgent}
+              onClose={() => onSetLiveDrawerOpen?.(false)}
+            />
+          )}
+        </div>
       </section>
     )
   }

@@ -1800,17 +1800,25 @@ export function useWorkspace() {
     }
     const needsBackendCall =
       Boolean(materialized) ||
+      patch.defaultEnabled !== undefined ||
       patch.planner !== undefined ||
       patch.executor !== undefined ||
+      patch.verifier !== undefined ||
       patch.finalReview !== undefined ||
       patch.reviewPolicy !== undefined ||
       patch.executionMode !== undefined ||
+      patch.worktreeIsolation !== undefined ||
+      patch.zeroTokenParking !== undefined ||
+      patch.checkpointsEnabled !== undefined ||
       patch.scope !== undefined
     if (needsBackendCall) {
       const previousConfig = configRef.current
       const prevOrch = previousConfig?.orchestrator || { enabled: false, final_review: true }
       const nextOrch = { ...prevOrch }
       const nextSessionOrch = { ...(previousConfig?.session_orchestrator || {}) }
+      if (patch.defaultEnabled !== undefined) {
+        nextOrch.enabled = patch.defaultEnabled
+      }
       if (patch.enabled !== undefined) {
         if (materialized) {
           nextSessionOrch[materialized.id] = patch.enabled
@@ -1818,11 +1826,24 @@ export function useWorkspace() {
           nextOrch.enabled = patch.enabled
         }
       }
-      if (patch.planner) nextOrch.planner = patch.planner
-      if (patch.executor) nextOrch.executor = patch.executor
+      if (patch.planner) {
+        if (!patch.planner.provider && !patch.planner.model) delete nextOrch.planner
+        else nextOrch.planner = patch.planner
+      }
+      if (patch.executor) {
+        if (!patch.executor.provider && !patch.executor.model) delete nextOrch.executor
+        else nextOrch.executor = patch.executor
+      }
+      if (patch.verifier) {
+        if (!patch.verifier.provider && !patch.verifier.model) delete nextOrch.verifier
+        else nextOrch.verifier = patch.verifier
+      }
       if (patch.finalReview !== undefined) nextOrch.final_review = patch.finalReview
       if (patch.reviewPolicy !== undefined) nextOrch.review_policy = patch.reviewPolicy
       if (patch.executionMode !== undefined) nextOrch.execution_mode = patch.executionMode
+      if (patch.worktreeIsolation !== undefined) nextOrch.worktree_isolation = patch.worktreeIsolation
+      if (patch.zeroTokenParking !== undefined) nextOrch.zero_token_parking = patch.zeroTokenParking
+      if (patch.checkpointsEnabled !== undefined) nextOrch.checkpoints_enabled = patch.checkpointsEnabled
       const optimisticConfig: WorkspaceConfig = {
         ...previousConfig,
         orchestrator: nextOrch,
@@ -1830,18 +1851,34 @@ export function useWorkspace() {
       }
       configRef.current = optimisticConfig
       setConfig(optimisticConfig)
+      const useGlobalDefault = patch.defaultEnabled !== undefined
       try {
         await call('orchestrator', {
-          ...(materialized && patch.enabled !== undefined ? { sessionId: materialized.id } : {}),
-          ...(materialized && patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-          ...(!materialized && patch.scope !== undefined && patch.enabled !== undefined
-            ? { enabled: patch.enabled }
+          ...(!useGlobalDefault && materialized && patch.enabled !== undefined
+            ? { sessionId: materialized.id }
             : {}),
+          ...(useGlobalDefault
+            ? { enabled: patch.defaultEnabled }
+            : materialized && patch.enabled !== undefined
+              ? { enabled: patch.enabled }
+              : !materialized && patch.scope !== undefined && patch.enabled !== undefined
+                ? { enabled: patch.enabled }
+                : {}),
           ...(patch.planner ? { planner: patch.planner } : {}),
           ...(patch.executor ? { executor: patch.executor } : {}),
+          ...(patch.verifier ? { verifier: patch.verifier } : {}),
           ...(patch.finalReview !== undefined ? { finalReview: patch.finalReview } : {}),
           ...(patch.reviewPolicy !== undefined ? { review_policy: patch.reviewPolicy } : {}),
           ...(patch.executionMode !== undefined ? { execution_mode: patch.executionMode } : {}),
+          ...(patch.worktreeIsolation !== undefined
+            ? { worktree_isolation: patch.worktreeIsolation }
+            : {}),
+          ...(patch.zeroTokenParking !== undefined
+            ? { zero_token_parking: patch.zeroTokenParking }
+            : {}),
+          ...(patch.checkpointsEnabled !== undefined
+            ? { checkpoints_enabled: patch.checkpointsEnabled }
+            : {}),
           ...(patch.scope !== undefined ? { scope: patch.scope } : {})
         })
         await scheduleRefresh(false, true)
@@ -2239,10 +2276,15 @@ export type Workspace = ReturnType<typeof useWorkspace>
 export type SendOptions = { goal?: string }
 export type OrchestratorPatch = {
   enabled?: boolean
+  defaultEnabled?: boolean
   planner?: OrchestratorRoleConfig
   executor?: OrchestratorRoleConfig
+  verifier?: OrchestratorRoleConfig
   finalReview?: boolean
   reviewPolicy?: 'request_review' | 'agent_decides' | 'always_proceed'
   executionMode?: 'planning' | 'fast'
+  worktreeIsolation?: boolean
+  zeroTokenParking?: boolean
+  checkpointsEnabled?: boolean
   scope?: number
 }
