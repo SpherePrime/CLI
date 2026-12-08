@@ -20,6 +20,7 @@ import { OrchestratorSettings } from '../../src/renderer/src/features/models/Orc
 import { MessageItem } from '../../src/renderer/src/features/chat/MessageItem'
 import { ChatOrchestratorBar } from '../../src/renderer/src/features/chat/ChatOrchestratorBar'
 import { SwarmGraphStage } from '../../src/renderer/src/features/orchestrator/SwarmGraphStage'
+import { computeHiveLayout, computeMentionEdgeCurve, computeMentionsLayout } from '../../src/renderer/src/features/orchestrator/swarmGraphLayout'
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 import type { Message } from '../../src/shared/contracts'
 import type { ModelCapability } from '../../src/renderer/src/features/models/useModelCapabilities'
@@ -399,6 +400,60 @@ describe('OrchestratorSettings UI', () => {
     )
     expect(stageHtml).toContain('<title>@orchestration-strict-review-round4</title>')
     expect(stageHtml).toContain('orchestration-strict-…')
+    expect(stageHtml).toContain('orch-timeline-bar')
+    expect(stageHtml).not.toContain('type="range"')
+
+    const manyMembers = [
+      { id: 'c', slug: 'coordinator', name: '@coordinator', role: 'coordinator' as const, model: 'm', status: 'active' as const, track: '', token_overhead: 0, progress: 50 },
+      ...Array.from({ length: 9 }, (_, i) => ({
+        id: `m-${i}`,
+        slug: `orchestration-strict-review-agent-${i + 1}`,
+        name: `@orchestration-strict-review-agent-${i + 1}`,
+        role: 'worker' as const,
+        model: 'm',
+        status: 'done' as const,
+        track: `Трек ${i + 1}`,
+        token_overhead: 0,
+        progress: 100
+      }))
+    ]
+    const mentions = computeMentionsLayout(manyMembers, [], 0, null, false, {})
+    for (let i = 0; i < mentions.nodes.length; i++) {
+      for (let j = i + 1; j < mentions.nodes.length; j++) {
+        const a = mentions.nodes[i]
+        const b = mentions.nodes[j]
+        const overlapX = Math.abs(a.pos.x - b.pos.x) < (a.pillW + b.pillW) / 2
+        const overlapY = Math.abs(a.pos.y - b.pos.y) < 44
+        expect(overlapX && overlapY).toBe(false)
+      }
+      expect(mentions.nodes[i].pos.y).toBeGreaterThanOrEqual(mentions.bounds.minY)
+      expect(mentions.nodes[i].pos.y).toBeLessThanOrEqual(mentions.bounds.maxY)
+    }
+
+    const hive = computeHiveLayout(manyMembers, false, {})
+    for (let i = 0; i < hive.nodes.length; i++) {
+      for (let j = i + 1; j < hive.nodes.length; j++) {
+        const a = hive.nodes[i]
+        const b = hive.nodes[j]
+        const dist = Math.hypot(a.x - b.x, a.y - b.y)
+        expect(dist).toBeGreaterThanOrEqual(hive.radius * 1.7)
+      }
+    }
+
+    const curvePositions = new Map([
+      ['coordinator', { x: 0, y: 0 }],
+      ['worker-mid', { x: 0, y: 132 }],
+      ['verifier', { x: 0, y: 246 }]
+    ])
+    const curveWidths = new Map([
+      ['coordinator', 160],
+      ['worker-mid', 180],
+      ['verifier', 150]
+    ])
+    const bypass = computeMentionEdgeCurve('coordinator', 'verifier', curvePositions, curveWidths)
+    expect(bypass).not.toBeNull()
+    const midX = (bypass!.startX + 2 * bypass!.cx + bypass!.endX) / 4
+    expect(Math.abs(midX)).toBeGreaterThan(95)
   })
 })
 

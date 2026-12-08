@@ -57,7 +57,7 @@
   gap: 14px;
 }
 
-.orch-replay-bar {
+.orch-timeline-bar {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -67,44 +67,97 @@
   background: color-mix(in srgb, var(--surface) 84%, transparent);
 }
 
-.orch-replay-transport {
+.orch-timeline-nav {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
-.orch-play-pill {
-  width: 30px;
+.orch-timeline-step-badge {
   height: 26px;
-  min-width: 30px;
-  padding: 0;
+  padding: 0 9px;
   border-radius: 8px;
-  border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 36%, transparent);
-  background: color-mix(in srgb, var(--accent, #ffad85) 14%, var(--raised));
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
+  background: var(--raised);
   color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 5px;
   cursor: pointer;
 }
 
-.orch-play-pill:hover {
-  background: color-mix(in srgb, var(--accent, #ffad85) 24%, var(--raised));
+.orch-timeline-step-badge:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 45%, transparent);
+  color: var(--accent, #ffad85);
 }
 
-.orch-replay-scrubber-wrap {
+.orch-timeline-step-badge:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.orch-timeline-track {
   flex: 1;
+  min-width: 60px;
   display: flex;
   align-items: center;
-  min-width: 60px;
+  gap: 3px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg, #0b0b0d) 55%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-.orch-replay-scrubber-wrap input[type='range'] {
-  width: 100%;
-  accent-color: var(--accent, #ffad85);
+.orch-timeline-empty {
+  font-size: 11px;
+  color: var(--muted);
+  padding: 0 6px;
+}
+
+.orch-timeline-seg {
+  flex: 1 1 0;
+  min-width: 5px;
+  height: 8px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.12);
   cursor: pointer;
-  height: 4px;
+  transition: transform 120ms ease, background 140ms ease, height 120ms ease;
+}
+
+.orch-timeline-seg:hover {
+  height: 12px;
+  background: rgba(255, 173, 133, 0.65);
+}
+
+.orch-timeline-seg.is-past {
+  background: rgba(255, 173, 133, 0.38);
+}
+
+.orch-timeline-seg.is-current {
+  height: 12px;
+  background: var(--accent, #ffad85);
+  box-shadow: 0 0 8px rgba(255, 173, 133, 0.55);
+}
+
+.orch-timeline-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.orch-timeline-time {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
 }
 
 .orch-live-pill {
@@ -155,16 +208,6 @@
   flex-wrap: wrap;
 }
 
-.orch-step-counter {
-  font-size: 11.5px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.orch-step-counter strong {
-  color: var(--text);
-}
-
 .orch-switch-inline {
   display: inline-flex;
   align-items: center;
@@ -179,7 +222,6 @@
   accent-color: var(--accent, #ffad85);
 }
 
-.orch-speed-btn,
 .orch-export-btn {
   display: inline-flex;
   align-items: center;
@@ -194,7 +236,6 @@
   cursor: pointer;
 }
 
-.orch-speed-btn:hover,
 .orch-export-btn:hover {
   color: var(--text);
   border-color: var(--border-strong);
@@ -209,6 +250,15 @@
   padding: 1px;
 }
 
+.orch-zoom-readout {
+  font-size: 11px;
+  font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  min-width: 34px;
+  text-align: right;
+}
+
 .orch-stage-canvas-frame {
   position: relative;
   border-radius: 16px;
@@ -216,10 +266,30 @@
   background: radial-gradient(circle at 50% 42%, rgba(255, 173, 133, 0.06), transparent 65%),
     color-mix(in srgb, var(--bg, #0b0b0d) 92%, var(--surface));
   overflow: hidden;
-  min-height: 270px;
+  min-height: 290px;
   display: flex;
   align-items: center;
   justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.orch-stage-canvas-frame.is-dragging {
+  cursor: grabbing;
+}
+
+.orch-canvas-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(15, 16, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--muted);
+  font-size: 10.5px;
+  pointer-events: none;
 }
 
 .orch-graph-stage.is-fullscreen .orch-stage-canvas-frame {

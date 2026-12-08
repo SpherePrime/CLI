@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
+  Crosshair,
   Download,
   Hexagon,
   Maximize2,
@@ -11,8 +12,7 @@ import {
   Pause,
   Play,
   Plus,
-  RotateCcw,
-  SkipBack
+  RotateCcw
 } from 'lucide-react'
 import type {
   BlackboardEntry,
@@ -22,6 +22,13 @@ import type {
 } from '../../../../shared/customAgents'
 import { SwarmBotAvatarSvg, SwarmBotBadge, avatarThemeFor } from './SwarmAvatars'
 import { formatShortTime } from './orchestratorFormat'
+import {
+  computeHiveLayout,
+  computeMentionEdgeCurve,
+  computeMentionsLayout,
+  truncateSlug,
+  type NodeOffset
+} from './swarmGraphLayout'
 import './swarmStage.css'
 
 type Props = {
@@ -35,14 +42,17 @@ type Props = {
   initialMode?: 'hive' | 'mentions'
 }
 
-type MentionEdge = {
-  key: string
-  from: string
-  to: string
-  count: number
-  isAll: boolean
-  active: boolean
-}
+type DragState =
+  | { kind: 'pan'; startX: number; startY: number; origPanX: number; origPanY: number }
+  | {
+      kind: 'node'
+      slug: string
+      startX: number
+      startY: number
+      origDx: number
+      origDy: number
+      moved: boolean
+    }
 
 function hexPoints(cx: number, cy: number, r: number): string {
   const pts: string[] = []
@@ -94,11 +104,15 @@ export function SwarmGraphStage({
   const [mode, setMode] = useState<'hive' | 'mentions'>(initialMode)
   const [stepIdx, setStepIdx] = useState(Math.max(0, steps.length - 1))
   const [playing, setPlaying] = useState(false)
-  const [speed, setSpeed] = useState<0.5 | 1 | 2>(1)
   const [hideInactive, setHideInactive] = useState(false)
   const [expandAll, setExpandAll] = useState(false)
   const [zoom, setZoom] = useState(1)
+  const [pan, setPan] = useState({ x: 0, y: 0 })
+  const [nodeOffsets, setNodeOffsets] = useState<Record<string, NodeOffset>>({})
+  const [dragging, setDragging] = useState(false)
+  const dragRef = useRef<DragState | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
+  const frameRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     setStepIdx(Math.max(0, steps.length - 1))
@@ -106,7 +120,6 @@ export function SwarmGraphStage({
 
   useEffect(() => {
     if (!playing || steps.length <= 1) return
-    const ms = Math.round(1150 / speed)
     const timer = window.setInterval(() => {
       setStepIdx((prev) => {
         if (prev >= steps.length - 1) {
@@ -115,9 +128,9 @@ export function SwarmGraphStage({
         }
         return prev + 1
       })
-    }, ms)
+    }, 950)
     return () => window.clearInterval(timer)
-  }, [playing, steps.length, speed])
+  }, [playing, steps.length])
 
   const effectiveMembers = useMemo<MissionMember[]>(() => {
     if (members.length > 0) return members
@@ -127,7 +140,7 @@ export function SwarmGraphStage({
         slug: 'coordinator',
         name: '@coordinator',
         role: 'coordinator',
-        model: 'opus-4.6',
+        model: 'opus',
         status: 'active',
         track: 'Координация',
         token_overhead: 1,
@@ -143,14 +156,17 @@ export function SwarmGraphStage({
   const doneSet = useMemo(() => new Set(currentStep?.done_ids || []), [currentStep])
   const parkedSet = useMemo(() => new Set(currentStep?.parked_ids || []), [currentStep])
 
-  function memberState(slug: string, fallback: MissionMemberStatus | string): MissionMemberStatus {
-    const fb = (fallback || 'parked') as MissionMemberStatus
-    if (!currentStep) return fb
-    if (doneSet.has(slug)) return 'done'
-    if (activeSet.has(slug)) return slug.includes('verif') ? 'verifying' : 'active'
-    if (parkedSet.has(slug)) return 'parked'
-    return fb === 'done' ? 'parked' : fb
-  }
+  const memberState = useCallback(
+    (slug: string, fallback: MissionMemberStatus | string): MissionMemberStatus => {
+      const fb = (fallback || 'parked') as MissionMemberStatus
+      if (!currentStep) return fb
+      if (doneSet.has(slug)) return 'done'
+      if (activeSet.has(slug)) return slug.includes('verif') ? 'verifying' : 'active'
+      if (parkedSet.has(slug)) return 'parked'
+      return fb === 'done' ? 'parked' : fb
+    },
+    [currentStep, doneSet, activeSet, parkedSet]
+  )
 
   const visibleMembers = useMemo(() => {
     if (!hideInactive) return effectiveMembers
@@ -158,139 +174,38 @@ export function SwarmGraphStage({
       const st = memberState(m.slug, m.status)
       return m.slug === 'coordinator' || st === 'active' || st === 'verifying' || st === 'done'
     })
-  }, [effectiveMembers, hideInactive, currentStep])
+  }, [effectiveMembers, hideInactive, memberState])
 
-  const hiveLayout = useMemo(() => {
-    const cx = 360
-    const cy = 228
-    const radius = fullscreen ? 76 : 68
-    const dx = radius * 1.62
-    const dy = radius * 0.96
+  const hiveLayout = useMemo(
+    () => computeHiveLayout(visibleMembers, fullscreen, nodeOffsets),
+    [visibleMembers, fullscreen, nodeOffsets]
+  )
 
-    const coord =
-      visibleMembers.find((m) => m.slug === 'coordinator' || m.role === 'coordinator') ||
-      visibleMembers[0]
-    const others = visibleMembers.filter((m) => m.slug !== coord.slug)
+  const mentionsLayout = useMemo(
+    () =>
+      computeMentionsLayout(
+        visibleMembers,
+        steps,
+        stepIdx,
+        currentStep,
+        expandAll,
+        nodeOffsets
+      ),
+    [visibleMembers, steps, stepIdx, currentStep, expandAll, nodeOffsets]
+  )
 
-    const hexSlots = [
-      { x: cx - dx, y: cy - dy },
-      { x: cx + dx, y: cy - dy },
-      { x: cx - dx, y: cy + dy },
-      { x: cx + dx, y: cy + dy },
-      { x: cx, y: cy - dy * 2 },
-      { x: cx, y: cy + dy * 2 },
-      { x: cx - dx * 2, y: cy },
-      { x: cx + dx * 2, y: cy }
-    ]
+  const activeBounds = mode === 'hive' ? hiveLayout.bounds : mentionsLayout.bounds
+  const centerX = activeBounds.minX + activeBounds.width / 2
+  const centerY = activeBounds.minY + activeBounds.height / 2
 
-    const nodes = [
-      { member: coord, x: cx, y: cy, isCoord: true },
-      ...others.map((m, idx) => {
-        const slot = hexSlots[idx] || {
-          x: cx + Math.cos((idx / Math.max(1, others.length)) * Math.PI * 2) * dx * 1.7,
-          y: cy + Math.sin((idx / Math.max(1, others.length)) * Math.PI * 2) * dy * 2.1
-        }
-        return { member: m, x: slot.x, y: slot.y, isCoord: false }
-      })
-    ]
-    return { nodes, radius, width: 720, height: 456 }
-  }, [visibleMembers, fullscreen])
+  const resetViewport = useCallback(() => {
+    setZoom(1)
+    setPan({ x: 0, y: 0 })
+  }, [])
 
-  const mentionsLayout = useMemo(() => {
-    const width = 760
-    const height = 430
-    const coord =
-      visibleMembers.find((m) => m.slug === 'coordinator' || m.role === 'coordinator') ||
-      visibleMembers[0]
-    const others = visibleMembers.filter((m) => m.slug !== coord.slug)
-
-    const positions = new Map<string, { x: number; y: number }>()
-    positions.set(coord.slug, { x: width / 2, y: 78 })
-
-    const presets = [
-      { x: 165, y: 185 },
-      { x: width - 165, y: 185 },
-      { x: 240, y: 332 },
-      { x: width - 240, y: 332 },
-      { x: width / 2, y: 248 },
-      { x: 120, y: 310 }
-    ]
-
-    others.forEach((m, idx) => {
-      const slot = presets[idx] || {
-        x: 150 + ((idx * 170) % (width - 300)),
-        y: 200 + Math.floor(idx / 3) * 120
-      }
-      positions.set(m.slug, slot)
-    })
-
-    const counts = new Map<string, MentionEdge>()
-    const uptoSteps = steps.slice(0, stepIdx + 1)
-
-    for (const st of uptoSteps) {
-      const isCur = currentStep && st.seq === currentStep.seq
-      for (const edge of st.edges || []) {
-        const from = edge.from
-        const to = edge.to
-        if (!positions.has(from) || !positions.has(to) || from === to) continue
-        const key = `${from}->${to}`
-        const existing = counts.get(key)
-        if (existing) {
-          existing.count += 1
-          if (isCur) existing.active = true
-        } else {
-          counts.set(key, {
-            key,
-            from,
-            to,
-            count: 1,
-            isAll: false,
-            active: Boolean(isCur)
-          })
-        }
-      }
-    }
-
-    if (expandAll) {
-      for (const other of others) {
-        const key = `${coord.slug}->${other.slug}:all`
-        if (!counts.has(`${coord.slug}->${other.slug}`)) {
-          counts.set(key, {
-            key,
-            from: coord.slug,
-            to: other.slug,
-            count: 1,
-            isAll: true,
-            active: false
-          })
-        }
-      }
-    }
-
-    if (counts.size === 0 && others.length > 0) {
-      for (const other of others) {
-        counts.set(`${coord.slug}->${other.slug}`, {
-          key: `${coord.slug}->${other.slug}`,
-          from: coord.slug,
-          to: other.slug,
-          count: 1,
-          isAll: false,
-          active: true
-        })
-      }
-    }
-
-    return {
-      width,
-      height,
-      nodes: visibleMembers.map((m) => ({
-        member: m,
-        pos: positions.get(m.slug) || { x: width / 2, y: height / 2 }
-      })),
-      edges: Array.from(counts.values()),
-      positions
-    }
-  }, [visibleMembers, steps, stepIdx, currentStep, expandAll])
+  useEffect(() => {
+    resetViewport()
+  }, [mode, resetViewport])
 
   const activeHiveEdges = useMemo(() => {
     const map = new Map(hiveLayout.nodes.map((n) => [n.member.slug, n]))
@@ -310,7 +225,7 @@ export function SwarmGraphStage({
     return effectiveMembers.filter(
       (m) => m.slug !== 'coordinator' && memberState(m.slug, m.status) === 'done'
     ).length
-  }, [effectiveMembers, currentStep])
+  }, [effectiveMembers, memberState])
 
   const totalWorkersCount = Math.max(
     1,
@@ -322,6 +237,21 @@ export function SwarmGraphStage({
     const idx = Math.min(blackboard.length - 1, Math.max(0, stepIdx))
     return blackboard[idx] || blackboard[blackboard.length - 1]
   }, [blackboard, stepIdx])
+
+  const visibleStepMarkers = useMemo(() => {
+    if (steps.length <= 28) {
+      return steps.map((st, idx) => ({ st, idx }))
+    }
+    const bucket = (steps.length - 1) / 27
+    const picked: { st: MissionGraphStep; idx: number }[] = []
+    for (let i = 0; i < 28; i++) {
+      const idx = Math.round(i * bucket)
+      if (!picked.some((p) => p.idx === idx) && steps[idx]) {
+        picked.push({ st: steps[idx], idx })
+      }
+    }
+    return picked
+  }, [steps])
 
   function exportSvg() {
     if (!svgRef.current) return
@@ -335,6 +265,103 @@ export function SwarmGraphStage({
     URL.revokeObjectURL(url)
   }
 
+  function svgScaleFactor(): number {
+    const svg = svgRef.current
+    if (!svg) return 1
+    const rect = svg.getBoundingClientRect()
+    if (!rect.width || !rect.height) return 1
+    const scaleX = activeBounds.width / rect.width
+    const scaleY = activeBounds.height / rect.height
+    return Math.max(scaleX, scaleY) / Math.max(0.25, zoom)
+  }
+
+  function handleCanvasPointerDown(e: React.PointerEvent<SVGSVGElement>) {
+    if (e.button !== 0 && e.button !== 1) return
+    if ((e.target as Element)?.closest('.orch-pill-node, .orch-hive-cell')) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = {
+      kind: 'pan',
+      startX: e.clientX,
+      startY: e.clientY,
+      origPanX: pan.x,
+      origPanY: pan.y
+    }
+    setDragging(true)
+  }
+
+  function handleNodePointerDown(e: React.PointerEvent<SVGGElement>, slug: string) {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const cur = nodeOffsets[slug] || { dx: 0, dy: 0 }
+    dragRef.current = {
+      kind: 'node',
+      slug,
+      startX: e.clientX,
+      startY: e.clientY,
+      origDx: cur.dx,
+      origDy: cur.dy,
+      moved: false
+    }
+    setDragging(true)
+  }
+
+  function handleCanvasPointerMove(e: React.PointerEvent<SVGSVGElement>) {
+    const drag = dragRef.current
+    if (!drag) return
+    const dxPx = e.clientX - drag.startX
+    const dyPx = e.clientY - drag.startY
+    const factor = svgScaleFactor()
+    if (drag.kind === 'pan') {
+      setPan({
+        x: drag.origPanX + dxPx * factor * zoom,
+        y: drag.origPanY + dyPx * factor * zoom
+      })
+      return
+    }
+    if (!drag.moved && Math.hypot(dxPx, dyPx) > 4) {
+      drag.moved = true
+    }
+    if (drag.moved) {
+      setNodeOffsets((prev) => ({
+        ...prev,
+        [drag.slug]: {
+          dx: drag.origDx + dxPx * factor,
+          dy: drag.origDy + dyPx * factor
+        }
+      }))
+    }
+  }
+
+  function handleCanvasPointerUp(e: React.PointerEvent<SVGSVGElement>) {
+    const drag = dragRef.current
+    if (!drag) return
+    dragRef.current = null
+    setDragging(false)
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    if (drag.kind === 'node' && !drag.moved) {
+      onSelectMember?.(drag.slug)
+    }
+  }
+
+  const hasStage = members.length > 0 || steps.length > 0
+
+  useEffect(() => {
+    if (!hasStage) return
+    const el = frameRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY === 0) return
+      e.preventDefault()
+      const delta = e.deltaY > 0 ? -0.1 : 0.1
+      setZoom((z) => Math.max(0.35, Math.min(2.4, Number((z + delta).toFixed(2)))))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [hasStage])
+
   if (members.length === 0 && steps.length === 0) {
     return (
       <div className={`orch-graph-stage ${fullscreen ? 'is-fullscreen' : ''}`}>
@@ -346,96 +373,106 @@ export function SwarmGraphStage({
           <p>
             Агенты ещё не запускались в этом чате. Отправьте задачу с <code>/swarm</code>,{' '}
             <code>/boost</code>, <code>/teamwork</code> или <code>/plan</code> — здесь в реальном
-            времени появятся участники, связи, соты Улья и таймлайн.
+            времени появятся участники, связи, соты Улья и хронология шагов.
           </p>
         </div>
       </div>
     )
   }
 
+  const hasCustomOffsets = Object.keys(nodeOffsets).length > 0
+  const worldTransform = `translate(${centerX + pan.x}, ${centerY + pan.y}) scale(${zoom}) translate(${-centerX}, ${-centerY})`
+
   return (
     <div className={`orch-graph-stage ${fullscreen ? 'is-fullscreen' : ''}`}>
-      <div className="orch-replay-bar">
-        <div className="orch-replay-transport">
-          <button
-            type="button"
-            className="orch-ghost-btn"
-            title="В начало"
-            onClick={() => {
-              setPlaying(false)
-              setStepIdx(0)
-            }}
-          >
-            <SkipBack size={14} />
-          </button>
+      <div className="orch-timeline-bar">
+        <div className="orch-timeline-nav">
           <button
             type="button"
             className="orch-ghost-btn"
             title="Предыдущий шаг"
+            disabled={stepIdx <= 0}
             onClick={() => {
               setPlaying(false)
               setStepIdx((v) => Math.max(0, v - 1))
             }}
           >
-            <ChevronLeft size={15} />
+            <ChevronLeft size={14} />
           </button>
           <button
             type="button"
-            className="orch-play-pill"
-            title={playing ? 'Пауза' : 'Воспроизвести'}
+            className="orch-timeline-step-badge"
+            title="Пошаговое воспроизведение"
+            disabled={steps.length <= 1}
             onClick={() => {
               if (stepIdx >= steps.length - 1) setStepIdx(0)
               setPlaying((v) => !v)
             }}
           >
-            {playing ? <Pause size={13} /> : <Play size={13} />}
+            {playing ? <Pause size={11} /> : <Play size={11} />}
+            <span>
+              Шаг {Math.min(Math.max(1, steps.length), stepIdx + 1)}/{Math.max(1, steps.length)}
+            </span>
           </button>
           <button
             type="button"
             className="orch-ghost-btn"
             title="Следующий шаг"
+            disabled={stepIdx >= steps.length - 1}
             onClick={() => {
               setPlaying(false)
               setStepIdx((v) => Math.min(Math.max(0, steps.length - 1), v + 1))
             }}
           >
-            <ChevronRight size={15} />
+            <ChevronRight size={14} />
           </button>
         </div>
 
-        <div className="orch-replay-scrubber-wrap">
-          <input
-            type="range"
-            min={0}
-            max={Math.max(0, steps.length - 1)}
-            value={stepIdx}
-            onChange={(e) => {
-              setPlaying(false)
-              setStepIdx(Number(e.target.value))
-            }}
-          />
+        <div className="orch-timeline-track" role="tablist" aria-label="Хронология шагов миссии">
+          {visibleStepMarkers.length === 0 ? (
+            <span className="orch-timeline-empty">Ожидание событий…</span>
+          ) : (
+            visibleStepMarkers.map(({ st, idx }) => {
+              const isCurrent = idx === stepIdx
+              const isPast = idx < stepIdx
+              return (
+                <button
+                  key={`${st.seq}-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCurrent}
+                  className={`orch-timeline-seg ${isCurrent ? 'is-current' : isPast ? 'is-past' : ''}`}
+                  title={`Шаг ${idx + 1}: ${st.title}${st.timestamp ? ` (${formatShortTime(st.timestamp)})` : ''}`}
+                  onClick={() => {
+                    setPlaying(false)
+                    setStepIdx(idx)
+                  }}
+                />
+              )
+            })
+          )}
         </div>
 
-        <button
-          type="button"
-          className={`orch-live-pill ${isLive ? 'is-live' : ''}`}
-          onClick={() => {
-            setPlaying(false)
-            setStepIdx(Math.max(0, steps.length - 1))
-          }}
-        >
-          <span className="orch-live-dot" />
-          <span>Live</span>
-        </button>
+        <div className="orch-timeline-meta">
+          {currentStep?.timestamp && (
+            <span className="orch-timeline-time">{formatShortTime(currentStep.timestamp)}</span>
+          )}
+          <button
+            type="button"
+            className={`orch-live-pill ${isLive ? 'is-live' : ''}`}
+            onClick={() => {
+              setPlaying(false)
+              setStepIdx(Math.max(0, steps.length - 1))
+            }}
+          >
+            <span className="orch-live-dot" />
+            <span>{isLive ? 'Live' : 'В Live'}</span>
+          </button>
+        </div>
       </div>
 
       <div className="orch-graph-controls">
         <div className="orch-graph-controls-left">
-          <span className="orch-step-counter">
-            <strong>{Math.min(steps.length, stepIdx + 1)}</strong> из {Math.max(1, steps.length)}
-            {currentStep?.timestamp ? ` · ${formatShortTime(currentStep.timestamp)}` : ''}
-          </span>
-
           <div className="orch-mini-seg">
             <button
               type="button"
@@ -478,20 +515,13 @@ export function SwarmGraphStage({
         </div>
 
         <div className="orch-graph-controls-right">
-          <button
-            type="button"
-            className="orch-speed-btn"
-            title="Скорость повтора"
-            onClick={() => setSpeed((s) => (s === 1 ? 2 : s === 2 ? 0.5 : 1))}
-          >
-            {speed}×
-          </button>
+          <span className="orch-zoom-readout">{Math.round(zoom * 100)}%</span>
           <div className="orch-zoom-group">
             <button
               type="button"
               className="orch-ghost-btn"
               title="Уменьшить"
-              onClick={() => setZoom((z) => Math.max(0.75, Number((z - 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.max(0.35, Number((z - 0.15).toFixed(2))))}
             >
               <Minus size={13} />
             </button>
@@ -499,18 +529,31 @@ export function SwarmGraphStage({
               type="button"
               className="orch-ghost-btn"
               title="Увеличить"
-              onClick={() => setZoom((z) => Math.min(1.5, Number((z + 0.15).toFixed(2))))}
+              onClick={() => setZoom((z) => Math.min(2.4, Number((z + 0.15).toFixed(2))))}
             >
               <Plus size={13} />
             </button>
             <button
               type="button"
               className="orch-ghost-btn"
-              title="Сбросить масштаб"
-              onClick={() => setZoom(1)}
+              title="По центру (вместить карту)"
+              onClick={resetViewport}
             >
-              <RotateCcw size={12} />
+              <Crosshair size={12} />
             </button>
+            {hasCustomOffsets && (
+              <button
+                type="button"
+                className="orch-ghost-btn"
+                title="Сбросить перетащенные узлы"
+                onClick={() => {
+                  setNodeOffsets({})
+                  resetViewport()
+                }}
+              >
+                <RotateCcw size={12} />
+              </button>
+            )}
           </div>
           {fullscreen && (
             <button type="button" className="orch-export-btn" onClick={exportSvg}>
@@ -531,14 +574,22 @@ export function SwarmGraphStage({
         </div>
       </div>
 
-      <div className="orch-stage-canvas-frame">
+      <div
+        ref={frameRef}
+        className={`orch-stage-canvas-frame ${dragging ? 'is-dragging' : ''}`}
+      >
         {mode === 'hive' ? (
           <svg
             ref={svgRef}
             className="orch-stage-svg"
-            viewBox={`0 0 ${hiveLayout.width} ${hiveLayout.height}`}
+            viewBox={`${hiveLayout.bounds.minX} ${hiveLayout.bounds.minY} ${hiveLayout.bounds.width} ${hiveLayout.bounds.height}`}
+            preserveAspectRatio="xMidYMid meet"
             role="img"
             aria-label="Улей роя агентов"
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
           >
             <defs>
               <radialGradient id="orchStageGlow" cx="50%" cy="48%" r="54%">
@@ -573,12 +624,22 @@ export function SwarmGraphStage({
               </marker>
             </defs>
 
-            <rect width="100%" height="100%" fill="url(#orchDotGrid)" />
-            <rect width="100%" height="100%" fill="url(#orchStageGlow)" />
+            <rect
+              x={hiveLayout.bounds.minX - 2000}
+              y={hiveLayout.bounds.minY - 2000}
+              width={hiveLayout.bounds.width + 4000}
+              height={hiveLayout.bounds.height + 4000}
+              fill="url(#orchDotGrid)"
+            />
+            <rect
+              x={hiveLayout.bounds.minX - 2000}
+              y={hiveLayout.bounds.minY - 2000}
+              width={hiveLayout.bounds.width + 4000}
+              height={hiveLayout.bounds.height + 4000}
+              fill="url(#orchStageGlow)"
+            />
 
-            <g
-              transform={`translate(${hiveLayout.width / 2}, ${hiveLayout.height / 2}) scale(${zoom}) translate(${-hiveLayout.width / 2}, ${-hiveLayout.height / 2})`}
-            >
+            <g transform={worldTransform}>
               {hiveLayout.nodes.map((node) => {
                 const state = memberState(node.member.slug, node.member.status)
                 const isSelected = selectedSlug === node.member.slug
@@ -595,8 +656,9 @@ export function SwarmGraphStage({
                   <g
                     key={node.member.slug}
                     className={`orch-hive-cell state-${state} ${isSelected ? 'is-selected' : ''}`}
-                    onClick={() => onSelectMember?.(node.member.slug)}
+                    onPointerDown={(e) => handleNodePointerDown(e, node.member.slug)}
                   >
+                    <title>{`@${node.member.slug}`}</title>
                     <polygon
                       points={hexPoints(node.x, node.y, hiveLayout.radius + 3)}
                       className="orch-hive-halo"
@@ -609,66 +671,77 @@ export function SwarmGraphStage({
                       {l1}
                     </text>
                     {l2 && (
-                      <text x={node.x} y={node.y - 22} textAnchor="middle" className="orch-hive-title">
+                      <text x={node.x} y={node.y - 23} textAnchor="middle" className="orch-hive-title">
                         {l2}
                       </text>
                     )}
-                    <text
-                      x={node.x}
-                      y={l2 ? node.y - 7 : node.y - 18}
-                      textAnchor="middle"
-                      className="orch-hive-count"
-                    >
-                      {subText}
-                    </text>
                     <SwarmBotAvatarSvg
                       slug={node.member.slug}
                       role={node.member.role}
                       cx={node.x}
-                      cy={node.y + 27}
-                      scale={node.isCoord ? 1.24 : 1.14}
+                      cy={node.y + 8}
+                      scale={fullscreen ? 1.05 : 0.94}
                       status={state}
-                      crown={node.isCoord}
                     />
+                    <text x={node.x} y={node.y + 44} textAnchor="middle" className="orch-hive-count">
+                      {subText}
+                    </text>
                   </g>
                 )
               })}
 
-              {activeHiveEdges.map((edge) => (
-                <g key={edge.key}>
-                  <line
-                    x1={edge.a.x}
-                    y1={edge.a.y + 18}
-                    x2={edge.b.x}
-                    y2={edge.b.y + 18}
-                    className={edge.waiting ? 'orch-hive-ray is-waiting' : 'orch-hive-ray is-sent'}
-                    markerEnd={edge.waiting ? 'url(#hiveAmberArrow)' : 'url(#hiveBlueArrow)'}
-                  />
-                  <circle
-                    cx={(edge.a.x + edge.b.x) / 2}
-                    cy={(edge.a.y + edge.b.y) / 2 + 18}
-                    r={3}
-                    fill={edge.waiting ? '#f5b762' : '#7cb7ff'}
-                    className="orch-ray-pulse"
-                  />
-                </g>
-              ))}
+              {activeHiveEdges.map((edge) => {
+                const dx = edge.b.x - edge.a.x
+                const dy = edge.b.y - edge.a.y
+                const dist = Math.max(1, Math.hypot(dx, dy))
+                const ux = dx / dist
+                const uy = dy / dist
+                const rOffset = hiveLayout.radius * 0.72
+                const x1 = edge.a.x + ux * rOffset
+                const y1 = edge.a.y + uy * rOffset
+                const x2 = edge.b.x - ux * (rOffset + 4)
+                const y2 = edge.b.y - uy * (rOffset + 4)
+                const cx = (x1 + x2) / 2 - uy * 20
+                const cy = (y1 + y2) / 2 + ux * 20
+
+                return (
+                  <g key={edge.key}>
+                    <path
+                      d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
+                      className={`orch-hive-ray ${edge.waiting ? 'is-waiting' : 'is-sent'}`}
+                      markerEnd={edge.waiting ? 'url(#hiveAmberArrow)' : 'url(#hiveBlueArrow)'}
+                    />
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={3.5}
+                      fill={edge.waiting ? '#f5b762' : '#7cb7ff'}
+                      className="orch-ray-pulse"
+                    />
+                  </g>
+                )
+              })}
             </g>
           </svg>
         ) : (
           <svg
             ref={svgRef}
             className="orch-stage-svg"
-            viewBox={`0 0 ${mentionsLayout.width} ${mentionsLayout.height}`}
+            viewBox={`${mentionsLayout.bounds.minX} ${mentionsLayout.bounds.minY} ${mentionsLayout.bounds.width} ${mentionsLayout.bounds.height}`}
+            preserveAspectRatio="xMidYMid meet"
             role="img"
-            aria-label="Граф связей и упоминаний роя"
+            aria-label="Граф связей между агентами"
+            onPointerDown={handleCanvasPointerDown}
+            onPointerMove={handleCanvasPointerMove}
+            onPointerUp={handleCanvasPointerUp}
+            onPointerCancel={handleCanvasPointerUp}
           >
             <defs>
-              <radialGradient id="orchMentionsGlow" cx="50%" cy="35%" r="58%">
+              <radialGradient id="orchMentionsGlow" cx="50%" cy="22%" r="60%">
                 <stop offset="0%" stopColor="rgba(255, 173, 133, 0.1)" />
                 <stop offset="100%" stopColor="rgba(0, 0, 0, 0)" />
               </radialGradient>
-              <pattern id="orchDotGridM" width="28" height="28" patternUnits="userSpaceOnUse">
+              <pattern id="orchDotGridM" width="26" height="26" patternUnits="userSpaceOnUse">
                 <circle cx="2" cy="2" r="1" fill="rgba(255,255,255,0.05)" />
               </pattern>
               <marker
@@ -695,33 +768,32 @@ export function SwarmGraphStage({
               </marker>
             </defs>
 
-            <rect width="100%" height="100%" fill="url(#orchDotGridM)" />
-            <rect width="100%" height="100%" fill="url(#orchMentionsGlow)" />
+            <rect
+              x={mentionsLayout.bounds.minX - 2000}
+              y={mentionsLayout.bounds.minY - 2000}
+              width={mentionsLayout.bounds.width + 4000}
+              height={mentionsLayout.bounds.height + 4000}
+              fill="url(#orchDotGridM)"
+            />
+            <rect
+              x={mentionsLayout.bounds.minX - 2000}
+              y={mentionsLayout.bounds.minY - 2000}
+              width={mentionsLayout.bounds.width + 4000}
+              height={mentionsLayout.bounds.height + 4000}
+              fill="url(#orchMentionsGlow)"
+            />
 
-            <g
-              transform={`translate(${mentionsLayout.width / 2}, ${mentionsLayout.height / 2}) scale(${zoom}) translate(${-mentionsLayout.width / 2}, ${-mentionsLayout.height / 2})`}
-            >
+            <g transform={worldTransform}>
               {mentionsLayout.edges.map((edge) => {
-                const p1 = mentionsLayout.positions.get(edge.from)
-                const p2 = mentionsLayout.positions.get(edge.to)
-                if (!p1 || !p2) return null
-
-                const dx = p2.x - p1.x
-                const dy = p2.y - p1.y
-                const dist = Math.max(1, Math.hypot(dx, dy))
-                const ux = dx / dist
-                const uy = dy / dist
-                const startX = p1.x + ux * 58
-                const startY = p1.y + uy * 24
-                const endX = p2.x - ux * 68
-                const endY = p2.y - uy * 24
-
-                const bend = Math.min(44, dist * 0.14)
-                const cx = (startX + endX) / 2 - uy * bend
-                const cy = (startY + endY) / 2 + ux * bend
+                const curve = computeMentionEdgeCurve(
+                  edge.from,
+                  edge.to,
+                  mentionsLayout.positions,
+                  mentionsLayout.widths
+                )
+                if (!curve) return null
+                const { startX, startY, endX, endY, cx, cy, labelX, labelY } = curve
                 const strokeWidth = Math.min(4.2, 1.4 + edge.count * 0.55)
-                const labelX = (startX + 2 * cx + endX) / 4
-                const labelY = (startY + 2 * cy + endY) / 4 - 8
 
                 return (
                   <g key={edge.key}>
@@ -741,12 +813,10 @@ export function SwarmGraphStage({
                 )
               })}
 
-              {mentionsLayout.nodes.map(({ member, pos }) => {
+              {mentionsLayout.nodes.map(({ member, pos, pillW }) => {
                 const state = memberState(member.slug, member.status)
                 const isSelected = selectedSlug === member.slug
-                const labelSlug =
-                  member.slug.length > 22 ? `${member.slug.slice(0, 21)}…` : member.slug
-                const pillW = Math.max(138, Math.min(236, labelSlug.length * 8.2 + 62))
+                const labelSlug = truncateSlug(member.slug)
                 const pillH = 42
                 const theme = avatarThemeFor(member.slug, member.role)
 
@@ -755,7 +825,7 @@ export function SwarmGraphStage({
                     key={member.slug}
                     className={`orch-pill-node state-${state} ${isSelected ? 'is-selected' : ''}`}
                     transform={`translate(${pos.x}, ${pos.y})`}
-                    onClick={() => onSelectMember?.(member.slug)}
+                    onPointerDown={(e) => handleNodePointerDown(e, member.slug)}
                   >
                     <title>{`@${member.slug}`}</title>
                     <rect
@@ -798,6 +868,7 @@ export function SwarmGraphStage({
             </g>
           </svg>
         )}
+        <div className="orch-canvas-hint">Перетаскивание фона и узлов · Колесо — масштаб</div>
       </div>
 
       <div className="orch-stage-legend">
