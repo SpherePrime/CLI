@@ -51,15 +51,17 @@ type AgentsHubTab = 'chains' | 'agents' | 'studio' | 'missions'
 
 export function OrchestratorView({
   workspace: w,
+  active = true,
   onOpenEditor,
   onOpenSettings
 }: {
   workspace: Workspace
+  active?: boolean
   onOpenEditor: () => void
   onOpenSettings: () => void
 }) {
-  const agentsState = useCustomAgents()
-  const state = useOrchestratorCenter()
+  const agentsState = useCustomAgents({ active })
+  const state = useOrchestratorCenter({ active })
 
   const [hubTab, setHubTab] = useState<AgentsHubTab>('chains')
   const [openChainId, setOpenChainId] = useState<string | null>(null)
@@ -354,6 +356,7 @@ export function OrchestratorView({
             runs={agentsState.runs}
             blackboard={agentsState.blackboard}
             loading={agentsState.loading}
+            active={active}
             selectedAgentId={agentsState.selectedAgentId}
             onSelectAgent={agentsState.setSelectedAgentId}
             onRunAgent={async (agentId, prompt, chainId) =>

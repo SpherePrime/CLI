@@ -45,8 +45,9 @@
   position: absolute;
   inset: 0;
   background: linear-gradient(110deg, transparent 30%, #ffffff55 50%, transparent 70%);
-  background-size: 250% 100%;
-  animation: glass-sheen 1.8s linear infinite;
+  transform: translateX(-100%);
+  will-change: transform;
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
   pointer-events: none;
 }
 .composer .permission-trigger,
@@ -140,19 +141,9 @@
   color: var(--muted);
 }
 .working:not(.completed-working) .working-label {
-  background: linear-gradient(
-    90deg,
-    var(--muted) 0%,
-    var(--muted) 35%,
-    var(--accent) 50%,
-    var(--muted) 65%,
-    var(--muted) 100%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: glass-text-sheen 2.4s linear infinite;
+  color: var(--secondary);
+  will-change: opacity;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 
 .prompt-queue,

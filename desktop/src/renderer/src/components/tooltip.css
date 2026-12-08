@@ -10,8 +10,8 @@
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.44),
     0 1px 0 rgba(255, 255, 255, 0.08) inset;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--text, #f2f1ee);
   font-family: var(--font-sans, inherit);
   opacity: 0;

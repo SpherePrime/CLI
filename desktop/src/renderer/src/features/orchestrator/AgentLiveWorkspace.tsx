@@ -41,6 +41,7 @@ export function AgentLiveWorkspace({
   blackboard,
   preferredChainId = '',
   workflowName = '',
+  active = true,
   onRunAgent,
   onCancelRun,
   onPostBlackboard,
@@ -52,6 +53,7 @@ export function AgentLiveWorkspace({
   blackboard: BlackboardEntry[]
   preferredChainId?: string
   workflowName?: string
+  active?: boolean
   onRunAgent: (agentId: string, prompt: string, chainId?: string) => Promise<unknown>
   onCancelRun: (agentId: string, runId: string) => Promise<unknown>
   onPostBlackboard?: (chainId: string, toAgentId: string, payload: string) => Promise<unknown>
@@ -95,10 +97,13 @@ export function AgentLiveWorkspace({
   const isRunning = activeRun ? isActiveRunStatus(activeRun.status) : false
 
   useEffect(() => {
-    if (!isRunning) return
-    const timer = window.setInterval(() => setNowSec(Math.floor(Date.now() / 1000)), 1000)
+    if (!isRunning || !active) return
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      setNowSec(Math.floor(Date.now() / 1000))
+    }, 1000)
     return () => window.clearInterval(timer)
-  }, [isRunning])
+  }, [active, isRunning])
 
   useEffect(() => {
     if (subTab === 'live') {

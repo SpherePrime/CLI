@@ -112,7 +112,10 @@ function AgentTeam({
   useEffect(() => {
     if (activeCount === 0) return
     setNowSeconds(Math.floor(Date.now() / 1000))
-    const timer = window.setInterval(() => setNowSeconds(Math.floor(Date.now() / 1000)), 1000)
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      setNowSeconds(Math.floor(Date.now() / 1000))
+    }, 1000)
     return () => window.clearInterval(timer)
   }, [activeCount])
   const worker = roster.value.find((item) => item.id === selected)

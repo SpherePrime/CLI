@@ -121,6 +121,7 @@ export function SwarmGraphStage({
   useEffect(() => {
     if (!playing || steps.length <= 1) return
     const timer = window.setInterval(() => {
+      if (document.hidden) return
       setStepIdx((prev) => {
         if (prev >= steps.length - 1) {
           setPlaying(false)

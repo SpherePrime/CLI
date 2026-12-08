@@ -50,7 +50,8 @@ function upsertMissionList(
   return [...merged].sort((a, b) => b.updated_at - a.updated_at)
 }
 
-export function useOrchestratorCenter() {
+export function useOrchestratorCenter(options?: { active?: boolean }) {
+  const active = options?.active !== false
   const cachedCenter = getOrchestratorCenterCache()
   const cachedAgents = getCustomAgentsCache()
   const [missions, setMissions] = useState<OrchestratorMission[]>(() => cachedCenter.missions)
@@ -66,6 +67,9 @@ export function useOrchestratorCenter() {
   const [error, setError] = useState('')
 
   const mounted = useRef(true)
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const staleRef = useRef(false)
   const selectedIdRef = useRef(selectedMissionId)
   selectedIdRef.current = selectedMissionId
   const activeDetailRef = useRef(activeDetail)
@@ -159,6 +163,10 @@ export function useOrchestratorCenter() {
     const unsubscribe = window.prime.onEvent((event) => {
       const custom = extractCustomAgentEvent(event)
       if (!custom || !mounted.current) return
+      if (!activeRef.current) {
+        staleRef.current = true
+        return
+      }
 
       if (custom.type === 'mission.updated') {
         const updated = custom.payload as OrchestratorMission | undefined
@@ -274,6 +282,12 @@ export function useOrchestratorCenter() {
       unsubscribe()
     }
   }, [refresh, refreshInbox])
+
+  useEffect(() => {
+    if (!active || !staleRef.current) return
+    staleRef.current = false
+    void refresh()
+  }, [active, refresh])
 
   const selectMission = useCallback(
     async (missionId: string) => {

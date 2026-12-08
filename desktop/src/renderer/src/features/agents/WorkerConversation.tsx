@@ -43,7 +43,10 @@ export function WorkerConversation({
   useEffect(() => {
     if (!active) return
     setNowSeconds(Math.floor(Date.now() / 1000))
-    const timer = window.setInterval(() => setNowSeconds(Math.floor(Date.now() / 1000)), 1000)
+    const timer = window.setInterval(() => {
+      if (document.hidden) return
+      setNowSeconds(Math.floor(Date.now() / 1000))
+    }, 1000)
     return () => window.clearInterval(timer)
   }, [active])
   const history = useWorkerMessageHistory({ projectId, sessionId, worker })

@@ -77,8 +77,9 @@ function upsertWorkflow(
     : [...workflows, next]
 }
 
-export function useCustomAgents(options?: { enabled?: boolean }) {
+export function useCustomAgents(options?: { enabled?: boolean; active?: boolean }) {
   const enabled = options?.enabled !== false
+  const active = options?.active !== false
   const cached = getCustomAgentsCache()
   const [agents, setAgents] = useState<CustomAgent[]>(() => cached.agents)
   const [workflows, setWorkflows] = useState<CustomWorkflow[]>(() => cached.workflows)
@@ -95,6 +96,9 @@ export function useCustomAgents(options?: { enabled?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(true)
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const staleRef = useRef(false)
   const agentsRef = useRef(agents)
   agentsRef.current = agents
   const workflowsRef = useRef(workflows)
@@ -193,6 +197,10 @@ export function useCustomAgents(options?: { enabled?: boolean }) {
     const unsubscribe = window.prime.onEvent((event) => {
       const custom = extractCustomAgentEvent(event)
       if (!custom || !mounted.current) return
+      if (!activeRef.current) {
+        staleRef.current = true
+        return
+      }
       if (custom.type === 'agent.status' || custom.type === 'agent.created') {
         const updated = custom.payload as CustomAgent | undefined
         if (updated?.id) {
@@ -304,6 +312,12 @@ export function useCustomAgents(options?: { enabled?: boolean }) {
       unsubscribe()
     }
   }, [call, enabled, refresh, setActiveWorkflowId])
+
+  useEffect(() => {
+    if (!enabled || !active || !staleRef.current) return
+    staleRef.current = false
+    void refresh()
+  }, [active, enabled, refresh])
 
   const activeWorkflow = useMemo(
     () =>

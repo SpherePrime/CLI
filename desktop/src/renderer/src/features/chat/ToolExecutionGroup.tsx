@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { Check, ChevronDown, LoaderCircle } from 'lucide-react'
 import type { Message } from '../../../../shared/contracts'
 import { useI18n } from '../../i18n'
@@ -108,7 +108,7 @@ function summarizeGroup(parts: NonNullable<Message['parts']>, messageFinished: b
   return { running, failed, background, added, removed, counts }
 }
 
-export function ToolExecutionGroup({
+export const ToolExecutionGroup = memo(function ToolExecutionGroup({
   parts,
   messageId = '',
   sessionId,
@@ -231,4 +231,4 @@ export function ToolExecutionGroup({
       )}
     </details>
   )
-}
+})

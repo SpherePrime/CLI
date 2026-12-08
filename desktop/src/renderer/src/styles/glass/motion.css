@@ -42,12 +42,10 @@ button:active:not(:disabled) {
   from {
     opacity: 0;
     transform: translateY(var(--popover-shift, 6px)) scale(0.96);
-    filter: blur(4px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 @keyframes glass-dialog {
@@ -64,12 +62,10 @@ button:active:not(:disabled) {
   from {
     opacity: 0;
     transform: translateY(10px);
-    filter: blur(3px);
   }
   to {
     opacity: 1;
     transform: none;
-    filter: none;
   }
 }
 @keyframes glass-slide {
@@ -80,22 +76,6 @@ button:active:not(:disabled) {
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes glass-sheen {
-  from {
-    background-position: 150% 0;
-  }
-  to {
-    background-position: -100% 0;
-  }
-}
-@keyframes glass-text-sheen {
-  from {
-    background-position: 110% 0;
-  }
-  to {
-    background-position: -110% 0;
   }
 }
 

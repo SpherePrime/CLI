@@ -1967,7 +1967,7 @@
   border-radius: 14px;
   border: 1px solid var(--ui-border, var(--border));
   background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--ui-shadow);
   cursor: grab;
   transition: border-color 160ms ease, box-shadow 160ms ease;

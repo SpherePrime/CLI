@@ -23,6 +23,7 @@ export function AllAgentsDirectory({
   runs,
   blackboard,
   loading = false,
+  active = true,
   selectedAgentId,
   onSelectAgent,
   onRunAgent,
@@ -37,6 +38,7 @@ export function AllAgentsDirectory({
   runs: CustomAgentRun[]
   blackboard: BlackboardEntry[]
   loading?: boolean
+  active?: boolean
   selectedAgentId: string
   onSelectAgent: (agentId: string) => void
   onRunAgent: (agentId: string, prompt: string, chainId?: string) => Promise<unknown>
@@ -179,6 +181,7 @@ export function AllAgentsDirectory({
             agent={selected}
             runs={runs}
             blackboard={blackboard}
+            active={active}
             workflowName={
               selected ? workflowById.get(selected.workflow_id || 'default') || '' : ''
             }

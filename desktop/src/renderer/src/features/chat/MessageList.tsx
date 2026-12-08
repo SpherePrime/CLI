@@ -262,14 +262,23 @@ export function MessageList({
     const view = viewport.current
     const content = contentRef.current
     if (!view || !content) return
+    let raf = 0
     const observer = new ResizeObserver(() => {
       if (paging.restoring.current || !followingRef.current || hasAfterRef.current) return
-      scrollToBottomNow()
-      setFollowing(true)
+      if (raf) return
+      raf = requestAnimationFrame(() => {
+        raf = 0
+        if (paging.restoring.current || !followingRef.current || hasAfterRef.current) return
+        scrollToBottomNow()
+        setFollowing((prev) => (prev ? prev : true))
+      })
     })
     observer.observe(view)
     observer.observe(content)
-    return () => observer.disconnect()
+    return () => {
+      if (raf) cancelAnimationFrame(raf)
+      observer.disconnect()
+    }
   }, [])
   useEffect(() => {
     if (settled || !hasMessages) return

@@ -184,6 +184,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [orchestratorMounted, setOrchestratorMounted] = useState(false)
   const [chatOrchestratorOpen, setChatOrchestratorOpen] = useState(false)
   const isCustomAgents = activeView === 'custom-agents'
+  const closeSearch = useCallback(() => setSearchOpen(false), [])
   useEffect(() => {
     if (isCustomAgents) setOrchestratorMounted(true)
   }, [isCustomAgents])
@@ -219,6 +220,17 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
     }
   }, [activeView])
   const isDesigner = w.project?.kind === 'designer'
+  const handleImplementDesign = useMemo(
+    () =>
+      isDesigner
+        ? (
+            message: Parameters<typeof extractDesignFromMessage>[0],
+            allMessages: Parameters<typeof extractDesignFromMessage>[1],
+            preferredImage: Parameters<typeof extractDesignFromMessage>[2]
+          ) => setPendingDesign(extractDesignFromMessage(message, allMessages, preferredImage))
+        : undefined,
+    [isDesigner]
+  )
   const isDesignerRef = useRef(isDesigner)
   isDesignerRef.current = isDesigner
   const showSidebar = !focusMode && !isCustomAgents
@@ -656,6 +668,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
         {(orchestratorMounted || isCustomAgents) && (
           <OrchestratorView
             workspace={navWorkspace}
+            active={isCustomAgents}
             onOpenEditor={() => setActiveView('workspace')}
             onOpenSettings={() => {
               setSettingsTab('orchestrator')
@@ -683,19 +696,12 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
                     searchMessages={w.searchMessages}
                     revealMessage={w.revealMessage}
                     searchOpen={searchOpen}
-                    closeSearch={() => setSearchOpen(false)}
+                    closeSearch={closeSearch}
                     waiting={
                       w.permissions.some((item) => item.session_id === w.session?.id) ||
                       w.questions.some((item) => item.session_id === w.session?.id)
                     }
-                    onImplementDesign={
-                      isDesigner
-                        ? (message, allMessages, preferredImage) =>
-                            setPendingDesign(
-                              extractDesignFromMessage(message, allMessages, preferredImage)
-                            )
-                        : undefined
-                    }
+                    onImplementDesign={handleImplementDesign}
                   />
                 )}
               </PanelBoundary>

@@ -5,7 +5,10 @@ export function useElapsedSeconds(since: number | null) {
   useEffect(() => {
     if (since === null) return
     setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1000)
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      setNow(Date.now())
+    }, 1000)
     return () => clearInterval(timer)
   }, [since])
   return since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000))
