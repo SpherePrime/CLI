@@ -555,9 +555,18 @@
   color: var(--text);
 }
 
+.orch-ws-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 240px;
+}
+
+.orch-ws-select-wrap .prime-select,
 .orch-ws-select,
 .orch-ws-pill {
   height: 32px;
+  min-height: 32px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 36%, transparent);
@@ -567,8 +576,23 @@
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
+  max-width: 100%;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.orch-ws-select-wrap .prime-select:hover,
+.orch-ws-select-wrap .prime-select[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 62%, transparent);
+  background: color-mix(in srgb, var(--accent, #ffad85) 18%, var(--surface));
+}
+
+.orch-ws-select-wrap .prime-select > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orch-target-switch {

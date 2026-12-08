@@ -20,6 +20,7 @@ import type {
   MissionReviewPolicy
 } from '../../../../shared/customAgents'
 import { Popover } from '../../components/Popover'
+import { Select } from '../../components/Select'
 import { compactModelLabel } from '../models/orchestrator'
 import { nextReviewPolicy, reviewPolicyLabel } from './orchestratorFormat'
 
@@ -227,19 +228,18 @@ export function StartMissionView({
                 </button>
               </div>
               {!isPlayground && (
-                <select
-                  className="orch-ws-select"
-                  value={workspacePath}
-                  onChange={(e) => setWorkspacePath(e.target.value)}
-                  aria-label="Выбор проекта"
-                >
-                  {workspaces.length === 0 && <option value="">Текущий проект</option>}
-                  {workspaces.map((ws) => (
-                    <option key={ws.id} value={ws.path}>
-                      {ws.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="orch-ws-select-wrap">
+                  <Select
+                    value={workspacePath}
+                    onChange={setWorkspacePath}
+                    label="Выбор проекта"
+                    options={
+                      workspaces.length === 0
+                        ? [{ value: '', label: 'Текущий проект' }]
+                        : workspaces.map((ws) => ({ value: ws.path, label: ws.name }))
+                    }
+                  />
+                </div>
               )}
             </div>
           </div>
