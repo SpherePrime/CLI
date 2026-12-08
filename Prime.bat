@@ -57,6 +57,7 @@ cd /d "%PRIME_HOME%"
 
 set "MODE="
 set "SYNC=1"
+set "REBUILD=0"
 set "RATIO="
 rem BUILD_OPTS is what the build script accepts; RELEASE_OPTS is what only
 rem the release path understands. Keeping them apart stops "Prime.bat build
@@ -83,6 +84,7 @@ if /I "%~1"=="3"         ( set "MODE=release" & shift & goto parse )
 if /I "%~1"=="4"         ( set "MODE=desktop" & shift & goto parse )
 if /I "%~1"=="5"         ( set "MODE=setup" & shift & goto parse )
 if /I "%~1"=="--no-sync" ( set "SYNC=0" & shift & goto parse )
+if /I "%~1"=="--rebuild" ( set "REBUILD=1" & shift & goto parse )
 rem build.bat understands these; thread them through.
 if /I "%~1"=="--ratio"   goto opt_ratio
 if /I "%~1"=="--jobs"    goto opt_jobs
@@ -323,6 +325,14 @@ rem ============================================================================
 call :header "Prime Desktop"
 call :desktop_prepare
 if not "%EXITCODE%"=="0" goto finish
+if not defined PRIME_NATIVE_TEST_DATA if not defined PRIME_DESKTOP_DEV_DATA (
+    set "PRIME_DESKTOP_DEV_DATA=%LOCALAPPDATA%\PrimeDesktop-dev"
+)
+if "%REBUILD%"=="1" (
+    set "PRIME_REBUILD_ENGINE=1"
+) else if not defined PRIME_REBUILD_ENGINE (
+    set "PRIME_REBUILD_ENGINE=auto"
+)
 echo  Starting Prime Desktop from sources. Close it to come back here.
 echo.
 pushd desktop
