@@ -6,6 +6,7 @@ import {
   Maximize2,
   ShieldCheck,
   Sparkles,
+  Wand2,
   Zap
 } from 'lucide-react'
 import { Popover } from '../../components/Popover'
@@ -13,41 +14,67 @@ import type { Workspace } from '../../app/useWorkspace'
 import type { OrchestratorReviewPolicy } from '../../../../shared/contracts'
 import { useI18n } from '../../i18n'
 import { detectChatSlashMode } from './chatOrchestratorBridge'
-import { resolveRoleDisplay } from '../models/orchestrator'
+import { compactModelLabel, resolveRoleDisplay } from '../models/orchestrator'
 import './orchestratorChat.css'
 
 const SLASH_MODES = [
   {
     cmd: '/swarm',
-    title: 'Рой (/swarm)',
-    desc: 'Параллельные воркеры + доска + верификатор',
+    title: 'Рой',
+    badge: '/swarm',
+    desc: 'Делит задачу на параллельных агентов, запускает вместе и сводит результат.',
     Icon: Hexagon
   },
   {
     cmd: '/boost',
-    title: 'Глубокий (/boost)',
-    desc: 'Цикл «решение → критика → фикс» для сложных багов',
+    title: 'Глубокий разбор',
+    badge: '/boost',
+    desc: 'Ищет причину бага по кругу: решение → критика → правка → проверка.',
     Icon: Zap
   },
   {
     cmd: '/teamwork',
-    title: 'Команда (/teamwork)',
-    desc: 'Роли и ворота приёмки по вехам',
+    title: 'Команда',
+    badge: '/teamwork',
+    desc: 'Большая задача по этапам с разными ролями и проверкой на каждом шаге.',
     Icon: Layers
   },
   {
     cmd: '/plan',
-    title: 'План (/plan)',
-    desc: 'Read-only план и пауза на вашем ревью',
+    title: 'Строгий план',
+    badge: '/plan',
+    desc: 'Изучает код и пишет пошаговый план без правок до вашего одобрения.',
     Icon: FileCheck2
   }
 ] as const
 
-const REVIEW_POLICIES: { value: OrchestratorReviewPolicy; label: string }[] = [
-  { value: 'request_review', label: 'Запрос ревью' },
-  { value: 'agent_decides', label: 'Агент решает' },
-  { value: 'always_proceed', label: 'Авто' }
+const REVIEW_POLICIES: {
+  value: OrchestratorReviewPolicy
+  label: string
+  hint: string
+}[] = [
+  {
+    value: 'request_review',
+    label: 'Запрос ревью',
+    hint: 'Всегда показывает план на одобрение перед внесением правок.'
+  },
+  {
+    value: 'agent_decides',
+    label: 'Агент решает',
+    hint: 'Спрашивает подтверждение только перед сложными или рискованными шагами.'
+  },
+  {
+    value: 'always_proceed',
+    label: 'Авто',
+    hint: 'Сразу переходит к выполнению без пауз на подтверждение плана.'
+  }
 ]
+
+function shortModelName(raw?: string, fallback = 'Auto'): string {
+  if (!raw) return fallback
+  const tail = raw.includes('/') ? raw.split('/').pop() || raw : raw
+  return compactModelLabel(tail) || tail
+}
 
 export function OrchestratorChatButton({
   workspace: w,
@@ -68,19 +95,27 @@ export function OrchestratorChatButton({
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pickedCmd, setPickedCmd] = useState<string>('')
 
   const enabled = Boolean(w.orchestratorEnabled)
   const slash = detectChatSlashMode(draftText)
+  const activeCmd = slash?.command || pickedCmd
   const active = enabled || Boolean(slash)
   const disabled = !w.project
   const reviewPolicy: OrchestratorReviewPolicy =
     w.config?.orchestrator?.review_policy || 'request_review'
+  const activePolicyMeta =
+    REVIEW_POLICIES.find((p) => p.value === reviewPolicy) || REVIEW_POLICIES[0]
 
   const planner = resolveRoleDisplay('planner', w.config, w.session?.id, [])
   const executor = resolveRoleDisplay('executor', w.config, w.session?.id, [])
+  const plannerShort = shortModelName(planner.name, 'Planner')
+  const executorShort = shortModelName(executor.name, 'Executor')
+  const fullPairTitle = `${planner.name || 'Planner'} → ${executor.name || 'Executor'}`
 
   useEffect(() => {
     setOpen(false)
+    setPickedCmd('')
   }, [w.project?.id, w.session?.id])
 
   async function toggleEnabled() {
@@ -108,6 +143,7 @@ export function OrchestratorChatButton({
   }
 
   async function pickCommand(cmd: string) {
+    setPickedCmd(cmd)
     onInsertCommand(cmd)
     if (!enabled && !disabled) {
       try {
@@ -155,38 +191,59 @@ export function OrchestratorChatButton({
         <Popover
           anchor={anchor}
           close={() => setOpen(false)}
-          width={368}
+          width={392}
           label={t('Режим оркестратора')}
         >
           <div className="orch-chat-pop">
             <div className="orch-chat-pop-head">
               <div className="orch-chat-pop-title">
-                <Sparkles size={15} className="orch-chat-pop-accent" />
-                <div>
+                <span className="orch-chat-pop-ico" aria-hidden="true">
+                  <Sparkles size={15} />
+                </span>
+                <div className="orch-chat-pop-title-copy">
                   <strong>{t('Режим оркестратора')}</strong>
-                  <small>
-                    {planner.name || 'Planner'} → {executor.name || 'Executor'}
+                  <small title={fullPairTitle}>
+                    {plannerShort} → {executorShort}
                   </small>
                 </div>
               </div>
               <button
                 type="button"
                 role="switch"
+                aria-label={t('Включить режим оркестратора')}
                 aria-checked={enabled}
                 disabled={saving}
                 className={`orch-chat-switch ${enabled ? 'is-on' : ''}`}
                 onClick={() => void toggleEnabled()}
               >
-                <span className="orch-chat-switch-thumb" />
+                <span className="orch-chat-switch-thumb" aria-hidden="true" />
               </button>
             </div>
 
             <div className="orch-chat-pop-section">
-              <div className="orch-chat-pop-label">{t('Команды оркестрации в чате')}</div>
+              <div className="orch-chat-pop-label">{t('Стратегия работы в чате')}</div>
+
+              <button
+                type="button"
+                className={`orch-chat-auto-card ${enabled && !activeCmd ? 'is-selected' : ''}`}
+                onClick={() => void pickCommand('')}
+              >
+                <div className="orch-chat-mode-top">
+                  <Wand2 size={13} />
+                  <strong>{t('Авто — ИИ сам выбирает')}</strong>
+                  <span className="orch-chat-mode-badge">{t('Рекомендуется')}</span>
+                </div>
+                <span className="orch-chat-mode-desc">
+                  {t(
+                    'Нейронка сама решает под вашу задачу: выполнить напрямую, составить план или запустить субагентов.'
+                  )}
+                </span>
+              </button>
+
               <div className="orch-chat-modes-grid">
                 {SLASH_MODES.map((item) => {
                   const Icon = item.Icon
-                  const selected = slash?.command === item.cmd
+                  const selected = activeCmd === item.cmd
                   return (
                     <button
                       key={item.cmd}
@@ -197,8 +254,9 @@ export function OrchestratorChatButton({
                       <div className="orch-chat-mode-top">
                         <Icon size={13} />
                         <strong>{item.title}</strong>
+                        <code className="orch-chat-mode-cmd">{item.badge}</code>
                       </div>
-                      <span>{item.desc}</span>
+                      <span className="orch-chat-mode-desc">{item.desc}</span>
                     </button>
                   )
                 })}
@@ -210,11 +268,17 @@ export function OrchestratorChatButton({
                 <ShieldCheck size={12} />
                 <span>{t('Политика ревью плана')}</span>
               </div>
-              <div className="orch-chat-policy-row">
+              <div
+                className="orch-chat-policy-row"
+                role="radiogroup"
+                aria-label={t('Политика ревью плана')}
+              >
                 {REVIEW_POLICIES.map((p) => (
                   <button
                     key={p.value}
                     type="button"
+                    role="radio"
+                    aria-checked={reviewPolicy === p.value}
                     className={reviewPolicy === p.value ? 'active' : ''}
                     disabled={saving}
                     onClick={() => void pickPolicy(p.value)}
@@ -223,6 +287,7 @@ export function OrchestratorChatButton({
                   </button>
                 ))}
               </div>
+              <div className="orch-chat-policy-hint">{activePolicyMeta.hint}</div>
             </div>
 
             <div className="orch-chat-pop-actions">

@@ -107,69 +107,123 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
 .orch-chat-pop-title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
-.orch-chat-pop-accent {
-  color: var(--accent, #ffad85);
+.orch-chat-pop-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--accent, #ffad85) 14%, var(--raised));
+  border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 30%, transparent);
+  color: var(--accent, #ffad85);
+}
+
+.orch-chat-pop-title-copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .orch-chat-pop-title strong {
   display: block;
   font-size: 13px;
+  font-weight: 600;
   color: var(--text);
+  line-height: 1.25;
 }
 
 .orch-chat-pop-title small {
   display: block;
+  margin-top: 2px;
   font-size: 11px;
   color: var(--muted);
   font-family: var(--font-mono, monospace);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.prime-popover .orch-chat-switch,
 .orch-chat-switch {
-  width: 36px;
-  height: 20px;
-  padding: 2px;
+  position: relative;
+  width: 40px;
+  min-width: 40px;
+  height: 22px;
+  min-height: 22px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--raised);
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  background: color-mix(in srgb, var(--text) 10%, var(--bg));
   display: inline-flex;
   align-items: center;
+  justify-content: flex-start;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: background 150ms ease;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
+.prime-popover .orch-chat-switch:hover:not(:disabled),
+.orch-chat-switch:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--text) 28%, transparent);
+  background: color-mix(in srgb, var(--text) 14%, var(--bg));
+}
+
+.prime-popover .orch-chat-switch.is-on,
+.prime-popover .orch-chat-switch.is-on:hover:not(:disabled),
 .orch-chat-switch.is-on {
-  background: var(--accent-strong, #ff834f);
+  background: linear-gradient(135deg, var(--accent-strong, #ff834f), var(--accent, #ffad85));
   border-color: transparent;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent, #ffad85) 35%, transparent);
+}
+
+.orch-chat-switch:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.orch-chat-switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #ffad85) 35%, transparent);
 }
 
 .orch-chat-switch-thumb {
-  width: 14px;
-  height: 14px;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   transform: translateX(0);
-  transition: transform 150ms ease;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
 }
 
 .orch-chat-switch.is-on .orch-chat-switch-thumb {
-  transform: translateX(16px);
+  transform: translateX(18px);
 }
 
 .orch-chat-pop-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .orch-chat-pop-label {
@@ -181,28 +235,71 @@
   color: var(--muted);
 }
 
+.orch-chat-auto-card {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.orch-chat-auto-card:hover {
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
+}
+
+.orch-chat-auto-card.is-selected {
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 52%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent, #ffad85) 14%, var(--surface)),
+    color-mix(in srgb, var(--accent, #ffad85) 5%, var(--surface))
+  );
+}
+
+.orch-chat-mode-badge {
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent, #ffad85);
+  background: color-mix(in srgb, var(--accent, #ffad85) 14%, transparent);
+}
+
 .orch-chat-modes-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 7px;
 }
 
 .orch-chat-mode-card {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 3px;
-  padding: 8px 9px;
-  border-radius: 10px;
-  border: 1px solid var(--border-subtle);
-  background: var(--surface);
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
 }
 
 .orch-chat-mode-card:hover {
-  border-color: var(--border-strong);
+  border-color: color-mix(in srgb, var(--text) 18%, transparent);
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
 }
 
 .orch-chat-mode-card.is-selected {
@@ -210,84 +307,142 @@
   background: color-mix(in srgb, var(--accent, #ffad85) 12%, var(--surface));
 }
 
+.orch-chat-mode-card:focus:not(:focus-visible),
+.orch-chat-auto-card:focus:not(:focus-visible),
+.orch-chat-policy-row button:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .orch-chat-mode-top {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.8px;
+  font-size: 12px;
   color: var(--accent, #ffad85);
 }
 
-.orch-chat-mode-card span {
-  font-size: 10.8px;
-  line-height: 1.35;
+.orch-chat-mode-top strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.orch-chat-mode-cmd {
+  margin-left: auto;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.orch-chat-mode-desc {
+  font-size: 11px;
+  line-height: 1.4;
   color: var(--muted);
 }
 
 .orch-chat-policy-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 3px;
-  border-radius: 9px;
-  border: 1px solid var(--border-subtle);
-  background: var(--raised);
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  background: color-mix(in srgb, var(--raised) 82%, transparent);
 }
 
+.prime-popover .orch-chat-policy-row button,
 .orch-chat-policy-row button {
-  padding: 5px 6px;
+  padding: 6px 6px;
   border-radius: 7px;
-  border: 0;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 11.2px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  transition: background 130ms ease, color 130ms ease, border-color 130ms ease;
 }
 
-.orch-chat-policy-row button.active {
-  background: var(--surface);
+.prime-popover .orch-chat-policy-row button:hover:not(:disabled):not(.active),
+.orch-chat-policy-row button:hover:not(:disabled):not(.active) {
   color: var(--text);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.prime-popover .orch-chat-policy-row button.active,
+.prime-popover .orch-chat-policy-row button.active:hover:not(:disabled),
+.orch-chat-policy-row button.active {
+  background: color-mix(in srgb, var(--accent, #ffad85) 15%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent, #ffad85) 36%, transparent);
+  color: var(--accent, #ffad85);
+  font-weight: 600;
+}
+
+.orch-chat-policy-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+  padding: 0 2px;
 }
 
 .orch-chat-pop-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border-subtle);
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
 }
 
+.prime-popover .orch-chat-primary-btn,
 .orch-chat-primary-btn {
   flex: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 10px;
+  padding: 8px 12px;
   border-radius: 9px;
   border: 0;
   background: linear-gradient(135deg, var(--accent-strong, #ff834f), var(--accent, #ffad85));
   color: #170d08;
-  font-size: 11.8px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
 }
 
+.prime-popover .orch-chat-primary-btn:hover:not(:disabled),
+.orch-chat-primary-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.prime-popover .orch-chat-ghost-btn,
 .orch-chat-ghost-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 10px;
+  padding: 8px 11px;
   border-radius: 9px;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   background: var(--surface);
   color: var(--text);
-  font-size: 11.5px;
+  font-size: 11.8px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+}
+
+.prime-popover .orch-chat-ghost-btn:hover:not(:disabled),
+.orch-chat-ghost-btn:hover:not(:disabled) {
+  border-color: var(--border);
+  background: var(--hover);
+}
+
+[data-theme='light'] .orch-chat-switch {
+  background: rgba(26, 26, 30, 0.16);
+  border-color: rgba(26, 26, 30, 0.14);
 }
 
 .orch-chat-strip {

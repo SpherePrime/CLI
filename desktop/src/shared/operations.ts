@@ -112,7 +112,9 @@ export function operationRoute(operation: Operation, args: any = {}): Route {
         ...(args.enabled !== undefined ? { enabled: args.enabled } : {}),
         ...(args.planner ? { planner: args.planner } : {}),
         ...(args.executor ? { executor: args.executor } : {}),
-        ...(args.finalReview !== undefined ? { final_review: args.finalReview } : {})
+        ...(args.finalReview !== undefined ? { final_review: args.finalReview } : {}),
+        ...(args.review_policy !== undefined ? { review_policy: args.review_policy } : {}),
+        ...(args.execution_mode !== undefined ? { execution_mode: args.execution_mode } : {})
       }
     ],
     gamedev: () => [

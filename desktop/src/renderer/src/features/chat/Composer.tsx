@@ -539,11 +539,11 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   useEffect(() => {
     const onInsertCmd = (e: Event) => {
       const cmd = (e as CustomEvent<{ command?: string }>).detail?.command
-      if (!cmd) return
+      if (cmd === undefined) return
       editRevision.current++
       setText((cur) => {
         const stripped = cur.replace(/^\s*\/(swarm|boost|teamwork|plan)\s*/i, '')
-        return `${cmd} ${stripped}`
+        return cmd ? `${cmd} ${stripped}` : stripped
       })
       textarea.current?.focus()
     }

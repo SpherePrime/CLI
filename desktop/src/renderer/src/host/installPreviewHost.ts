@@ -11,6 +11,7 @@ import type {
   AccountState,
   DesktopApi,
   DesktopEvent,
+  OrchestratorConfig,
   Preferences,
   PrimeAILimits,
   Project,
@@ -1131,8 +1132,11 @@ export function installPreviewHost() {
         return { ok: true }
       }
       if (operation === 'orchestrator') {
-        const prev = config.orchestrator || { enabled: false, final_review: true }
-        const nextOrch = { ...prev }
+        const prev: OrchestratorConfig = config.orchestrator || {
+          enabled: false,
+          final_review: true
+        }
+        const nextOrch: OrchestratorConfig = { ...prev }
         const sessionId = String(args?.sessionId || '')
         if (args?.enabled !== undefined) {
           if (sessionId) {
@@ -1154,6 +1158,12 @@ export function installPreviewHost() {
         }
         if (args?.finalReview !== undefined) {
           nextOrch.final_review = Boolean(args.finalReview)
+        }
+        if (args?.review_policy !== undefined) {
+          nextOrch.review_policy = args.review_policy
+        }
+        if (args?.execution_mode !== undefined) {
+          nextOrch.execution_mode = args.execution_mode
         }
         config.orchestrator = nextOrch
         emit({ workspaceId, type: 'config_changed', payload: {} })

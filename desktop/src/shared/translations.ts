@@ -1461,6 +1461,11 @@ export const english: Record<string, string> = {
   'Режим оркестратора (Antigravity): планировщик + исполнитель, /swarm и граф связей (Alt+S)':
     'Orchestrator mode: planner + executor, /swarm and connection graph (Alt+S)',
   'Команды оркестрации в чате': 'Chat orchestration commands',
+  'Включить режим оркестратора': 'Enable orchestrator mode',
+  'Стратегия работы в чате': 'Chat orchestration strategy',
+  'Авто — ИИ сам выбирает': 'Auto — AI chooses',
+  'Нейронка сама решает под вашу задачу: выполнить напрямую, составить план или запустить субагентов.':
+    'The AI decides per task whether to act directly, draft a plan, or launch subagents.',
   'Политика ревью плана': 'Plan review policy',
   'Открыть граф и рой (Alt+S)': 'Open graph & swarm (Alt+S)',
   'Центр (Ctrl+E)': 'Center (Ctrl+E)',

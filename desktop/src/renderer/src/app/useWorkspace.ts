@@ -1807,20 +1807,49 @@ export function useWorkspace() {
       patch.executionMode !== undefined ||
       patch.scope !== undefined
     if (needsBackendCall) {
-      await call('orchestrator', {
-        ...(materialized && patch.enabled !== undefined ? { sessionId: materialized.id } : {}),
-        ...(materialized && patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
-        ...(!materialized && patch.scope !== undefined && patch.enabled !== undefined
-          ? { enabled: patch.enabled }
-          : {}),
-        ...(patch.planner ? { planner: patch.planner } : {}),
-        ...(patch.executor ? { executor: patch.executor } : {}),
-        ...(patch.finalReview !== undefined ? { finalReview: patch.finalReview } : {}),
-        ...(patch.reviewPolicy !== undefined ? { review_policy: patch.reviewPolicy } : {}),
-        ...(patch.executionMode !== undefined ? { execution_mode: patch.executionMode } : {}),
-        ...(patch.scope !== undefined ? { scope: patch.scope } : {})
-      })
-      await scheduleRefresh(false, true)
+      const previousConfig = configRef.current
+      const prevOrch = previousConfig?.orchestrator || { enabled: false, final_review: true }
+      const nextOrch = { ...prevOrch }
+      const nextSessionOrch = { ...(previousConfig?.session_orchestrator || {}) }
+      if (patch.enabled !== undefined) {
+        if (materialized) {
+          nextSessionOrch[materialized.id] = patch.enabled
+        } else {
+          nextOrch.enabled = patch.enabled
+        }
+      }
+      if (patch.planner) nextOrch.planner = patch.planner
+      if (patch.executor) nextOrch.executor = patch.executor
+      if (patch.finalReview !== undefined) nextOrch.final_review = patch.finalReview
+      if (patch.reviewPolicy !== undefined) nextOrch.review_policy = patch.reviewPolicy
+      if (patch.executionMode !== undefined) nextOrch.execution_mode = patch.executionMode
+      const optimisticConfig: WorkspaceConfig = {
+        ...previousConfig,
+        orchestrator: nextOrch,
+        session_orchestrator: nextSessionOrch
+      }
+      configRef.current = optimisticConfig
+      setConfig(optimisticConfig)
+      try {
+        await call('orchestrator', {
+          ...(materialized && patch.enabled !== undefined ? { sessionId: materialized.id } : {}),
+          ...(materialized && patch.enabled !== undefined ? { enabled: patch.enabled } : {}),
+          ...(!materialized && patch.scope !== undefined && patch.enabled !== undefined
+            ? { enabled: patch.enabled }
+            : {}),
+          ...(patch.planner ? { planner: patch.planner } : {}),
+          ...(patch.executor ? { executor: patch.executor } : {}),
+          ...(patch.finalReview !== undefined ? { finalReview: patch.finalReview } : {}),
+          ...(patch.reviewPolicy !== undefined ? { review_policy: patch.reviewPolicy } : {}),
+          ...(patch.executionMode !== undefined ? { execution_mode: patch.executionMode } : {}),
+          ...(patch.scope !== undefined ? { scope: patch.scope } : {})
+        })
+        await scheduleRefresh(false, true)
+      } catch (error) {
+        configRef.current = previousConfig
+        setConfig(previousConfig)
+        throw error
+      }
     }
   }
   const realSessionIdForGameDev =
