@@ -42,14 +42,13 @@ pub fn run() {
     console::attach_hidden();
     let mut context = tauri::generate_context!();
     if cfg!(debug_assertions) {
-        test_data::configure(
-            context.config_mut(),
-            std::env::var_os("PRIME_NATIVE_TEST_DATA"),
-        )
-        .expect("Invalid native preview test data directory");
+        let data_dir = std::env::var_os("PRIME_NATIVE_TEST_DATA")
+            .or_else(|| std::env::var_os("PRIME_DESKTOP_DEV_DATA"));
+        test_data::configure(context.config_mut(), data_dir)
+            .expect("Invalid native preview test data directory");
     }
     let mut builder = tauri::Builder::default();
-    if !state::isolated_profile() {
+    if !cfg!(debug_assertions) && !state::isolated_profile() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_main(app);
         }));

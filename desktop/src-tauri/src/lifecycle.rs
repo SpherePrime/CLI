@@ -4,6 +4,7 @@ use tauri::Manager;
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let directory = if cfg!(debug_assertions) {
         std::env::var_os("PRIME_NATIVE_TEST_DATA")
+            .or_else(|| std::env::var_os("PRIME_DESKTOP_DEV_DATA"))
             .map(std::path::PathBuf::from)
             .unwrap_or(app.path().app_data_dir()?)
     } else {
@@ -41,7 +42,11 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         .windows
         .start(app.handle())
     {
-        crate::logging::error(&format!("Window control unavailable: {error}"));
+        if cfg!(debug_assertions) {
+            crate::logging::info(&format!("Window control unavailable: {error}"));
+        } else {
+            crate::logging::error(&format!("Window control unavailable: {error}"));
+        }
     }
     crate::sudo::publish_environment();
     let handle = app.handle().clone();
