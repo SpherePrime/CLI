@@ -262,16 +262,29 @@
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
+  width: 100%;
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr) 380px;
+  grid-template-columns: 224px minmax(0, 1fr) 348px;
 }
 
 .ca-grid.roster-collapsed {
-  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(0, 1fr) 348px;
 }
 
 .ca-grid.inspector-collapsed {
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 224px minmax(0, 1fr);
+}
+
+@media (max-width: 1220px) {
+  .ca-grid {
+    grid-template-columns: 204px minmax(0, 1fr) 308px;
+  }
+  .ca-grid.roster-collapsed {
+    grid-template-columns: minmax(0, 1fr) 308px;
+  }
+  .ca-grid.inspector-collapsed {
+    grid-template-columns: 204px minmax(0, 1fr);
+  }
 }
 
 .ca-grid.roster-collapsed.inspector-collapsed {

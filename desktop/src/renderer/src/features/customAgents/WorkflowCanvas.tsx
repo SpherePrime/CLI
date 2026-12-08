@@ -189,6 +189,7 @@ export function WorkflowCanvas({
   positionsRef.current = positions
   const viewportRef = useRef(viewport)
   viewportRef.current = viewport
+  const manualViewportRef = useRef(false)
   const agentsRef = useRef(agents)
   agentsRef.current = agents
   const scopedAgentsRef = useRef(scopedAgents)
@@ -310,40 +311,51 @@ export function WorkflowCanvas({
 
   useEffect(() => {
     const fromServer = parseLayoutJson(activeWorkflow?.layout_json)
+    const fromLocal = loadSavedLayout(workflowStorageKey(activeWorkflowId))
     const keepLocal = Boolean(
       dragNodeRef.current || saveTimerRef.current || dirtyLayoutRef.current
     )
-    setPositions((current) => {
-      const seed = keepLocal ? { ...fromServer, ...current } : { ...current, ...fromServer }
-      const merged = mergeNodePositions(scopedAgents, seed)
-      positionsRef.current = merged
-      return merged
-    })
-  }, [scopedAgents, activeWorkflow?.layout_json])
+    const baseSeed = keepLocal
+      ? { ...fromLocal, ...fromServer, ...positionsRef.current }
+      : Object.keys(fromServer).length > 0
+        ? { ...fromLocal, ...fromServer }
+        : { ...fromLocal, ...positionsRef.current }
+    const merged = mergeNodePositions(scopedAgents, baseSeed)
+    positionsRef.current = merged
+    setPositions(merged)
+    if (!keepLocal) {
+      didFitWorkflowRef.current = ''
+      manualViewportRef.current = false
+    }
+  }, [activeWorkflowId, scopedAgents, activeWorkflow?.layout_json])
 
   useEffect(() => {
     const el = stageRef.current
     if (!el || typeof ResizeObserver === 'undefined') return
-    const tryFit = () => {
+    const fitKey = `${activeWorkflowId}:${scopedAgents.map((a) => a.id).join(',')}`
+    const tryFit = (forceOnResize = false) => {
       if (
-        didFitWorkflowRef.current === activeWorkflowId ||
-        scopedAgentsRef.current.length === 0
+        scopedAgentsRef.current.length === 0 ||
+        Object.keys(positionsRef.current).length === 0
       ) {
+        return
+      }
+      if (didFitWorkflowRef.current === fitKey && (!forceOnResize || manualViewportRef.current)) {
         return
       }
       const rect = el.getBoundingClientRect()
       if (rect.width > 40 && rect.height > 40) {
-        didFitWorkflowRef.current = activeWorkflowId
+        didFitWorkflowRef.current = fitKey
         const fitted = computeFitViewport(positionsRef.current, rect.width, rect.height)
         viewportRef.current = fitted
         setViewport(fitted)
       }
     }
-    tryFit()
-    const observer = new ResizeObserver(tryFit)
+    tryFit(false)
+    const observer = new ResizeObserver(() => tryFit(true))
     observer.observe(el)
     return () => observer.disconnect()
-  }, [activeWorkflowId, scopedAgents.length])
+  }, [activeWorkflowId, scopedAgents, positions])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -458,6 +470,7 @@ export function WorkflowCanvas({
 
       const pan = panStateRef.current
       if (pan) {
+        manualViewportRef.current = true
         const nextVp: ViewportState = {
           ...viewportRef.current,
           x: Math.round(pan.origX + (event.clientX - pan.startX)),
@@ -628,6 +641,7 @@ export function WorkflowCanvas({
   }
 
   const handleAutoLayout = () => {
+    manualViewportRef.current = false
     const next = computeAutoLayout(scopedAgents)
     positionsRef.current = next
     setPositions(next)
@@ -638,10 +652,12 @@ export function WorkflowCanvas({
   }
 
   const handleCenterView = () => {
+    manualViewportRef.current = false
     fitCurrentNodes(positionsRef.current)
   }
 
   const setZoom = (delta: number) => {
+    manualViewportRef.current = true
     setViewport((current) => {
       const next = {
         ...current,
@@ -661,6 +677,7 @@ export function WorkflowCanvas({
       const rect = stage.getBoundingClientRect()
       if (event.ctrlKey || event.metaKey) {
         event.preventDefault()
+        manualViewportRef.current = true
         const vp = viewportRef.current
         const factor = event.deltaY < 0 ? 1.08 : 0.92
         const nextZoom = Number(Math.min(1.6, Math.max(0.45, vp.zoom * factor)).toFixed(2))
@@ -678,6 +695,7 @@ export function WorkflowCanvas({
         return
       }
       event.preventDefault()
+      manualViewportRef.current = true
       const vp = viewportRef.current
       const nextVp = {
         ...vp,
