@@ -8,22 +8,57 @@ import (
 	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
 )
 
-// OrchestratorConfig configures Prime's native Orchestrator mode.
+const (
+	OrchestratorReviewRequestReview = "request_review"
+	OrchestratorReviewAgentDecides  = "agent_decides"
+	OrchestratorReviewAlwaysProceed = "always_proceed"
+
+	OrchestratorExecutionPlanning = "planning"
+	OrchestratorExecutionFast     = "fast"
+)
+
 type OrchestratorConfig struct {
-	Enabled     bool           `json:"enabled,omitempty" jsonschema:"description=Enable Orchestrator mode by default for new chats"`
-	Planner     *SelectedModel `json:"planner,omitempty" jsonschema:"description=Model and reasoning configuration for the read-only planner/reviewer"`
-	Executor    *SelectedModel `json:"executor,omitempty" jsonschema:"description=Model and reasoning configuration for the fast executor"`
-	FinalReview *bool          `json:"final_review,omitempty" jsonschema:"description=Run a final read-only verification pass by the planner after code edits"`
+	Enabled            bool           `json:"enabled,omitempty" jsonschema:"description=Enable Orchestrator mode by default for new chats"`
+	Planner            *SelectedModel `json:"planner,omitempty" jsonschema:"description=Model and reasoning configuration for the read-only planner/reviewer"`
+	Executor           *SelectedModel `json:"executor,omitempty" jsonschema:"description=Model and reasoning configuration for the fast executor"`
+	Verifier           *SelectedModel `json:"verifier,omitempty" jsonschema:"description=Model and reasoning configuration for the strict verifier"`
+	FinalReview        *bool          `json:"final_review,omitempty" jsonschema:"description=Run a final read-only verification pass by the planner after code edits"`
+	ReviewPolicy       string         `json:"review_policy,omitempty" jsonschema:"description=Artifact review policy: request_review, agent_decides, always_proceed"`
+	ExecutionMode      string         `json:"execution_mode,omitempty" jsonschema:"description=Default orchestrator execution mode: planning or fast"`
+	WorktreeIsolation  *bool          `json:"worktree_isolation,omitempty" jsonschema:"description=Isolate parallel swarm workers in dedicated git worktrees"`
+	ZeroTokenParking   *bool          `json:"zero_token_parking,omitempty" jsonschema:"description=Park completed swarm workers with zero token overhead until mentioned"`
+	CheckpointsEnabled *bool          `json:"checkpoints_enabled,omitempty" jsonschema:"description=Persist durable graph checkpoints for pause/resume and time-travel"`
 }
 
-// OrchestratorUpdate describes a partial update to Orchestrator settings.
-// Nil pointer fields leave the corresponding setting unchanged. Passing a
-// SelectedModel with empty Provider and Model clears that role override.
 type OrchestratorUpdate struct {
-	Enabled     *bool          `json:"enabled,omitempty"`
-	Planner     *SelectedModel `json:"planner,omitempty"`
-	Executor    *SelectedModel `json:"executor,omitempty"`
-	FinalReview *bool          `json:"final_review,omitempty"`
+	Enabled            *bool          `json:"enabled,omitempty"`
+	Planner            *SelectedModel `json:"planner,omitempty"`
+	Executor           *SelectedModel `json:"executor,omitempty"`
+	Verifier           *SelectedModel `json:"verifier,omitempty"`
+	FinalReview        *bool          `json:"final_review,omitempty"`
+	ReviewPolicy       *string        `json:"review_policy,omitempty"`
+	ExecutionMode      *string        `json:"execution_mode,omitempty"`
+	WorktreeIsolation  *bool          `json:"worktree_isolation,omitempty"`
+	ZeroTokenParking   *bool          `json:"zero_token_parking,omitempty"`
+	CheckpointsEnabled *bool          `json:"checkpoints_enabled,omitempty"`
+}
+
+func NormalizeOrchestratorReviewPolicy(policy string) string {
+	switch policy {
+	case OrchestratorReviewRequestReview, OrchestratorReviewAgentDecides, OrchestratorReviewAlwaysProceed:
+		return policy
+	default:
+		return OrchestratorReviewRequestReview
+	}
+}
+
+func NormalizeOrchestratorExecutionMode(mode string) string {
+	switch mode {
+	case OrchestratorExecutionFast:
+		return OrchestratorExecutionFast
+	default:
+		return OrchestratorExecutionPlanning
+	}
 }
 
 func cloneSelectedModelPtr(m *SelectedModel) *SelectedModel {
@@ -57,14 +92,23 @@ func cloneSelectedModelPtr(m *SelectedModel) *SelectedModel {
 	return &cp
 }
 
+func cloneBoolPtr(v *bool) *bool {
+	if v == nil {
+		return nil
+	}
+	cp := *v
+	return &cp
+}
+
 func (o OrchestratorConfig) clone() OrchestratorConfig {
 	cp := o
 	cp.Planner = cloneSelectedModelPtr(o.Planner)
 	cp.Executor = cloneSelectedModelPtr(o.Executor)
-	if o.FinalReview != nil {
-		v := *o.FinalReview
-		cp.FinalReview = &v
-	}
+	cp.Verifier = cloneSelectedModelPtr(o.Verifier)
+	cp.FinalReview = cloneBoolPtr(o.FinalReview)
+	cp.WorktreeIsolation = cloneBoolPtr(o.WorktreeIsolation)
+	cp.ZeroTokenParking = cloneBoolPtr(o.ZeroTokenParking)
+	cp.CheckpointsEnabled = cloneBoolPtr(o.CheckpointsEnabled)
 	return cp
 }
 
@@ -83,13 +127,56 @@ func (c *Config) IsOrchestratorEnabled(sessionID string) bool {
 	return c.Orchestrator.Enabled
 }
 
-// OrchestratorFinalReviewEnabled reports whether the planner should run a final
-// read-only verification pass after code edits. Defaults to true when unset.
 func (c *Config) OrchestratorFinalReviewEnabled() bool {
 	if c == nil || c.Orchestrator.FinalReview == nil {
 		return true
 	}
 	return *c.Orchestrator.FinalReview
+}
+
+func (c *Config) OrchestratorReviewPolicy() string {
+	if c == nil {
+		return OrchestratorReviewRequestReview
+	}
+	return NormalizeOrchestratorReviewPolicy(c.Orchestrator.ReviewPolicy)
+}
+
+func (c *Config) OrchestratorExecutionMode() string {
+	if c == nil {
+		return OrchestratorExecutionPlanning
+	}
+	return NormalizeOrchestratorExecutionMode(c.Orchestrator.ExecutionMode)
+}
+
+func (c *Config) OrchestratorWorktreeIsolationEnabled() bool {
+	if c == nil || c.Orchestrator.WorktreeIsolation == nil {
+		return true
+	}
+	return *c.Orchestrator.WorktreeIsolation
+}
+
+func (c *Config) OrchestratorZeroTokenParkingEnabled() bool {
+	if c == nil || c.Orchestrator.ZeroTokenParking == nil {
+		return true
+	}
+	return *c.Orchestrator.ZeroTokenParking
+}
+
+func (c *Config) OrchestratorCheckpointsEnabled() bool {
+	if c == nil || c.Orchestrator.CheckpointsEnabled == nil {
+		return true
+	}
+	return *c.Orchestrator.CheckpointsEnabled
+}
+
+func (c *Config) ResolveOrchestratorVerifier(sessionID string) SelectedModel {
+	if c == nil {
+		return SelectedModel{}
+	}
+	if c.Orchestrator.Verifier != nil && c.Orchestrator.Verifier.Provider != "" && c.Orchestrator.Verifier.Model != "" {
+		return *c.Orchestrator.Verifier
+	}
+	return c.ResolveOrchestratorPlanner(sessionID)
 }
 
 // ResolveOrchestratorPlanner returns the model configuration used by the
@@ -190,6 +277,23 @@ func (s *ConfigStore) UpdateOrchestratorConfig(scope Scope, sessionID string, up
 	if update.Executor != nil && (update.Executor.Provider == "") != (update.Executor.Model == "") {
 		return fmt.Errorf("executor model requires both provider and model")
 	}
+	if update.Verifier != nil && (update.Verifier.Provider == "") != (update.Verifier.Model == "") {
+		return fmt.Errorf("verifier model requires both provider and model")
+	}
+	if update.ReviewPolicy != nil && *update.ReviewPolicy != "" {
+		switch *update.ReviewPolicy {
+		case OrchestratorReviewRequestReview, OrchestratorReviewAgentDecides, OrchestratorReviewAlwaysProceed:
+		default:
+			return fmt.Errorf("invalid orchestrator review policy %q", *update.ReviewPolicy)
+		}
+	}
+	if update.ExecutionMode != nil && *update.ExecutionMode != "" {
+		switch *update.ExecutionMode {
+		case OrchestratorExecutionPlanning, OrchestratorExecutionFast:
+		default:
+			return fmt.Errorf("invalid orchestrator execution mode %q", *update.ExecutionMode)
+		}
+	}
 
 	s.writeMu.Lock()
 	defer s.writeMu.Unlock()
@@ -213,6 +317,44 @@ func (s *ConfigStore) UpdateOrchestratorConfig(scope Scope, sessionID string, up
 			val := *update.FinalReview
 			c.Orchestrator.FinalReview = &val
 			fields["orchestrator.final_review"] = val
+		}
+		if update.ReviewPolicy != nil {
+			policy := NormalizeOrchestratorReviewPolicy(*update.ReviewPolicy)
+			c.Orchestrator.ReviewPolicy = policy
+			fields["orchestrator.review_policy"] = policy
+		}
+		if update.ExecutionMode != nil {
+			mode := NormalizeOrchestratorExecutionMode(*update.ExecutionMode)
+			c.Orchestrator.ExecutionMode = mode
+			fields["orchestrator.execution_mode"] = mode
+		}
+		if update.WorktreeIsolation != nil {
+			val := *update.WorktreeIsolation
+			c.Orchestrator.WorktreeIsolation = &val
+			fields["orchestrator.worktree_isolation"] = val
+		}
+		if update.ZeroTokenParking != nil {
+			val := *update.ZeroTokenParking
+			c.Orchestrator.ZeroTokenParking = &val
+			fields["orchestrator.zero_token_parking"] = val
+		}
+		if update.CheckpointsEnabled != nil {
+			val := *update.CheckpointsEnabled
+			c.Orchestrator.CheckpointsEnabled = &val
+			fields["orchestrator.checkpoints_enabled"] = val
+		}
+		if update.Verifier != nil {
+			if update.Verifier.Provider == "" && update.Verifier.Model == "" {
+				c.Orchestrator.Verifier = nil
+				removeKeys = append(removeKeys, "orchestrator.verifier")
+			} else {
+				sel := c.rememberModelSettings(*update.Verifier)
+				c.Orchestrator.Verifier = &sel
+				fields["orchestrator.verifier"] = sel
+				if len(c.ModelSettings) > 0 {
+					fields["model_settings"] = c.ModelSettings
+				}
+			}
 		}
 		if update.Planner != nil {
 			if update.Planner.Provider == "" && update.Planner.Model == "" {

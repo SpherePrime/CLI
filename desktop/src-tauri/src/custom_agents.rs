@@ -236,6 +236,146 @@ pub fn build_route_and_body(
                 Some(Value::Object(body)),
             ))
         }
+        "getInbox" => Ok(("GET", "/v1/custom-agents/inbox".to_string(), None)),
+        "listMissions" => {
+            let mut params = Vec::new();
+            if let Some(ws) = request.get("workspacePath").and_then(Value::as_str) {
+                if !ws.trim().is_empty() {
+                    params.push(format!("workspace_path={}", urlencoding(ws)));
+                }
+            }
+            if let Some(limit) = request.get("limit").and_then(Value::as_u64) {
+                params.push(format!("limit={limit}"));
+            }
+            let route = if params.is_empty() {
+                "/v1/custom-agents/missions".to_string()
+            } else {
+                format!("/v1/custom-agents/missions?{}", params.join("&"))
+            };
+            Ok(("GET", route, None))
+        }
+        "getMission" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            Ok(("GET", format!("/v1/custom-agents/missions/{mission_id}/detail"), None))
+        }
+        "createMission" => {
+            let input = request
+                .get("input")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            Ok(("POST", "/v1/custom-agents/missions".to_string(), Some(input)))
+        }
+        "deleteMission" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            Ok(("DELETE", format!("/v1/custom-agents/missions/{mission_id}"), None))
+        }
+        "approveMission" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let mut body = serde_json::Map::new();
+            if let Some(note) = request.get("note").and_then(Value::as_str) {
+                body.insert("note".to_string(), json!(note));
+            }
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/approve"),
+                Some(Value::Object(body)),
+            ))
+        }
+        "requestMissionChanges" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let mut body = serde_json::Map::new();
+            if let Some(feedback) = request.get("feedback").and_then(Value::as_str) {
+                body.insert("feedback".to_string(), json!(feedback));
+            }
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/changes"),
+                Some(Value::Object(body)),
+            ))
+        }
+        "addMissionComment" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let input = request
+                .get("input")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/comments"),
+                Some(input),
+            ))
+        }
+        "sendMissionMessage" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let input = request
+                .get("input")
+                .cloned()
+                .unwrap_or_else(|| json!({}));
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/message"),
+                Some(input),
+            ))
+        }
+        "cancelMission" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/cancel"),
+                Some(json!({})),
+            ))
+        }
+        "promoteMission" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let workspace_path = request
+                .get("workspacePath")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/promote"),
+                Some(json!({"workspace_path": workspace_path})),
+            ))
+        }
+        "restoreMissionCheckpoint" => {
+            let mission_id = validate_segment(
+                request.get("missionId").and_then(Value::as_str),
+                "missionId",
+            )?;
+            let seq = request
+                .get("seq")
+                .and_then(Value::as_u64)
+                .ok_or_else(|| HostError::new("INVALID_ARGUMENT", "Missing checkpoint seq"))?;
+            Ok((
+                "POST",
+                format!("/v1/custom-agents/missions/{mission_id}/checkpoints/{seq}/restore"),
+                Some(json!({})),
+            ))
+        }
         _ => Err(HostError::new(
             "INVALID_ARGUMENT",
             format!("Unknown customAgents action: {action}"),
@@ -382,5 +522,36 @@ mod tests {
         assert_eq!(method, "POST");
         assert_eq!(route, "/v1/custom-agents/workflows/wf-1/run");
         assert_eq!(body.unwrap(), json!({"prompt": "start"}));
+
+        let (method, route, body) = build_route_and_body(&json!({"action": "getInbox"})).unwrap();
+        assert_eq!((method, route.as_str(), body), ("GET", "/v1/custom-agents/inbox", None));
+
+        let (method, route, body) = build_route_and_body(&json!({
+            "action": "createMission",
+            "input": {"goal": "/swarm build"}
+        }))
+        .unwrap();
+        assert_eq!(method, "POST");
+        assert_eq!(route, "/v1/custom-agents/missions");
+        assert_eq!(body.unwrap(), json!({"goal": "/swarm build"}));
+
+        let (method, route, _) = build_route_and_body(&json!({
+            "action": "approveMission",
+            "missionId": "m-1",
+            "note": "ok"
+        }))
+        .unwrap();
+        assert_eq!((method, route.as_str()), ("POST", "/v1/custom-agents/missions/m-1/approve"));
+
+        let (method, route, _) = build_route_and_body(&json!({
+            "action": "restoreMissionCheckpoint",
+            "missionId": "m-1",
+            "seq": 2
+        }))
+        .unwrap();
+        assert_eq!(
+            (method, route.as_str()),
+            ("POST", "/v1/custom-agents/missions/m-1/checkpoints/2/restore")
+        );
     }
 }

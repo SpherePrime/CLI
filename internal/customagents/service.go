@@ -35,9 +35,10 @@ type Service struct {
 	events       EventSink
 	tickInterval time.Duration
 
-	mu           sync.Mutex
-	activeRuns   map[string]context.CancelFunc
-	activeAgents map[string]string
+	mu             sync.Mutex
+	activeRuns     map[string]context.CancelFunc
+	activeMissions map[string]context.CancelFunc
+	activeAgents   map[string]string
 	schedCancel  context.CancelFunc
 	wg           sync.WaitGroup
 	started      bool
@@ -57,8 +58,9 @@ func NewService(
 		models:       models,
 		events:       events,
 		tickInterval: defaultTickInterval,
-		activeRuns:   make(map[string]context.CancelFunc),
-		activeAgents: make(map[string]string),
+		activeRuns:     make(map[string]context.CancelFunc),
+		activeMissions: make(map[string]context.CancelFunc),
+		activeAgents:   make(map[string]string),
 	}
 	for _, opt := range opts {
 		if opt != nil {
@@ -133,6 +135,9 @@ func (s *Service) Stop() {
 	s.schedCancel = nil
 	for _, runCancel := range s.activeRuns {
 		runCancel()
+	}
+	for _, missionCancel := range s.activeMissions {
+		missionCancel()
 	}
 	s.mu.Unlock()
 

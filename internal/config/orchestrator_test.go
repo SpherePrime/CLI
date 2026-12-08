@@ -248,3 +248,50 @@ func TestResolveOrchestratorRoleReasoning(t *testing.T) {
 	require.Equal(t, ReasoningModeOff, ResolveOrchestratorRoleReasoning("planner", SelectedModel{ReasoningMode: ReasoningModeOff}, nonCapable))
 	require.Equal(t, ReasoningModeOff, ResolveOrchestratorRoleReasoning("executor", SelectedModel{ReasoningMode: ReasoningModeOff}, capable))
 }
+
+func TestOrchestratorAntigravityPoliciesAndPersistence(t *testing.T) {
+	globalDir := t.TempDir()
+	workDir := t.TempDir()
+	t.Setenv("PRIME_GLOBAL_CONFIG", globalDir)
+
+	require.NoError(t, os.WriteFile(
+		filepath.Join(globalDir, "prime.json"),
+		[]byte(twoProviderConfig("openai", "gpt-4")),
+		0o600,
+	))
+
+	store, err := Load(workDir, "", false)
+	require.NoError(t, err)
+
+	require.Equal(t, OrchestratorReviewRequestReview, store.Config().OrchestratorReviewPolicy())
+	require.Equal(t, OrchestratorExecutionPlanning, store.Config().OrchestratorExecutionMode())
+	require.True(t, store.Config().OrchestratorWorktreeIsolationEnabled())
+	require.True(t, store.Config().OrchestratorZeroTokenParkingEnabled())
+	require.True(t, store.Config().OrchestratorCheckpointsEnabled())
+
+	policy := OrchestratorReviewAgentDecides
+	execMode := OrchestratorExecutionFast
+	verifier := SelectedModel{Provider: "anthropic", Model: "claude-3", ReasoningMode: ReasoningModeHigh}
+	require.NoError(t, store.UpdateOrchestratorConfig(ScopeGlobal, "", OrchestratorUpdate{
+		Verifier:           &verifier,
+		ReviewPolicy:       &policy,
+		ExecutionMode:      &execMode,
+		WorktreeIsolation:  boolPtr(false),
+		ZeroTokenParking:   boolPtr(false),
+		CheckpointsEnabled: boolPtr(true),
+	}))
+
+	reloaded, err := Load(workDir, "", false)
+	require.NoError(t, err)
+	require.Equal(t, OrchestratorReviewAgentDecides, reloaded.Config().OrchestratorReviewPolicy())
+	require.Equal(t, OrchestratorExecutionFast, reloaded.Config().OrchestratorExecutionMode())
+	require.False(t, reloaded.Config().OrchestratorWorktreeIsolationEnabled())
+	require.False(t, reloaded.Config().OrchestratorZeroTokenParkingEnabled())
+	require.True(t, reloaded.Config().OrchestratorCheckpointsEnabled())
+	require.Equal(t, verifier, reloaded.Config().ResolveOrchestratorVerifier(""))
+
+	badPolicy := "invalid_policy"
+	require.Error(t, reloaded.UpdateOrchestratorConfig(ScopeGlobal, "", OrchestratorUpdate{
+		ReviewPolicy: &badPolicy,
+	}))
+}

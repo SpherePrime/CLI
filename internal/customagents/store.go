@@ -194,6 +194,9 @@ func initStoreSchema(conn *sql.DB) error {
 	if _, err := conn.Exec(`CREATE INDEX IF NOT EXISTS idx_custom_agents_workflow ON custom_agents(workflow_id);`); err != nil {
 		return err
 	}
+	if err := migrateMissions(conn); err != nil {
+		return err
+	}
 	return nil
 }
 

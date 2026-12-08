@@ -385,14 +385,19 @@ func (i *LSPClientInfo) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// ConfigOrchestratorRequest represents a request to update Orchestrator mode settings.
 type ConfigOrchestratorRequest struct {
-	Scope       config.Scope          `json:"scope"`
-	SessionID   string                `json:"session_id,omitempty"`
-	Enabled     *bool                 `json:"enabled,omitempty"`
-	Planner     *config.SelectedModel `json:"planner,omitempty"`
-	Executor    *config.SelectedModel `json:"executor,omitempty"`
-	FinalReview *bool                 `json:"final_review,omitempty"`
+	Scope              config.Scope          `json:"scope"`
+	SessionID          string                `json:"session_id,omitempty"`
+	Enabled            *bool                 `json:"enabled,omitempty"`
+	Planner            *config.SelectedModel `json:"planner,omitempty"`
+	Executor           *config.SelectedModel `json:"executor,omitempty"`
+	Verifier           *config.SelectedModel `json:"verifier,omitempty"`
+	FinalReview        *bool                 `json:"final_review,omitempty"`
+	ReviewPolicy       *string               `json:"review_policy,omitempty"`
+	ExecutionMode      *string               `json:"execution_mode,omitempty"`
+	WorktreeIsolation  *bool                 `json:"worktree_isolation,omitempty"`
+	ZeroTokenParking   *bool                 `json:"zero_token_parking,omitempty"`
+	CheckpointsEnabled *bool                 `json:"checkpoints_enabled,omitempty"`
 }
 
 type ConfigGameDevRequest struct {

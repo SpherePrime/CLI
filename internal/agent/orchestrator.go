@@ -51,12 +51,12 @@ type OrchestratorRoleConfig struct {
 	OnAuthRefresh      func(context.Context, *fantasy.ProviderError) error
 }
 
-// OrchestratorCallConfig configures per-turn Orchestrator mode execution on
-// [SessionAgentCall].
 type OrchestratorCallConfig struct {
 	Enabled            bool
 	FinalReviewEnabled bool
 	GameDev            bool
+	ReviewPolicy       string
+	ExecutionMode      string
 	Planner            OrchestratorRoleConfig
 	Executor           OrchestratorRoleConfig
 }

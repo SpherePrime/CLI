@@ -197,6 +197,10 @@ func (b *Backend) UpdateOrchestratorConfig(workspaceID string, req proto.ConfigO
 	if err != nil {
 		return err
 	}
+	verifier, err := normalizeModel("verifier", req.Verifier)
+	if err != nil {
+		return err
+	}
 
 	if req.SessionID != "" && req.Enabled != nil {
 		if err := ws.Cfg.UpdateOrchestratorConfig(config.ScopeWorkspace, req.SessionID, config.OrchestratorUpdate{
@@ -207,21 +211,45 @@ func (b *Backend) UpdateOrchestratorConfig(workspaceID string, req proto.ConfigO
 	}
 
 	scoped := config.OrchestratorUpdate{
-		Planner:     planner,
-		Executor:    executor,
-		FinalReview: req.FinalReview,
+		Planner:            planner,
+		Executor:           executor,
+		Verifier:           verifier,
+		FinalReview:        req.FinalReview,
+		ReviewPolicy:       req.ReviewPolicy,
+		ExecutionMode:      req.ExecutionMode,
+		WorktreeIsolation:  req.WorktreeIsolation,
+		ZeroTokenParking:   req.ZeroTokenParking,
+		CheckpointsEnabled: req.CheckpointsEnabled,
 	}
 	if req.SessionID == "" {
 		scoped.Enabled = req.Enabled
 	}
-	if scoped.Enabled != nil || scoped.Planner != nil || scoped.Executor != nil || scoped.FinalReview != nil {
+	if scoped.Enabled != nil ||
+		scoped.Planner != nil ||
+		scoped.Executor != nil ||
+		scoped.Verifier != nil ||
+		scoped.FinalReview != nil ||
+		scoped.ReviewPolicy != nil ||
+		scoped.ExecutionMode != nil ||
+		scoped.WorktreeIsolation != nil ||
+		scoped.ZeroTokenParking != nil ||
+		scoped.CheckpointsEnabled != nil {
 		if err := ws.Cfg.UpdateOrchestratorConfig(req.Scope, "", scoped); err != nil {
 			return err
 		}
 	}
 
 	includeAll := req.Scope == config.ScopeGlobal &&
-		(planner != nil || executor != nil || req.FinalReview != nil || (req.SessionID == "" && req.Enabled != nil))
+		(planner != nil ||
+			executor != nil ||
+			verifier != nil ||
+			req.FinalReview != nil ||
+			req.ReviewPolicy != nil ||
+			req.ExecutionMode != nil ||
+			req.WorktreeIsolation != nil ||
+			req.ZeroTokenParking != nil ||
+			req.CheckpointsEnabled != nil ||
+			(req.SessionID == "" && req.Enabled != nil))
 	b.forgetSubAgents(ws, includeAll)
 	publishConfigChanged(ws)
 	return nil

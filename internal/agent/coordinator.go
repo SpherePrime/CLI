@@ -479,6 +479,8 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 			Enabled:            true,
 			FinalReviewEnabled: cfg.OrchestratorFinalReviewEnabled(),
 			GameDev:            gameDevEnabled,
+			ReviewPolicy:       cfg.OrchestratorReviewPolicy(),
+			ExecutionMode:      cfg.OrchestratorExecutionMode(),
 			Planner: OrchestratorRoleConfig{
 				Model:              plannerModel,
 				ProviderOptions:    plannerOpts,

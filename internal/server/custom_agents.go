@@ -118,7 +118,7 @@ type customAgentSwarmHTTPRequest struct {
 }
 
 func (c *controllerV1) customAgentEndpoints() []apigen.Endpoint {
-	return []apigen.Endpoint{
+	endpoints := []apigen.Endpoint{
 		apigen.Get("/v1/custom-agents").Summary("List custom agents").Tags("custom-agents").Fails(500, 503).Handle(c.handleGetCustomAgents),
 		apigen.Post("/v1/custom-agents").Summary("Create custom agent").Tags("custom-agents").Status(201).Fails(400, 409, 500, 503).Handle(c.handlePostCustomAgent),
 		apigen.Get("/v1/custom-agents/models").Summary("List available models for custom agents").Tags("custom-agents").Fails(500, 503).Handle(c.handleGetCustomAgentModels),
@@ -135,6 +135,9 @@ func (c *controllerV1) customAgentEndpoints() []apigen.Endpoint {
 		apigen.Delete("/v1/custom-agents/workflows/{workflow_id}").Summary("Delete custom agent workflow").Tags("custom-agents").PathParam("workflow_id", "Workflow ID or slug").QueryParam("delete_agents", "Delete agents belonging to the workflow").Fails(400, 404, 500, 503).Handle(c.handleDeleteCustomAgentWorkflow),
 		apigen.Post("/v1/custom-agents/workflows/{workflow_id}/run").Summary("Run custom agent workflow").Tags("custom-agents").PathParam("workflow_id", "Workflow ID or slug").Responds(customagents.CustomAgentRun{}).Status(202).Fails(400, 404, 409, 500, 503).Handle(c.handlePostCustomAgentWorkflowRun),
 		apigen.Get("/v1/custom-agents/events").Summary("Stream custom agent events (SSE)").Tags("custom-agents").SSE().Fails(503).Handle(c.handleGetCustomAgentEvents),
+	}
+	endpoints = append(endpoints, c.orchestratorMissionEndpoints()...)
+	endpoints = append(endpoints,
 		apigen.Get("/v1/custom-agents/{agent_id}").Summary("Get custom agent").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").Fails(404, 500, 503).Handle(c.handleGetCustomAgent),
 		apigen.Patch("/v1/custom-agents/{agent_id}").Summary("Update custom agent").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").Fails(400, 404, 409, 500, 503).Handle(c.handlePatchCustomAgent),
 		apigen.Delete("/v1/custom-agents/{agent_id}").Summary("Delete custom agent").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").Fails(404, 500, 503).Handle(c.handleDeleteCustomAgent),
@@ -142,7 +145,8 @@ func (c *controllerV1) customAgentEndpoints() []apigen.Endpoint {
 		apigen.Post("/v1/custom-agents/{agent_id}/probe").Summary("Probe custom agent monitor").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").Fails(404, 500, 503).Handle(c.handlePostCustomAgentProbe),
 		apigen.Get("/v1/custom-agents/{agent_id}/runs").Summary("List runs for a custom agent").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").QueryParam("limit", "Maximum number of runs").Fails(404, 500, 503).Handle(c.handleGetCustomAgentRunsByAgent),
 		apigen.Post("/v1/custom-agents/{agent_id}/runs/{run_id}/cancel").Summary("Cancel active custom agent run").Tags("custom-agents").PathParam("agent_id", "Custom agent ID or slug").PathParam("run_id", "Run ID").Fails(404, 409, 500, 503).Handle(c.handlePostCustomAgentRunCancel),
-	}
+	)
+	return endpoints
 }
 
 func (c *controllerV1) resolveCustomAgentParam(ctx context.Context, svc *customagents.Service, agentID string) (customagents.CustomAgent, error) {
