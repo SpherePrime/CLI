@@ -447,22 +447,23 @@
 
 .orch-chat-strip {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 10px;
   margin-bottom: 6px;
   border-radius: 11px;
   border: 1px solid color-mix(in srgb, var(--accent, #ffad85) 26%, var(--border-subtle));
   background: color-mix(in srgb, var(--accent, #ffad85) 7%, var(--surface));
+  overflow: hidden;
 }
 
-.orch-chat-strip-left {
+.orch-chat-strip-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 10px;
   min-width: 0;
-  flex-wrap: wrap;
+  width: 100%;
 }
 
 .orch-chat-slash-badge,
@@ -472,22 +473,37 @@
   gap: 6px;
   font-size: 11.5px;
   color: var(--text);
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.orch-chat-slash-badge strong,
+.orch-chat-active-pill strong {
+  flex-shrink: 0;
 }
 
 .orch-chat-slash-badge code {
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   color: var(--accent, #ffad85);
+  flex-shrink: 0;
 }
 
 .orch-chat-active-pill svg {
   color: var(--accent, #ffad85);
+  flex-shrink: 0;
 }
 
-.orch-chat-active-pill span {
+.orch-chat-active-pill span,
+.orch-chat-slash-badge span {
   color: var(--muted);
   font-family: var(--font-mono, monospace);
   font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .orch-chat-slash-clear {
@@ -502,25 +518,54 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .orch-chat-strip-avatars {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
 }
 
 .orch-chat-mini-member {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px 2px 4px;
+  gap: 5px;
+  max-width: 184px;
+  min-width: 0;
+  padding: 2px 8px 2px 4px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
   background: var(--surface);
   font-size: 10.8px;
   font-family: var(--font-mono, monospace);
   color: var(--muted);
+  overflow: hidden;
+}
+
+.orch-chat-mini-member > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.orch-chat-mini-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: var(--font-mono, monospace);
 }
 
 .orch-chat-open-graph {

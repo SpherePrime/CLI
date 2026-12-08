@@ -68,7 +68,7 @@ function splitTwoLines(text: string, maxChars = 15): [string, string] {
   let line2 = ''
   for (const w of words) {
     if (!line1) {
-      line1 = w.slice(0, maxChars)
+      line1 = w.length > maxChars ? w.slice(0, maxChars - 1) + '…' : w
     } else if ((line1 + ' ' + w).length <= maxChars) {
       line1 += ' ' + w
     } else {
@@ -744,7 +744,9 @@ export function SwarmGraphStage({
               {mentionsLayout.nodes.map(({ member, pos }) => {
                 const state = memberState(member.slug, member.status)
                 const isSelected = selectedSlug === member.slug
-                const pillW = Math.max(138, Math.min(198, member.slug.length * 8.4 + 66))
+                const labelSlug =
+                  member.slug.length > 22 ? `${member.slug.slice(0, 21)}…` : member.slug
+                const pillW = Math.max(138, Math.min(236, labelSlug.length * 8.2 + 62))
                 const pillH = 42
                 const theme = avatarThemeFor(member.slug, member.role)
 
@@ -755,6 +757,7 @@ export function SwarmGraphStage({
                     transform={`translate(${pos.x}, ${pos.y})`}
                     onClick={() => onSelectMember?.(member.slug)}
                   >
+                    <title>{`@${member.slug}`}</title>
                     <rect
                       x={-pillW / 2 - 2}
                       y={-pillH / 2 - 2}
@@ -787,7 +790,7 @@ export function SwarmGraphStage({
                       textAnchor="start"
                       className="orch-pill-label"
                     >
-                      {member.slug}
+                      {labelSlug}
                     </text>
                   </g>
                 )

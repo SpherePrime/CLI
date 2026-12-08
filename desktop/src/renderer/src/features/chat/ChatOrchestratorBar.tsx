@@ -19,17 +19,20 @@ export function ChatOrchestratorBar({
   const { t } = useI18n()
   const slash = detectChatSlashMode(draftText)
   const subagents = extractChatSubagents(w.messages || [])
-  const show = Boolean(w.orchestratorEnabled || slash || subagents.members.length > 0)
+  const show = Boolean(w.orchestratorEnabled || slash)
   if (!show) return null
 
   const planner = resolveRoleDisplay('planner', w.config, w.session?.id, [])
   const executor = resolveRoleDisplay('executor', w.config, w.session?.id, [])
+  const pairLabel = `${planner.name || 'Planner'} → ${executor.name || 'Executor'}`
+  const visibleMembers = subagents.members.slice(0, 4)
+  const extraCount = Math.max(0, subagents.members.length - visibleMembers.length)
 
   return (
     <div className="orch-chat-strip">
-      <div className="orch-chat-strip-left">
+      <div className="orch-chat-strip-head">
         {slash ? (
-          <span className="orch-chat-slash-badge">
+          <span className="orch-chat-slash-badge" title={`${slash.command} · ${slash.label}`}>
             <SwarmBotBadge slug="coordinator" size={16} />
             <code>{slash.command}</code>
             <span>{slash.label}</span>
@@ -43,32 +46,35 @@ export function ChatOrchestratorBar({
             </button>
           </span>
         ) : (
-          <span className="orch-chat-active-pill">
+          <span className="orch-chat-active-pill" title={pairLabel}>
             <Hexagon size={13} />
             <strong>{t('Оркестратор')}</strong>
-            <span>
-              {planner.name || 'Planner'} → {executor.name || 'Executor'}
-            </span>
+            <span>{pairLabel}</span>
           </span>
         )}
 
-        {subagents.members.length > 0 && (
-          <div className="orch-chat-strip-avatars">
-            {subagents.members.slice(0, 4).map((m) => (
-              <span key={m.slug} className="orch-chat-mini-member" title={m.track || m.name}>
-                <SwarmBotBadge slug={m.slug} role={m.role} status={m.status} size={15} />
-                <span>@{m.slug}</span>
-              </span>
-            ))}
-          </div>
-        )}
+        <button type="button" className="orch-chat-open-graph" onClick={onOpenGraph}>
+          <Maximize2 size={12} />
+          <span>{t('Открыть граф и рой')}</span>
+          <kbd>Alt+S</kbd>
+        </button>
       </div>
 
-      <button type="button" className="orch-chat-open-graph" onClick={onOpenGraph}>
-        <Maximize2 size={12} />
-        <span>{t('Открыть граф и рой')}</span>
-        <kbd>Alt+S</kbd>
-      </button>
+      {visibleMembers.length > 0 && (
+        <div className="orch-chat-strip-avatars">
+          {visibleMembers.map((m) => (
+            <span
+              key={m.slug}
+              className="orch-chat-mini-member"
+              title={`@${m.slug}${m.track ? ` · ${m.track}` : ''}`}
+            >
+              <SwarmBotBadge slug={m.slug} role={m.role} status={m.status} size={15} />
+              <span>@{m.slug}</span>
+            </span>
+          ))}
+          {extraCount > 0 && <span className="orch-chat-mini-more">+{extraCount}</span>}
+        </div>
+      )}
     </div>
   )
 }

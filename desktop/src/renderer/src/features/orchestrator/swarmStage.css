@@ -628,6 +628,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  max-width: 156px;
+  min-width: 0;
   padding: 2px 8px 2px 5px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -636,6 +638,14 @@
   font-family: var(--font-mono, monospace);
   color: var(--text-secondary, var(--muted));
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.orch-ag-worker-pill > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .orch-ag-done-row {

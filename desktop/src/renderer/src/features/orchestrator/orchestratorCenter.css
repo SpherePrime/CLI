@@ -1564,6 +1564,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 240px;
+  min-width: 0;
   padding: 5px 10px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
@@ -1573,11 +1575,19 @@
   cursor: pointer;
 }
 
+.orch-member-chip .orch-mono-strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .orch-member-chip .orch-chip-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--muted);
+  flex-shrink: 0;
 }
 
 .orch-member-chip.is-active .orch-chip-dot {
@@ -1594,6 +1604,7 @@
 .orch-chip-status {
   font-size: 10.5px;
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 .orch-board-preview {
@@ -1655,6 +1666,8 @@
 }
 
 .orch-mention-pill {
+  max-width: 170px;
+  min-width: 0;
   padding: 4px 8px;
   border-radius: 999px;
   border: 1px solid var(--border-subtle);
@@ -1663,6 +1676,9 @@
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
   cursor: pointer;
 }
 

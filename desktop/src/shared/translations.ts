@@ -1962,6 +1962,7 @@ export const english: Record<string, string> = {
   'Активация': 'Activation',
   'Мгновенно': 'Instant',
   'Настройки оркестратора': 'Orchestrator settings',
+  'Субагенты': 'Subagents',
   'Ход выполнения агента': 'Agent execution trace',
   'Открыть настройки агента': 'Open agent settings',
   'Этот агент ещё не запускался в текущей цепочке. Запустите всю цепь или только этого агента.': 'This agent has not run in the current chain yet. Run the whole chain or just this agent.',

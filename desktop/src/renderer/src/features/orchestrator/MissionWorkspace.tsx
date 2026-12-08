@@ -373,6 +373,7 @@ export function MissionWorkspace({
                   type="button"
                   key={member.id}
                   className={`orch-member-chip is-${member.status}`}
+                  title={`${member.name} · ${memberStatusLabel(member.status)}`}
                   onClick={() => {
                     if (onInspectMember) onInspectMember(member.slug)
                     else onOpenSideSwarm('members')
@@ -472,11 +473,12 @@ export function MissionWorkspace({
             <div className="orch-composer-left">
               <button
                 type="button"
-                className="orch-pill-btn is-accent"
+                className="orch-pill-btn orch-models-pill is-accent"
+                title={plannerPairLabel}
                 onClick={onOpenSettings}
               >
                 <Sparkles size={12} />
-                <span>{plannerPairLabel}</span>
+                <span className="orch-models-pill-text">{plannerPairLabel}</span>
               </button>
               {(mission.members || [])
                 .filter((m) => m.role === 'worker')
@@ -486,6 +488,7 @@ export function MissionWorkspace({
                     type="button"
                     key={m.id}
                     className="orch-mention-pill"
+                    title={`@${m.slug}`}
                     onClick={() => setInput((prev) => `@${m.slug} ${prev}`.trimStart())}
                   >
                     @{m.slug}

@@ -18,6 +18,8 @@ import { ModelControl } from '../../src/renderer/src/features/models/ModelContro
 import { ModelPickerRow, OrchestratorDefaultRow } from '../../src/renderer/src/features/models/ModelPickerRow'
 import { OrchestratorSettings } from '../../src/renderer/src/features/models/OrchestratorSettings'
 import { MessageItem } from '../../src/renderer/src/features/chat/MessageItem'
+import { ChatOrchestratorBar } from '../../src/renderer/src/features/chat/ChatOrchestratorBar'
+import { SwarmGraphStage } from '../../src/renderer/src/features/orchestrator/SwarmGraphStage'
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 import type { Message } from '../../src/shared/contracts'
 import type { ModelCapability } from '../../src/renderer/src/features/models/useModelCapabilities'
@@ -329,6 +331,74 @@ describe('OrchestratorSettings UI', () => {
       checkpoints_enabled: false,
       default_enabled: true
     })
+  })
+
+  it('renders ChatOrchestratorBar with stacked head/avatars and truncates long slugs in SwarmGraphStage', () => {
+    const mockWorkspace: Record<string, unknown> = {
+      orchestratorEnabled: true,
+      config: {
+        orchestrator: {
+          planner: { provider: 'antigravity', model: 'gemini-4-neon', reasoning_mode: 'high' },
+          executor: { provider: 'antigravity', model: 'gemini-4-hydrogen', reasoning_mode: 'medium' }
+        }
+      },
+      session: { id: 's1' },
+      messages: [
+        {
+          id: 'm1',
+          role: 'assistant',
+          parts: [
+            { type: 'tool_call', data: { id: 'c1', name: 'agent', input: JSON.stringify({ name: 'orchestration-strict-review' }) } },
+            { type: 'tool_call', data: { id: 'c2', name: 'agent', input: JSON.stringify({ name: 'orchestration-strict-review-round2' }) } },
+            { type: 'tool_call', data: { id: 'c3', name: 'agent', input: JSON.stringify({ name: 'orchestration-strict-review-round3' }) } },
+            { type: 'tool_call', data: { id: 'c4', name: 'agent', input: JSON.stringify({ name: 'orchestration-strict-review-round4' }) } },
+            { type: 'tool_call', data: { id: 'c5', name: 'agent', input: JSON.stringify({ name: 'orchestration-strict-review-round5' }) } }
+          ]
+        }
+      ]
+    }
+
+    const hiddenHtml = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ChatOrchestratorBar
+          workspace={{ ...mockWorkspace, orchestratorEnabled: false } as never}
+          draftText=""
+          onClearSlash={vi.fn()}
+          onOpenGraph={vi.fn()}
+        />
+      </I18nProvider>
+    )
+    expect(hiddenHtml).toBe('')
+
+    const barHtml = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ChatOrchestratorBar
+          workspace={mockWorkspace as never}
+          draftText=""
+          onClearSlash={vi.fn()}
+          onOpenGraph={vi.fn()}
+        />
+      </I18nProvider>
+    )
+    expect(barHtml).toContain('orch-chat-strip-head')
+    expect(barHtml).toContain('orch-chat-strip-avatars')
+    expect(barHtml).toContain('orch-chat-mini-more">+1</span>')
+
+    const stageHtml = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <SwarmGraphStage
+          initialMode="mentions"
+          members={[
+            { id: 'c', slug: 'coordinator', name: '@coordinator', role: 'coordinator', model: 'm', status: 'done', track: '', token_overhead: 0, progress: 100 },
+            { id: 'r4', slug: 'orchestration-strict-review-round4', name: '@orchestration-strict-review-round4', role: 'worker', model: 'm', status: 'done', track: '', token_overhead: 0, progress: 100 }
+          ]}
+          steps={[]}
+          blackboard={[]}
+        />
+      </I18nProvider>
+    )
+    expect(stageHtml).toContain('<title>@orchestration-strict-review-round4</title>')
+    expect(stageHtml).toContain('orchestration-strict-…')
   })
 })
 
