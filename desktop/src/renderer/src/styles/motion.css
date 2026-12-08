@@ -63,12 +63,12 @@ button:active:not(:disabled):not(.agent-card):not(.chat-path-photo-preview):not(
     transform: none;
   }
 }
-@keyframes shimmer {
+@keyframes shimmer-sweep {
   from {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 @keyframes orb {
@@ -175,19 +175,9 @@ dialog.modal[open]::backdrop {
   transform: rotate(180deg);
 }
 .reasoning.live .reasoning-label {
-  background: linear-gradient(
-    90deg,
-    var(--muted) 0%,
-    var(--muted) 35%,
-    var(--text) 50%,
-    var(--muted) 65%,
-    var(--muted) 100%
-  );
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer 2.2s steps(66) infinite;
+  color: var(--secondary);
+  will-change: opacity;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 .reasoning.live summary svg:first-child {
   color: var(--accent-strong);

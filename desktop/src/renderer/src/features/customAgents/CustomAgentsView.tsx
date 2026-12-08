@@ -41,14 +41,17 @@ type MobilePane = 'roster' | 'workspace' | 'inspector'
 export function CustomAgentsView({
   workspace,
   initialWorkflowId = '',
-  initialInspectorAgentId = ''
+  initialInspectorAgentId = '',
+  sharedState
 }: {
   workspace: Workspace
   initialWorkflowId?: string
   initialInspectorAgentId?: string
+  sharedState?: ReturnType<typeof useCustomAgents>
 }) {
   const { t } = useI18n()
-  const state = useCustomAgents()
+  const ownState = useCustomAgents({ enabled: !sharedState })
+  const state = sharedState ?? ownState
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [createOpen, setCreateOpen] = useState(false)

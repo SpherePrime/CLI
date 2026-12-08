@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowUpRight, Clock, Crown, RefreshCw } from 'lucide-react'
 import type { PrimeAILimitWindow, PrimeAILimits } from '../../../../shared/contracts'
 import { useI18n } from '../../i18n'
+import { PanelLoadingState } from '../../components/LoadingState'
 import {
   formatResetCountdown,
   formatUpdatedTimestamp,
@@ -114,9 +115,7 @@ export function PrimeLimitsDetails({
       </div>
 
       {!limits ? (
-        <p className="prime-limits-empty" role="status">
-          {t('Загрузка лимитов…')}
-        </p>
+        <PanelLoadingState variant="inline" label={t('Загрузка лимитов…')} />
       ) : limits.available ? (
         <>
           <div className="prime-limits-rows">

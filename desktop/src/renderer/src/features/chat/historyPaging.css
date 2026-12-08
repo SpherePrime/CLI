@@ -4,12 +4,16 @@
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   max-width: calc(100% - 32px);
-  padding: 7px 12px;
-  border-radius: 8px;
-  background: var(--surface, var(--bg));
+  padding: 7px 14px;
+  border: 1px solid var(--glass-edge, var(--border));
+  border-radius: 999px;
+  background: var(--glass-float, var(--surface, var(--bg)));
   color: var(--secondary);
-  box-shadow: 0 2px 12px #0002;
+  box-shadow: 0 6px 20px #0003;
   font-size: 12px;
   overflow-wrap: anywhere;
 }

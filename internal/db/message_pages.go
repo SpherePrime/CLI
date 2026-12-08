@@ -152,3 +152,32 @@ func (q *Queries) ScanMessageTiming(ctx context.Context, sessionID, firstID, las
 	}
 	return rows.Err()
 }
+
+func (q *Queries) LatestTurnStartedAt(ctx context.Context, sessionID string) (int64, error) {
+	var startedAt int64
+	err := q.db.QueryRowContext(ctx, `SELECT created_at FROM messages
+	WHERE session_id = ? AND role = 'user'
+	AND NOT EXISTS(SELECT 1 FROM json_each(parts) WHERE json_extract(value, '$.type') = 'shell_command')
+	AND NOT (
+		EXISTS(SELECT 1 FROM json_each(parts) WHERE json_extract(value, '$.type') = 'text' AND COALESCE(json_extract(value, '$.data.hidden'), 0) = 1)
+		AND NOT EXISTS(SELECT 1 FROM json_each(parts) WHERE json_extract(value, '$.type') = 'text' AND COALESCE(json_extract(value, '$.data.hidden'), 0) = 0)
+	)
+	ORDER BY created_at DESC, rowid DESC LIMIT 1`, sessionID).Scan(&startedAt)
+	if err == nil {
+		return startedAt, nil
+	}
+	if err != sql.ErrNoRows {
+		return 0, err
+	}
+	err = q.db.QueryRowContext(ctx, `SELECT created_at FROM messages
+	WHERE session_id = ? AND role = 'assistant'
+	ORDER BY created_at, rowid LIMIT 1`, sessionID).Scan(&startedAt)
+	if err == sql.ErrNoRows {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	return startedAt, nil
+}
+

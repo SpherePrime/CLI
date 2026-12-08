@@ -116,3 +116,40 @@ func TestMessagePageTimingKeepsRunningAcrossWakeUp(t *testing.T) {
 	require.Equal(t, int64(25), page.Timing.Completed[second.ID])
 	require.Equal(t, user.CreatedAt, page.Timing.StartedAt)
 }
+
+func TestMessagePageTimingStartedAtUsesLatestTurnWithoutFullScan(t *testing.T) {
+	conn, err := db.Connect(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = conn.Close() })
+	queries := db.New(conn)
+	sessions := session.NewService(queries, conn)
+	sess, err := sessions.Create(t.Context(), "timing")
+	require.NoError(t, err)
+	svc := NewService(queries)
+
+	firstUser, err := svc.Create(t.Context(), sess.ID, CreateMessageParams{Role: User, Parts: []ContentPart{TextContent{Text: "first"}}})
+	require.NoError(t, err)
+	_, err = svc.Create(t.Context(), sess.ID, CreateMessageParams{Role: Assistant, Parts: []ContentPart{Finish{Reason: FinishReasonEndTurn, Time: firstUser.CreatedAt + 5}}})
+	require.NoError(t, err)
+	latestUser, err := svc.Create(t.Context(), sess.ID, CreateMessageParams{Role: User, Parts: []ContentPart{TextContent{Text: "latest"}}})
+	require.NoError(t, err)
+	_, err = conn.ExecContext(t.Context(), "UPDATE messages SET created_at = created_at + 100 WHERE id = ?", latestUser.ID)
+	require.NoError(t, err)
+	_, err = svc.Create(t.Context(), sess.ID, CreateMessageParams{Role: User, Parts: []ContentPart{TextContent{Text: "hidden", Hidden: true}}})
+	require.NoError(t, err)
+	latestReply, err := svc.Create(t.Context(), sess.ID, CreateMessageParams{Role: Assistant, Parts: []ContentPart{Finish{Reason: FinishReasonEndTurn, Time: latestUser.CreatedAt + 120}}})
+	require.NoError(t, err)
+	_, err = conn.ExecContext(t.Context(), "UPDATE messages SET created_at = created_at + 120 WHERE id = ?", latestReply.ID)
+	require.NoError(t, err)
+
+	pager := svc.(PagedService)
+	latestPage, err := pager.ListPage(t.Context(), sess.ID, "", 1)
+	require.NoError(t, err)
+	require.Equal(t, latestUser.CreatedAt+100, latestPage.Timing.StartedAt)
+	require.Equal(t, int64(20), latestPage.Timing.Completed[latestReply.ID])
+
+	olderPage, err := pager.ListPage(t.Context(), sess.ID, latestUser.ID, 1)
+	require.NoError(t, err)
+	require.True(t, olderPage.HasAfter)
+	require.Equal(t, latestUser.CreatedAt+100, olderPage.Timing.StartedAt)
+}

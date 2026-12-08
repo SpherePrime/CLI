@@ -1,4 +1,5 @@
 import { EmptyState } from '../../components/EmptyState'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -242,10 +243,7 @@ function TerminalWorkspace({ workspaceId, api, subscribe, onError, theme, header
         </div>
       )}
       {loading ? (
-        <div className="terminal-empty">
-          <LoaderCircle size={22} className="terminal-spin" />
-          <p>{t('Загрузка терминалов…')}</p>
-        </div>
+        <PanelLoadingState variant="panel" label={t('Загрузка терминалов…')} />
       ) : !current ? (
         <EmptyState
           compact

@@ -10,8 +10,8 @@
   --glass-edge: #ffffff14;
   --glass-edge-strong: #ffffff24;
   --glass-rim: inset 0 1px 0 #ffffff12, inset 0 0 0 1px #ffffff08;
-  --glass-blur: blur(22px) saturate(150%);
-  --glass-blur-strong: blur(30px) saturate(170%);
+  --glass-blur: blur(10px) saturate(125%);
+  --glass-blur-strong: blur(14px) saturate(135%);
   --glass-shadow: 0 18px 50px #00000059, 0 2px 8px #00000038;
   --glass-shadow-float: 0 24px 70px #0000006b, 0 4px 14px #00000040;
   --glow-accent: color-mix(in srgb, var(--accent-strong) 34%, transparent);
@@ -51,7 +51,6 @@ body {
     radial-gradient(50vw 50vh at 100% 0%, var(--aurora-b), transparent 70%),
     radial-gradient(60vw 60vh at 70% 115%, var(--aurora-c), transparent 70%),
     var(--shell);
-  background-attachment: fixed;
 }
 .titlebar,
 .app-shell {

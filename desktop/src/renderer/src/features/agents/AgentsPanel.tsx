@@ -15,6 +15,7 @@ import {
 import type { Workspace } from '../../app/useWorkspace'
 import { workerActive, workerStatusLabels, type AgentWorker } from '../../../../shared/agents'
 import { useI18n } from '../../i18n'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { useAgentPolling } from './useAgentPolling'
 import { WorkerConversation } from './WorkerConversation'
 import {
@@ -219,9 +220,7 @@ function AgentTeam({
             </div>
           )}
           {roster.loading ? (
-            <p className="agents-loading" role="status">
-              {t('Загрузка…')}
-            </p>
+            <PanelLoadingState variant="panel" label={t('Загрузка…')} />
           ) : !roster.value.length && !roster.error ? (
             <div className="agents-empty">
               <span className="agents-empty-icon">

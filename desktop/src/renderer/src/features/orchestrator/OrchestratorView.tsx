@@ -39,6 +39,7 @@ import { StartMissionView } from './StartMissionView'
 import { SwarmFullscreenModal } from './SwarmFullscreenModal'
 import { SwarmSidePane, type SwarmSubTab } from './SwarmSidePane'
 import { useOrchestratorCenter } from './useOrchestratorCenter'
+import { PanelLoadingState } from '../../components/LoadingState'
 import './agentsHub.css'
 import './orchestratorCenter.css'
 
@@ -331,6 +332,7 @@ export function OrchestratorView({
               workflows={agentsState.workflows}
               agents={agentsState.agents}
               runs={agentsState.runs}
+              loading={agentsState.loading}
               busy={agentsState.busy}
               onOpenChain={(workflowId, agentId) => {
                 setOpenChainId(workflowId)
@@ -351,6 +353,7 @@ export function OrchestratorView({
             workflows={agentsState.workflows}
             runs={agentsState.runs}
             blackboard={agentsState.blackboard}
+            loading={agentsState.loading}
             selectedAgentId={agentsState.selectedAgentId}
             onSelectAgent={agentsState.setSelectedAgentId}
             onRunAgent={async (agentId, prompt, chainId) =>
@@ -373,11 +376,14 @@ export function OrchestratorView({
 
         {hubTab === 'studio' && (
           <div className="orch-studio-body">
-            <Suspense fallback={<div className="orch-loading">Загрузка конструктора…</div>}>
+            <Suspense
+              fallback={<PanelLoadingState variant="page" label="Загрузка конструктора…" />}
+            >
               <CustomAgentsView
                 workspace={w}
                 initialWorkflowId={studioWorkflowId}
                 initialInspectorAgentId={studioInspectorAgentId}
+                sharedState={agentsState}
               />
             </Suspense>
           </div>

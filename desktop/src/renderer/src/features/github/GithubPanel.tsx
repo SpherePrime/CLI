@@ -1,4 +1,5 @@
 import { EmptyState } from '../../components/EmptyState'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bot, ExternalLink, GitPullRequest, Github, Plus, RefreshCw } from 'lucide-react'
 import type { GithubIssueDetail, GithubPullDetail, GithubRequest } from '../../../../shared/github'
@@ -192,11 +193,7 @@ function GithubWorkspace({ workspaceId, onError, onAgentTask }: Props) {
               }}
             />
           )}
-          {detailBusy && (
-            <p className="launch-placeholder" role="status">
-              {t('Загрузка…')}
-            </p>
-          )}
+          {detailBusy && <PanelLoadingState variant="panel" label={t('Загрузка…')} />}
           {detailError && (
             <div className="github-load-error" role="alert">
               <strong>{t('Не удалось загрузить детали')}</strong>

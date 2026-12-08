@@ -1,6 +1,7 @@
 import { CircleDot, GitPullRequest, RefreshCw } from 'lucide-react'
 import type { GithubIssue, GithubListState, GithubPull } from '../../../../shared/github'
 import { useI18n } from '../../i18n'
+import { PanelLoadingState } from '../../components/LoadingState'
 import type { GithubListResult } from './useGithubRepository'
 
 export function GithubState({ state }: { state: string }) {
@@ -74,9 +75,7 @@ export function GithubList({
         ))}
       </div>
       {loading ? (
-        <p className="launch-placeholder" role="status">
-          {t('Загрузка…')}
-        </p>
+        <PanelLoadingState variant="panel" label={t('Загрузка…')} />
       ) : result.error ? (
         <div className="github-load-error" role="alert">
           <strong>{t('Не удалось загрузить список')}</strong>

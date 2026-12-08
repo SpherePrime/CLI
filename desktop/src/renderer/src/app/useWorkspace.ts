@@ -343,11 +343,11 @@ export function useWorkspace() {
           ? (async () => {
               let page = (await window.prime.call(project.id, 'messagePage', {
                 sessionId: session.id,
-                limit: 120
+                limit: 48
               })) as MessagePage
               let extraPages = 0
               while (
-                extraPages < 2 &&
+                extraPages < 1 &&
                 page.has_before &&
                 page.messages.length > 0 &&
                 page.messages[0].role !== 'user' &&
@@ -355,7 +355,7 @@ export function useWorkspace() {
               ) {
                 const older = (await window.prime.call(project.id, 'messagePage', {
                   sessionId: session.id,
-                  limit: 60,
+                  limit: 40,
                   before: page.messages[0].id
                 })) as MessagePage
                 if (!older.messages.length) break
@@ -862,11 +862,12 @@ export function useWorkspace() {
   useEffect(() => {
     if (!project || (!busy && !hasPending)) return
     const sync = () => {
+      if (document.hidden) return
       void refreshPending().catch(() => {})
       void refreshQueue().catch(() => {})
     }
     sync()
-    const timer = setInterval(sync, 1000)
+    const timer = setInterval(sync, 3000)
     return () => clearInterval(timer)
   }, [project?.id, session?.id, busy, hasPending, refreshPending, refreshQueue])
   useEffect(() => {
@@ -1038,9 +1039,9 @@ export function useWorkspace() {
   // Shows a chat immediately: a cached page is reused, otherwise the message
   // page is requested right away instead of waiting for the rest of the
   // workspace state. The remaining state loads afterwards in the background.
-  function showSession(project: Project, selected: Session, known?: Session[]) {
-    // A chat the engine has not created yet has no page to load.
-    if (!history.select(selected.id) && !isPendingSessionId(selected.id))
+  function showSession(project: Project, selected: Session, known?: Session[]): boolean {
+    const fromCache = history.select(selected.id)
+    if (!fromCache && !isPendingSessionId(selected.id))
       void history.load(project.id, selected.id, 'latest')
     current.current = { project, session: selected }
     setProject(project)
@@ -1048,6 +1049,7 @@ export function useWorkspace() {
     if (known) setSessions(known)
     setBusy(Boolean(selected.is_busy))
     setQueue([])
+    return fromCache
   }
   async function selectSession(selected: Session, known?: Session[]) {
     const project = current.current.project
@@ -1058,14 +1060,14 @@ export function useWorkspace() {
     setDraftStrictVerify(null)
     setPermissions([])
     setQuestions([])
-    showSession(
+    const fromCache = showSession(
       project,
       selected,
       known?.length && !sessionsRef.current.length ? known : undefined
     )
     if (isPendingSessionId(selected.id)) return
     void call('currentSession', { sessionId: selected.id }).catch(errorHandler)
-    void scheduleRefresh(true, false).catch(errorHandler)
+    void scheduleRefresh(fromCache, false).catch(errorHandler)
   }
   async function openSession(target: Project, selected: Session, known?: Session[]) {
     if (target.id === current.current.project?.id) return selectSession(selected, known)
@@ -1991,7 +1993,7 @@ export function useWorkspace() {
     let active = true
     let inFlight = false
     const poll = () => {
-      if (inFlight) return
+      if (inFlight || document.hidden) return
       inFlight = true
       void window.prime
         .account('status')

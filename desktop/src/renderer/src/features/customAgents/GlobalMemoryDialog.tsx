@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BookText, Save, Sparkles, TriangleAlert, UserRound } from 'lucide-react'
 import type { GlobalMemoryDoc } from '../../../../shared/customAgents'
 import { Modal } from '../../components/Modal'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { useI18n } from '../../i18n'
 
 type MemoryTab = 'memory' | 'user' | 'soul'
@@ -173,7 +174,7 @@ export function GlobalMemoryDialog({
         )}
 
         {loading ? (
-          <div className="ca-empty-compact">{t('Загрузка контекста…')}</div>
+          <PanelLoadingState variant="panel" label={t('Загрузка контекста…')} />
         ) : (
           <>
             {tab === 'memory' && (

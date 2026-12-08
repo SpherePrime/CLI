@@ -16,6 +16,13 @@ import type {
   RunStep
 } from '../../../../shared/customAgents'
 import type { DesktopEvent } from '../../../../shared/contracts'
+import {
+  callCustomAgentsDeduped,
+  getCustomAgentsCache,
+  getOrchestratorCenterCache,
+  updateCustomAgentsCache,
+  updateOrchestratorCenterCache
+} from '../customAgents/customAgentsCache'
 
 function extractCustomAgentEvent(event: DesktopEvent): CustomAgentEvent | null {
   if ('kind' in event && event.kind === 'customAgents') {
@@ -44,18 +51,17 @@ function upsertMissionList(
 }
 
 export function useOrchestratorCenter() {
-  const [missions, setMissions] = useState<OrchestratorMission[]>([])
-  const [inbox, setInbox] = useState<InboxSummary>({
-    needs_review: [],
-    running: [],
-    completed: [],
-    total_unread: 0
-  })
-  const [selectedMissionId, setSelectedMissionId] = useState('')
+  const cachedCenter = getOrchestratorCenterCache()
+  const cachedAgents = getCustomAgentsCache()
+  const [missions, setMissions] = useState<OrchestratorMission[]>(() => cachedCenter.missions)
+  const [inbox, setInbox] = useState<InboxSummary>(() => cachedCenter.inbox)
+  const [selectedMissionId, setSelectedMissionId] = useState(() => cachedCenter.missions[0]?.id || '')
   const [activeDetail, setActiveDetail] = useState<MissionDetail | null>(null)
-  const [models, setModels] = useState<ModelOption[]>([])
-  const [globalMemory, setGlobalMemory] = useState<GlobalMemoryDoc | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [models, setModels] = useState<ModelOption[]>(() => cachedAgents.models)
+  const [globalMemory, setGlobalMemory] = useState<GlobalMemoryDoc | null>(
+    () => cachedAgents.globalMemory
+  )
+  const [loading, setLoading] = useState(() => !cachedCenter.hydrated)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -102,33 +108,50 @@ export function useOrchestratorCenter() {
     setError('')
     try {
       const [missionsRes, inboxRes, modelsRes, memRes] = await Promise.all([
-        call<{ missions?: OrchestratorMission[] }>({ action: 'listMissions', limit: 100 }),
-        call<InboxSummary>({ action: 'getInbox' }),
-        call<{ models?: ModelOption[] }>({ action: 'models' }).catch(() => ({ models: [] })),
-        call<GlobalMemoryDoc>({ action: 'getGlobalMemory' }).catch(() => null)
+        callCustomAgentsDeduped<{ missions?: OrchestratorMission[] }>('listMissions:100', {
+          action: 'listMissions',
+          limit: 100
+        }),
+        callCustomAgentsDeduped<InboxSummary>('getInbox', { action: 'getInbox' }),
+        callCustomAgentsDeduped<{ models?: ModelOption[] }>('models', {
+          action: 'models'
+        }).catch(() => ({ models: [] })),
+        callCustomAgentsDeduped<GlobalMemoryDoc>('getGlobalMemory', {
+          action: 'getGlobalMemory'
+        }).catch(() => null)
       ])
-      if (!mounted.current) return
       const nextMissions = Array.isArray(missionsRes?.missions) ? missionsRes.missions : []
+      const nextModels = Array.isArray(modelsRes?.models) ? modelsRes.models : []
+      updateOrchestratorCenterCache({
+        hydrated: true,
+        missions: nextMissions,
+        inbox: inboxRes || getOrchestratorCenterCache().inbox
+      })
+      updateCustomAgentsCache({
+        models: nextModels.length ? nextModels : getCustomAgentsCache().models,
+        globalMemory: memRes ?? getCustomAgentsCache().globalMemory
+      })
+      if (!mounted.current) return
       setMissions(nextMissions)
       if (inboxRes) setInbox(inboxRes)
-      setModels(Array.isArray(modelsRes?.models) ? modelsRes.models : [])
+      setModels(nextModels)
       if (memRes) setGlobalMemory(memRes)
 
       const currentId = selectedIdRef.current
       if (currentId && nextMissions.some((m) => m.id === currentId)) {
-        await loadMissionDetail(currentId)
+        void loadMissionDetail(currentId)
       } else if (!currentId && nextMissions.length > 0) {
         const firstId = nextMissions[0].id
         setSelectedMissionId(firstId)
         selectedIdRef.current = firstId
-        await loadMissionDetail(firstId)
+        void loadMissionDetail(firstId)
       }
     } catch (cause) {
       if (mounted.current) setError(cleanError(cause))
     } finally {
       if (mounted.current) setLoading(false)
     }
-  }, [call, loadMissionDetail])
+  }, [loadMissionDetail])
 
   useEffect(() => {
     mounted.current = true

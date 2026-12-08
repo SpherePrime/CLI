@@ -15,6 +15,7 @@ import { duration } from './elapsed'
 import { useHistoryPaging } from './useHistoryPaging'
 import { detectScrolledUp, shouldHoldLeavingBottom } from './scrollControl'
 import type { HistoryTiming, PageDirection } from './messageWindow'
+import { ChatSkeleton, PrimeLoader } from '../../components/LoadingState'
 import './historyPaging.css'
 
 function isNestedScrollWheel(
@@ -310,9 +311,10 @@ export function MessageList({
           }}
         />
       )}
-      {(historyLoading || historyError || searching || searchError) && (
+      {((historyLoading && visible.length > 0) || historyError || searching || searchError) && (
         <div className="history-status" role="status">
-          {historyLoading || searching ? t('Загрузка…') : historyError || searchError}
+          {(historyLoading || searching) && <PrimeLoader size="sm" />}
+          <span>{historyLoading || searching ? t('Загрузка…') : historyError || searchError}</span>
           {historyError && (
             <button onClick={() => void paging.retry()}>
               {t('Повторить')}
@@ -412,61 +414,65 @@ export function MessageList({
         }}
       >
         <div className="conversation-inner" ref={contentRef}>
-          <div className={`message-rows ${settled ? '' : 'settling'}`}>
-            {visible.map((message, index) => {
-              const previous = visible[index - 1]
-              const continued =
-                !message.is_summary_message &&
-                message.role !== 'user' &&
-                previous !== undefined &&
-                !previous.is_summary_message &&
-                previous.role !== 'user' &&
-                !isEndOfTurn(visible, index - 1, busy)
-              const createdAtMs = (message.created_at || 0) * 1000
-              if (createdAtMs > mountedAt.current) {
-                freshIds.current.add(message.id)
-              }
-              const fresh = freshIds.current.has(message.id)
-              const last = index === visible.length - 1
-              const durationTime = isEndOfTurn(visible, index, busy)
-                ? turnCompletedDuration(visible, index, timing.completed)
-                : undefined
-              let previousOrchestratorPhase: OrchestratorPhase | undefined
-              for (let i = index - 1; i >= 0; i--) {
-                const prev = visible[i]
-                if (prev.is_summary_message) continue
-                if (prev.role === 'user') break
-                if (prev.role === 'assistant') {
-                  previousOrchestratorPhase = prev.orchestrator_phase
-                  break
+          {visible.length === 0 && historyLoading ? (
+            <ChatSkeleton />
+          ) : (
+            <div className={`message-rows ${settled ? '' : 'settling'}`}>
+              {visible.map((message, index) => {
+                const previous = visible[index - 1]
+                const continued =
+                  !message.is_summary_message &&
+                  message.role !== 'user' &&
+                  previous !== undefined &&
+                  !previous.is_summary_message &&
+                  previous.role !== 'user' &&
+                  !isEndOfTurn(visible, index - 1, busy)
+                const createdAtMs = (message.created_at || 0) * 1000
+                if (createdAtMs > mountedAt.current) {
+                  freshIds.current.add(message.id)
                 }
-              }
-              return (
-                <div
-                  key={message.id}
-                  data-index={index}
-                  data-message-id={message.id}
-                >
-                  <MessageItem
-                    message={message}
-                    continued={continued}
-                    fresh={fresh}
-                    live={busy && last}
-                    matched={message.id === matchId}
-                    previousOrchestratorPhase={previousOrchestratorPhase}
-                    onImplementDesign={handleImplementDesign}
-                  />
-                  {durationTime !== undefined && (
-                    <div className="working completed-working">
-                      {t('Prime работал {time}', {
-                        time: duration(durationTime, t)
-                      })}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
+                const fresh = freshIds.current.has(message.id)
+                const last = index === visible.length - 1
+                const durationTime = isEndOfTurn(visible, index, busy)
+                  ? turnCompletedDuration(visible, index, timing.completed)
+                  : undefined
+                let previousOrchestratorPhase: OrchestratorPhase | undefined
+                for (let i = index - 1; i >= 0; i--) {
+                  const prev = visible[i]
+                  if (prev.is_summary_message) continue
+                  if (prev.role === 'user') break
+                  if (prev.role === 'assistant') {
+                    previousOrchestratorPhase = prev.orchestrator_phase
+                    break
+                  }
+                }
+                return (
+                  <div
+                    key={message.id}
+                    data-index={index}
+                    data-message-id={message.id}
+                  >
+                    <MessageItem
+                      message={message}
+                      continued={continued}
+                      fresh={fresh}
+                      live={busy && last}
+                      matched={message.id === matchId}
+                      previousOrchestratorPhase={previousOrchestratorPhase}
+                      onImplementDesign={handleImplementDesign}
+                    />
+                    {durationTime !== undefined && (
+                      <div className="working completed-working">
+                        {t('Prime работал {time}', {
+                          time: duration(durationTime, t)
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
           <WorkingIndicator
             busy={busy && !hasAfter}
             waiting={waiting}

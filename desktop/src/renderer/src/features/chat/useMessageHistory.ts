@@ -64,11 +64,13 @@ export function useMessageHistory() {
   }, [])
   const commit = useCallback(
     (id: string, page: MessagePage) => {
-      cache.current.set(id, page.messages)
+      const cached = cache.current.set(id, page.messages)
       const { messages, ...meta } = page
       metadata.current.delete(id)
-      metadata.current.set(id, meta)
-      while (metadata.current.size > 8) metadata.current.delete(metadata.current.keys().next().value!)
+      if (cached.stored) {
+        metadata.current.set(id, cached.trimmed ? { ...meta, has_before: true } : meta)
+        while (metadata.current.size > 8) metadata.current.delete(metadata.current.keys().next().value!)
+      }
       publish(id, page)
     },
     [publish]
@@ -167,7 +169,7 @@ export function useMessageHistory() {
       setLoading(direction)
       setError('')
       try {
-        const pageLimit = direction === 'latest' ? 120 : 60
+        const pageLimit = direction === 'latest' ? 48 : 60
         const result = (await window.prime.call(projectId, 'messagePage', {
           sessionId,
           limit: pageLimit,
@@ -188,7 +190,7 @@ export function useMessageHistory() {
         if (direction === 'latest') {
           let extraPages = 0
           while (
-            extraPages < 2 &&
+            extraPages < 1 &&
             merged.has_before &&
             merged.messages.length > 0 &&
             merged.messages[0].role !== 'user' &&
@@ -196,7 +198,7 @@ export function useMessageHistory() {
           ) {
             const older = (await window.prime.call(projectId, 'messagePage', {
               sessionId,
-              limit: 60,
+              limit: 40,
               before: merged.messages[0].id
             })) as MessagePage
             if (request.current !== token || current.current.id !== sessionId) return

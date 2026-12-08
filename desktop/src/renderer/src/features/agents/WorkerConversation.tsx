@@ -3,6 +3,7 @@ import { ArrowLeft, ChevronDown, Clock, RefreshCw, Send, Square } from 'lucide-r
 import { workerActive, workerStatusLabels, type AgentWorker } from '../../../../shared/agents'
 import { textContent } from '../../../../shared/messages'
 import { useI18n } from '../../i18n'
+import { ChatSkeleton } from '../../components/LoadingState'
 import { MessageList } from '../chat/MessageList'
 import { WorkspaceMediaProvider } from '../chat/WorkspaceMediaContext'
 import { WorkerRoleIcon } from './AgentsPanel'
@@ -171,9 +172,7 @@ export function WorkerConversation({
         </div>
       )}
       {history.initialLoading ? (
-        <p className="agents-loading" role="status">
-          {t('Загрузка…')}
-        </p>
+        <ChatSkeleton />
       ) : visibleMessages.length ? (
         <WorkspaceMediaProvider workspaceId={projectId}>
           <MessageList

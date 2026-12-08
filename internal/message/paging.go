@@ -39,6 +39,7 @@ type pageQuerier interface {
 	ListMessagePage(context.Context, db.MessagePageParams) ([]db.Message, error)
 	MessagePageBounds(context.Context, string, string, string) (bool, bool, error)
 	ScanMessageTiming(context.Context, string, string, string, func(db.MessageTimingMetadata)) error
+	LatestTurnStartedAt(context.Context, string) (int64, error)
 	SearchMessageText(context.Context, string, string) (db.MessageSearch, error)
 }
 
@@ -131,11 +132,13 @@ func (s *service) listPage(ctx context.Context, sessionID, cursor string, limit 
 			page.HasMore = page.HasBefore || page.HasAfter
 		}
 	}
+	sawVisibleUser := false
 	visit := func(item db.MessageTimingMetadata) {
 		if item.Shell || item.Hidden {
 			return
 		}
 		if item.Role == "user" {
+			sawVisibleUser = true
 			// A request starts at the user's prompt and keeps running through the
 			// runs the agent starts on its own (background wake-ups, provider
 			// retries), so the working timer never restarts mid-task.
@@ -161,13 +164,21 @@ func (s *service) listPage(ctx context.Context, sessionID, cursor string, limit 
 	if textOnly {
 		return page, nil
 	}
+	scanned := false
 	if len(wanted) > 0 {
 		err = queries.ScanMessageTiming(ctx, sessionID, page.Before, page.After, visit)
 		if err != nil {
 			return page, err
 		}
+		scanned = true
 	}
-	page.Timing.StartedAt = 0
-	err = queries.ScanMessageTiming(ctx, sessionID, "", "", visit)
-	return page, err
+	if !page.HasAfter && scanned && (sawVisibleUser || !page.HasBefore) {
+		return page, nil
+	}
+	startedAt, err := queries.LatestTurnStartedAt(ctx, sessionID)
+	if err != nil {
+		return page, err
+	}
+	page.Timing.StartedAt = startedAt
+	return page, nil
 }

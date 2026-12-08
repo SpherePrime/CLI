@@ -15,12 +15,14 @@ import {
 } from '../customAgents/presentation'
 import { AgentLiveWorkspace } from './AgentLiveWorkspace'
 import { describeSchedule } from './chainHelpers'
+import { CardsSkeleton, PanelLoadingState } from '../../components/LoadingState'
 
 export function AllAgentsDirectory({
   agents,
   workflows,
   runs,
   blackboard,
+  loading = false,
   selectedAgentId,
   onSelectAgent,
   onRunAgent,
@@ -34,6 +36,7 @@ export function AllAgentsDirectory({
   workflows: CustomWorkflow[]
   runs: CustomAgentRun[]
   blackboard: BlackboardEntry[]
+  loading?: boolean
   selectedAgentId: string
   onSelectAgent: (agentId: string) => void
   onRunAgent: (agentId: string, prompt: string, chainId?: string) => Promise<unknown>
@@ -118,7 +121,9 @@ export function AllAgentsDirectory({
         </div>
 
         <div className="ah-roster-list">
-          {filtered.length === 0 ? (
+          {loading && agents.length === 0 ? (
+            <PanelLoadingState variant="panel" label="Загрузка агентов…" />
+          ) : filtered.length === 0 ? (
             <div className="ah-no-runs-box">
               <p>Агенты по фильтру не найдены.</p>
             </div>
@@ -167,19 +172,23 @@ export function AllAgentsDirectory({
       </aside>
 
       <section className="ah-directory-workspace">
-        <AgentLiveWorkspace
-          agent={selected}
-          runs={runs}
-          blackboard={blackboard}
-          workflowName={
-            selected ? workflowById.get(selected.workflow_id || 'default') || '' : ''
-          }
-          onRunAgent={onRunAgent}
-          onCancelRun={onCancelRun}
-          onPostBlackboard={onPostBlackboard}
-          onOpenSettings={onOpenAgentSettings}
-          onUpdateAgent={onUpdateAgent}
-        />
+        {loading && !selected ? (
+          <CardsSkeleton count={3} />
+        ) : (
+          <AgentLiveWorkspace
+            agent={selected}
+            runs={runs}
+            blackboard={blackboard}
+            workflowName={
+              selected ? workflowById.get(selected.workflow_id || 'default') || '' : ''
+            }
+            onRunAgent={onRunAgent}
+            onCancelRun={onCancelRun}
+            onPostBlackboard={onPostBlackboard}
+            onOpenSettings={onOpenAgentSettings}
+            onUpdateAgent={onUpdateAgent}
+          />
+        )}
       </section>
     </div>
   )

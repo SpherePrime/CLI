@@ -243,6 +243,7 @@ export const english: Record<string, string> = {
   'Возобновить': 'Resume',
   'Добавьте проверку проекта, ежедневный обзор или задачу при изменении файлов.': 'Add a project check, daily review or a task triggered by file changes.',
   'Загрузка…': 'Loading…',
+  'Загрузка переписки…': 'Loading conversation…',
   'Задача выполняется': 'Task running',
   'Задачи по расписанию и событиям': 'Tasks on schedules and events',
   'Обновить автоматизации': 'Refresh automations',

@@ -994,6 +994,19 @@ kbd {
 .message-rows {
   transition: opacity var(--fast, 0.12s) ease;
 }
+.message-rows > div {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+  contain: layout style;
+}
+.app-shell.custom-agents-mode > .main-workspace,
+.app-shell.custom-agents-mode > .inspector,
+.app-shell.custom-agents-mode > .resizer,
+.app-shell.custom-agents-mode > .file-editor,
+.app-shell.custom-agents-mode > .editor-loading,
+.app-shell:not(.custom-agents-mode) > .ah-shell {
+  display: none !important;
+}
 .message-rows.settling {
   opacity: 0;
 }

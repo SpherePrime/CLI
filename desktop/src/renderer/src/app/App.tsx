@@ -52,6 +52,7 @@ import { extractDesignFromMessage, type DesignPayload } from '../features/design
 import { OrchestratorView } from '../features/orchestrator/OrchestratorView'
 import { ChatOrchestratorModal } from '../features/chat/ChatOrchestratorModal'
 import { TooltipHost } from '../components/TooltipHost'
+import { PanelLoadingState } from '../components/LoadingState'
 
 const FileEditor = lazy(() => import('../features/files/FileEditor'))
 
@@ -180,8 +181,12 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('terminal')
   const [pendingDesign, setPendingDesign] = useState<DesignPayload | null>(null)
   const [activeView, setActiveView] = useState<'workspace' | 'custom-agents'>('workspace')
+  const [orchestratorMounted, setOrchestratorMounted] = useState(false)
   const [chatOrchestratorOpen, setChatOrchestratorOpen] = useState(false)
   const isCustomAgents = activeView === 'custom-agents'
+  useEffect(() => {
+    if (isCustomAgents) setOrchestratorMounted(true)
+  }, [isCustomAgents])
   useEffect(() => {
     const onOpenGraph = () => setChatOrchestratorOpen(true)
     const onOpenCenter = () => {
@@ -648,7 +653,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             )}
           </>
         )}
-        {isCustomAgents ? (
+        {(orchestratorMounted || isCustomAgents) && (
           <OrchestratorView
             workspace={navWorkspace}
             onOpenEditor={() => setActiveView('workspace')}
@@ -657,12 +662,11 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
               setModal('settings')
             }}
           />
-        ) : (
-          <>
-            <main
-              className="main-workspace"
-              data-workbench-expanded={workbench && !isDesigner && workbenchExpanded}
-            >
+        )}
+        <main
+          className="main-workspace"
+          data-workbench-expanded={workbench && !isDesigner && workbenchExpanded}
+        >
               <PanelBoundary resetKey={w.session?.id} compact={layout.compact}>
                 {isEmpty ? (
                   <Welcome workspace={w} openCommands={() => setModal('commands')} />
@@ -795,17 +799,21 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
                     window.addEventListener('pointercancel', stop)
                   }}
                 />
-                <Suspense fallback={<div className="editor-loading">{t('Открываем редактор…')}</div>}>
+                <Suspense
+                  fallback={
+                    <div className="editor-loading">
+                      <PanelLoadingState variant="page" label={t('Открываем редактор…')} />
+                    </div>
+                  }
+                >
                   <FileEditor
                     state={documents}
                     theme={w.preferences.theme}
-                    enabled={!focusMode && !isDesigner}
+                    enabled={!focusMode && !isDesigner && !isCustomAgents}
                   />
                 </Suspense>
               </>
             )}
-          </>
-        )}
         </div>
         <PanelBoundary resetKey={modal}>
           {modal === 'commands' && (

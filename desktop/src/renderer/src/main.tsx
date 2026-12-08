@@ -33,6 +33,7 @@ import './styles/dictation.css'
 import './styles/design/index.css'
 import './styles/glass/index.css'
 import './styles/max-reasoning.css'
+import './styles/loading-state.css'
 import './features/auth/auth-gate.css'
 
 async function start() {

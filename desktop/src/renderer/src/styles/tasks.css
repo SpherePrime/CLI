@@ -90,19 +90,9 @@
   white-space: nowrap;
 }
 .todo-panel-live {
-  background: linear-gradient(
-    90deg,
-    var(--text) 0%,
-    var(--text) 40%,
-    #ffb088 50%,
-    var(--text) 60%,
-    var(--text) 100%
-  );
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent !important;
-  animation: shimmer 3s steps(90) infinite;
+  color: var(--accent-strong);
+  will-change: opacity;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 .todo-steps {
   display: flex;

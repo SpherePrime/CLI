@@ -36,27 +36,47 @@ export class MessageCache {
     return entry.messages
   }
 
-  set(id: string, messages: Message[]) {
+  set(id: string, messages: Message[]): { stored: boolean; trimmed: boolean } {
     const previous = this.entries.get(id)
     if (previous?.messages === messages) {
       this.get(id)
-      return
+      return { stored: true, trimmed: false }
     }
     this.delete(id)
+    if (this.maxSessions < 1) return { stored: false, trimmed: false }
+    const sizes: number[] = new Array(messages.length)
     let bytes = 0
-    for (const message of messages) {
+    for (let i = 0; i < messages.length; i++) {
+      const message = messages[i]
       let size = this.messageSizes.get(message)
       if (size === undefined) {
         size = retainedSize(message)
         this.messageSizes.set(message, size)
       }
+      sizes[i] = size
       bytes += size
     }
-    if (bytes > this.maxBytes || this.maxSessions < 1) return
-    this.entries.set(id, { messages, bytes })
-    this.retained += bytes
+    let storedMessages = messages
+    let storedBytes = bytes
+    let trimmed = false
+    if (bytes > this.maxBytes) {
+      let tailBytes = 0
+      let startIndex = messages.length
+      for (let i = messages.length - 1; i >= 0; i--) {
+        if (tailBytes + sizes[i] > this.maxBytes) break
+        tailBytes += sizes[i]
+        startIndex = i
+      }
+      if (startIndex >= messages.length) return { stored: false, trimmed: false }
+      storedMessages = messages.slice(startIndex)
+      storedBytes = tailBytes
+      trimmed = startIndex > 0
+    }
+    this.entries.set(id, { messages: storedMessages, bytes: storedBytes })
+    this.retained += storedBytes
     while (this.entries.size > this.maxSessions || this.retained > this.maxBytes)
       this.delete(this.entries.keys().next().value!)
+    return { stored: this.entries.has(id), trimmed }
   }
 
   delete(id: string) {

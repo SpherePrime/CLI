@@ -27,6 +27,7 @@ import {
   type WorkflowRuntimeState
 } from './chainHelpers'
 import { ChainScheduleControl } from './ChainScheduleControl'
+import { CardsSkeleton } from '../../components/LoadingState'
 
 type ChainFilter = 'all' | WorkflowRuntimeState
 
@@ -34,6 +35,7 @@ export function ChainMonitorView({
   workflows,
   agents,
   runs,
+  loading = false,
   busy,
   onOpenChain,
   onOpenGraph,
@@ -46,6 +48,7 @@ export function ChainMonitorView({
   workflows: CustomWorkflow[]
   agents: CustomAgent[]
   runs: CustomAgentRun[]
+  loading?: boolean
   busy: boolean
   onOpenChain: (workflowId: string, agentId?: string) => void
   onOpenGraph: (workflowId: string) => void
@@ -171,7 +174,9 @@ export function ChainMonitorView({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {loading && workflows.length === 0 ? (
+        <CardsSkeleton count={4} />
+      ) : filtered.length === 0 ? (
         <div className="ah-empty-state">
           <GitBranch size={26} />
           <h3>Цепочки не найдены</h3>

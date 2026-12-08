@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { GitCommitHorizontal, RefreshCw, RotateCcw, Undo2 } from 'lucide-react'
 import type { GitCommitDetail, GitHistory, GitRestoreResult } from '../../../../shared/gitHistory'
 import { Modal } from '../../components/Modal'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { GitDiffView } from './GitDiffView'
 import { useI18n } from '../../i18n'
 import '../../styles/git-history.css'
@@ -137,9 +138,12 @@ export function GitHistoryPanel({ workspaceId }: { workspaceId: string }) {
       )}
       <div className="git-history-layout">
         <aside className="git-history-list" aria-label={t('История коммитов')}>
-          {!history?.commits.length && (
-            <p className="launch-placeholder">{t(busy ? 'Загрузка…' : 'Коммитов нет')}</p>
-          )}
+          {!history?.commits.length &&
+            (busy ? (
+              <PanelLoadingState variant="panel" label={t('Загрузка…')} />
+            ) : (
+              <p className="launch-placeholder">{t('Коммитов нет')}</p>
+            ))}
           {history?.commits.map((commit) => (
             <button
               key={commit.sha}

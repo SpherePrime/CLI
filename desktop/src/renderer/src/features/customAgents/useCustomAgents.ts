@@ -17,6 +17,11 @@ import type {
   UpdateWorkflowPatch
 } from '../../../../shared/customAgents'
 import type { DesktopEvent } from '../../../../shared/contracts'
+import {
+  callCustomAgentsDeduped,
+  getCustomAgentsCache,
+  updateCustomAgentsCache
+} from './customAgentsCache'
 
 const ACTIVE_WORKFLOW_STORAGE_KEY = 'prime.customAgents.activeWorkflow.v1'
 
@@ -72,19 +77,21 @@ function upsertWorkflow(
     : [...workflows, next]
 }
 
-export function useCustomAgents() {
-  const [agents, setAgents] = useState<CustomAgent[]>([])
-  const [workflows, setWorkflows] = useState<CustomWorkflow[]>([])
-  const [runs, setRuns] = useState<CustomAgentRun[]>([])
-  const [blackboard, setBlackboard] = useState<BlackboardEntry[]>([])
-  const [models, setModels] = useState<ModelOption[]>([])
-  const [globalMemory, setGlobalMemory] = useState<GlobalMemoryDoc | null>(null)
+export function useCustomAgents(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled !== false
+  const cached = getCustomAgentsCache()
+  const [agents, setAgents] = useState<CustomAgent[]>(() => cached.agents)
+  const [workflows, setWorkflows] = useState<CustomWorkflow[]>(() => cached.workflows)
+  const [runs, setRuns] = useState<CustomAgentRun[]>(() => cached.runs)
+  const [blackboard, setBlackboard] = useState<BlackboardEntry[]>(() => cached.blackboard)
+  const [models, setModels] = useState<ModelOption[]>(() => cached.models)
+  const [globalMemory, setGlobalMemory] = useState<GlobalMemoryDoc | null>(() => cached.globalMemory)
   const [activeWorkflowId, setActiveWorkflowIdState] = useState<string>(() =>
     loadSavedActiveWorkflowId()
   )
-  const [selectedAgentId, setSelectedAgentId] = useState('')
+  const [selectedAgentId, setSelectedAgentId] = useState(() => cached.agents[0]?.id || '')
   const [selectedChainId, setSelectedChainId] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !cached.hydrated && enabled)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(true)
@@ -112,27 +119,47 @@ export function useCustomAgents() {
     try {
       const [agentsRes, workflowsRes, runsRes, boardRes, modelsRes, memoryRes] =
         await Promise.all([
-          call<{ agents?: CustomAgent[] }>({ action: 'list' }),
-          call<{ workflows?: CustomWorkflow[] }>({ action: 'listWorkflows' }).catch(
-            () => ({ workflows: [] as CustomWorkflow[] })
-          ),
-          call<{ runs?: CustomAgentRun[] }>({ action: 'runs', limit: 100 }),
-          call<{ entries?: BlackboardEntry[] }>({ action: 'blackboard', limit: 100 }),
-          call<{ models?: ModelOption[] }>({ action: 'models' }).catch(() => ({
-            models: []
-          })),
-          call<GlobalMemoryDoc>({ action: 'getGlobalMemory' }).catch(() => null)
+          callCustomAgentsDeduped<{ agents?: CustomAgent[] }>('list', { action: 'list' }),
+          callCustomAgentsDeduped<{ workflows?: CustomWorkflow[] }>('listWorkflows', {
+            action: 'listWorkflows'
+          }).catch(() => ({ workflows: [] as CustomWorkflow[] })),
+          callCustomAgentsDeduped<{ runs?: CustomAgentRun[] }>('runs:100', {
+            action: 'runs',
+            limit: 100
+          }),
+          callCustomAgentsDeduped<{ entries?: BlackboardEntry[] }>('blackboard:100', {
+            action: 'blackboard',
+            limit: 100
+          }),
+          callCustomAgentsDeduped<{ models?: ModelOption[] }>('models', {
+            action: 'models'
+          }).catch(() => ({ models: [] })),
+          callCustomAgentsDeduped<GlobalMemoryDoc>('getGlobalMemory', {
+            action: 'getGlobalMemory'
+          }).catch(() => null)
         ])
-      if (!mounted.current) return
       const nextAgents = Array.isArray(agentsRes?.agents) ? agentsRes.agents : []
       const nextWorkflows = Array.isArray(workflowsRes?.workflows)
         ? workflowsRes.workflows
         : []
+      const nextRuns = Array.isArray(runsRes?.runs) ? runsRes.runs : []
+      const nextBoard = Array.isArray(boardRes?.entries) ? boardRes.entries : []
+      const nextModels = Array.isArray(modelsRes?.models) ? modelsRes.models : []
+      updateCustomAgentsCache({
+        hydrated: true,
+        agents: nextAgents,
+        workflows: nextWorkflows,
+        runs: nextRuns,
+        blackboard: nextBoard,
+        models: nextModels,
+        globalMemory: memoryRes ?? getCustomAgentsCache().globalMemory
+      })
+      if (!mounted.current) return
       setAgents(nextAgents)
       setWorkflows(nextWorkflows)
-      setRuns(Array.isArray(runsRes?.runs) ? runsRes.runs : [])
-      setBlackboard(Array.isArray(boardRes?.entries) ? boardRes.entries : [])
-      setModels(Array.isArray(modelsRes?.models) ? modelsRes.models : [])
+      setRuns(nextRuns)
+      setBlackboard(nextBoard)
+      setModels(nextModels)
       if (memoryRes) setGlobalMemory(memoryRes)
 
       const currentWorkflowId = activeWorkflowIdRef.current
@@ -157,6 +184,11 @@ export function useCustomAgents() {
 
   useEffect(() => {
     mounted.current = true
+    if (!enabled) {
+      return () => {
+        mounted.current = false
+      }
+    }
     void refresh()
     const unsubscribe = window.prime.onEvent((event) => {
       const custom = extractCustomAgentEvent(event)
@@ -271,7 +303,7 @@ export function useCustomAgents() {
       mounted.current = false
       unsubscribe()
     }
-  }, [call, refresh, setActiveWorkflowId])
+  }, [call, enabled, refresh, setActiveWorkflowId])
 
   const activeWorkflow = useMemo(
     () =>

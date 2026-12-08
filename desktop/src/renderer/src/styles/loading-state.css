@@ -1,0 +1,332 @@
+.prime-loader {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.prime-loader-sm {
+  width: 16px;
+  height: 16px;
+}
+.prime-loader-md {
+  width: 28px;
+  height: 28px;
+}
+.prime-loader-lg {
+  width: 44px;
+  height: 44px;
+}
+.prime-loader-ring,
+.prime-loader-ring-inner,
+.prime-loader-core {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.prime-loader-ring {
+  inset: 0;
+  border: 2px solid color-mix(in srgb, var(--accent) 16%, transparent);
+  border-top-color: var(--accent);
+  border-right-color: color-mix(in srgb, var(--accent-strong, var(--accent)) 55%, transparent);
+  will-change: transform;
+  animation: prime-orbit 1.05s cubic-bezier(0.55, 0.25, 0.45, 0.75) infinite;
+}
+.prime-loader-sm .prime-loader-ring {
+  border-width: 1.75px;
+}
+.prime-loader-ring-inner {
+  inset: 22%;
+  border: 1.5px solid transparent;
+  border-bottom-color: color-mix(in srgb, var(--accent-strong, var(--accent)) 85%, white 10%);
+  border-left-color: color-mix(in srgb, var(--accent) 32%, transparent);
+  will-change: transform;
+  animation: prime-orbit-reverse 1.55s linear infinite;
+}
+.prime-loader-sm .prime-loader-ring-inner {
+  display: none;
+}
+.prime-loader-core {
+  width: 26%;
+  height: 26%;
+  background: var(--accent-gradient, var(--accent));
+  box-shadow: 0 0 12px var(--glow-accent, color-mix(in srgb, var(--accent) 35%, transparent));
+  will-change: transform, opacity;
+  animation: prime-core-pulse 1.8s ease-in-out infinite;
+}
+.prime-loader-sm .prime-loader-core {
+  width: 30%;
+  height: 30%;
+  box-shadow: none;
+}
+
+.panel-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--secondary);
+}
+.panel-loading-page {
+  flex: 1;
+  width: 100%;
+  min-height: 260px;
+  padding: 36px 24px;
+}
+.panel-loading-panel {
+  width: 100%;
+  min-height: 140px;
+  padding: 24px 18px;
+}
+.panel-loading-inline {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 0;
+  padding: 6px 2px;
+  text-align: left;
+}
+.panel-loading-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 28px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-edge, var(--border));
+  background: color-mix(in srgb, var(--glass-float, var(--surface)) 78%, transparent);
+  box-shadow: var(--glass-rim, none), 0 12px 32px color-mix(in srgb, #000 18%, transparent);
+}
+.panel-loading-panel .panel-loading-card {
+  padding: 16px 20px;
+  border-radius: 14px;
+}
+.panel-loading-inline .panel-loading-card {
+  flex-direction: row;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.panel-loading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.panel-loading-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: -0.01em;
+}
+.panel-loading-inline .panel-loading-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.panel-loading-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.prime-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 6%, var(--raised, var(--surface)));
+}
+.prime-skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--text) 7%, transparent) 45%,
+    color-mix(in srgb, var(--accent) 8%, transparent) 55%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  will-change: transform;
+  animation: prime-skeleton-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.chat-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 10px 16px;
+  animation: prime-fade-in 180ms ease-out;
+}
+.chat-skeleton-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chat-skeleton-row.is-user {
+  align-items: flex-end;
+}
+.chat-skeleton-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chat-skeleton-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.chat-skeleton-name {
+  width: 56px;
+  height: 11px;
+  border-radius: 6px;
+}
+.chat-skeleton-bubble {
+  width: min(320px, 68%);
+  height: 44px;
+  border-radius: 16px 16px 6px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.chat-skeleton-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(560px, 88%);
+}
+.chat-skeleton-line {
+  height: 12px;
+  border-radius: 6px;
+}
+.chat-skeleton-line.w-92 {
+  width: 92%;
+}
+.chat-skeleton-line.w-78 {
+  width: 78%;
+}
+.chat-skeleton-line.w-64 {
+  width: 64%;
+}
+.chat-skeleton-line.w-48 {
+  width: 48%;
+}
+
+.cards-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  padding: 4px 0;
+  animation: prime-fade-in 180ms ease-out;
+}
+.cards-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-edge, var(--border));
+  background: color-mix(in srgb, var(--glass-float, var(--surface)) 72%, transparent);
+}
+.cards-skeleton-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cards-skeleton-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+.cards-skeleton-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.cards-skeleton-title {
+  width: 62%;
+  height: 13px;
+  border-radius: 6px;
+}
+.cards-skeleton-sub {
+  width: 40%;
+  height: 10px;
+  border-radius: 5px;
+}
+.cards-skeleton-body {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.cards-skeleton-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+}
+.cards-skeleton-bar.short {
+  width: 68%;
+}
+.cards-skeleton-tags {
+  display: flex;
+  gap: 8px;
+}
+.cards-skeleton-tag {
+  width: 66px;
+  height: 20px;
+  border-radius: 999px;
+}
+
+@keyframes prime-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes prime-orbit-reverse {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes prime-core-pulse {
+  0%,
+  100% {
+    transform: scale(0.86);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes prime-skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes prime-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-motion='reduced'] .prime-loader-ring,
+[data-motion='reduced'] .prime-loader-ring-inner,
+[data-motion='reduced'] .prime-loader-core,
+[data-motion='reduced'] .prime-skeleton-shimmer::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prime-loader-ring,
+  .prime-loader-ring-inner,
+  .prime-loader-core,
+  .prime-skeleton-shimmer::after {
+    animation: none;
+  }
+}

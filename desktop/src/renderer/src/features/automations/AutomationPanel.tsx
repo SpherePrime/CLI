@@ -1,4 +1,5 @@
 import { EmptyState } from '../../components/EmptyState'
+import { PanelLoadingState } from '../../components/LoadingState'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, Plus, RefreshCw } from 'lucide-react'
 import type {
@@ -150,7 +151,7 @@ function AutomationWorkspace({ root, api, subscribe, onError, onOpenRun }: Props
           />
         )}
         {loading ? (
-          <p role="status">{t('Загрузка…')}</p>
+          <PanelLoadingState variant="panel" label={t('Загрузка…')} />
         ) : !snapshot.rules.length && !editor && !readOnly ? (
           <EmptyState
             icon={Clock3}
