@@ -31,7 +31,7 @@
 .team-task.is-starting .team-task-dot,
 .team-task.is-running .team-task-dot {
   background: var(--accent);
-  animation: team-pulse 1.4s ease-in-out infinite;
+  animation: team-pulse 1.4s ease-in-out 2;
 }
 .team-task.is-completed .team-task-dot {
   background: var(--green);
@@ -64,6 +64,8 @@
 }
 .team-task-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px;
 }
 .team-panel .team-task-actions button {
@@ -76,6 +78,7 @@
 }
 .team-editor-task {
   position: relative;
+  min-width: 0;
   display: grid;
   gap: 6px;
   margin: 0;
@@ -98,6 +101,11 @@
 @keyframes team-pulse {
   50% {
     opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .team-task-dot {
+    animation: none;
   }
 }
 [data-motion='reduced'] .team-task-dot {

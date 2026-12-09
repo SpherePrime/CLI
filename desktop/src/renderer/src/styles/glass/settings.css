@@ -15,8 +15,8 @@ dialog.modal.settings-modal {
 }
 
 .settings-modal .settings-layout > nav {
-  padding: 14px 10px;
-  gap: 2px;
+  padding: 16px 10px;
+  gap: 4px;
   background: color-mix(in srgb, var(--text) 2.5%, transparent);
   border-right: 1px solid var(--glass-edge);
   overflow-y: auto;
@@ -86,15 +86,18 @@ dialog.modal.settings-modal {
 }
 
 .settings-modal .settings-body {
+  min-width: 0;
   padding: 30px 36px 40px;
   background: transparent;
+  scrollbar-gutter: stable;
 }
 .settings-modal .settings-body > * {
   max-width: 820px;
 }
 .settings-body h3 {
-  margin: 0 0 6px;
-  font-size: 22px;
+  margin: 0 0 8px;
+  font-size: 23px;
+  line-height: 1.25;
   font-weight: 650;
   letter-spacing: -0.5px;
   color: var(--text);
@@ -106,7 +109,7 @@ dialog.modal.settings-modal {
   padding: 14px 16px;
 }
 .settings-body h4 {
-  margin: 28px 0 6px;
+  margin: 28px 0 10px;
   font-size: 14px;
   font-weight: 600;
   color: var(--text);
@@ -124,8 +127,8 @@ dialog.modal.settings-modal {
 .settings-body .provider-editor,
 .settings-body .integration-card,
 .settings-body .agent-settings {
-  margin: 0 0 14px;
-  padding: 18px 20px;
+  margin: 0 0 16px;
+  padding: 18px clamp(14px, 2.4vw, 20px);
   border: 1px solid var(--glass-edge);
   border-radius: 16px;
   background: color-mix(in srgb, var(--text) 3%, transparent);
@@ -502,19 +505,10 @@ dialog.modal.settings-modal {
 }
 
 .settings-body > * {
-  animation: glass-rise 340ms var(--ease-out) both;
+  animation: glass-rise 200ms var(--ease-out) both;
 }
-.settings-body > *:nth-child(2) {
-  animation-delay: 30ms;
-}
-.settings-body > *:nth-child(3) {
-  animation-delay: 60ms;
-}
-.settings-body > *:nth-child(4) {
-  animation-delay: 90ms;
-}
-.settings-body > *:nth-child(n + 5) {
-  animation-delay: 120ms;
+.settings-body > *:nth-child(n + 2) {
+  animation-delay: 20ms;
 }
 [data-motion='reduced'] .settings-body > *,
 [data-motion='reduced'] .settings-body .theme-options > button > svg {
@@ -555,6 +549,7 @@ dialog.modal.settings-modal {
 @media (max-width: 640px) {
   .settings-modal .settings-body {
     padding: 18px 14px 24px;
+    scrollbar-gutter: auto;
   }
   .settings-body .theme-options,
   .settings-body .density-options {
@@ -632,8 +627,9 @@ dialog.modal.settings-modal {
   display: block;
   margin-top: 2px;
   font-size: 11.5px;
-  color: var(--muted);
-  line-height: 1.4;
+  color: var(--secondary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .orch-settings-badge {
   padding: 1px 7px;

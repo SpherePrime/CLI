@@ -361,7 +361,7 @@
 .orch-status-dot.tone-accent {
   background: var(--accent-strong, #ff834f);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-strong, #ff834f) 24%, transparent);
-  animation: orchPulse 1.8s ease-in-out infinite;
+  animation: orchPulse 1.8s ease-in-out 2;
 }
 
 .orch-status-dot.tone-amber {
@@ -1616,7 +1616,7 @@
 
 .orch-member-chip.is-active .orch-chip-dot {
   background: var(--accent-strong, #ff834f);
-  animation: orchPulse 1.6s infinite;
+  animation: orchPulse 1.6s ease-in-out 2;
 }
 .orch-member-chip.is-verifying .orch-chip-dot {
   background: var(--amber, #d5b380);

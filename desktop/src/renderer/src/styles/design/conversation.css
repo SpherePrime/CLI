@@ -24,12 +24,13 @@
   border-radius: 7px;
   background: color-mix(in srgb, var(--accent-bg) 60%, transparent);
   color: var(--accent);
-  font-size: 9px;
-  letter-spacing: 1.5px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
 }
 .welcome h1 {
   font-size: clamp(30px, 4.2cqw, 48px);
-  letter-spacing: -1.9px;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
   font-weight: 600;
   line-height: 1.12;
   margin-bottom: 18px;
@@ -54,9 +55,10 @@
 .starter-grid button {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) 16px;
-  grid-template-rows: 1fr 1fr;
+  grid-template-rows: auto auto;
+  align-content: center;
   min-height: 88px;
-  gap: 5px 12px;
+  gap: 3px 12px;
   padding: 18px;
   border-radius: 16px;
   border-color: var(--ui-border);
@@ -76,13 +78,16 @@
 .starter-grid strong {
   grid-column: 2;
   align-self: end;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
 .starter-grid button > span:last-of-type {
   grid-column: 2;
   align-self: start;
-  font-size: 11px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .starter-grid .starter-arrow {
   position: static;
@@ -95,10 +100,17 @@
 }
 .message-body {
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.7;
 }
 .message-author strong {
   font-weight: 600;
+}
+.message-author time {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.message .copy-message:focus-visible {
+  outline-offset: -2px;
 }
 .prime-avatar {
   border-radius: 8px;
@@ -125,12 +137,15 @@
 }
 .composer textarea {
   min-height: 54px;
-  padding: 20px 20px 14px;
+  padding: 16px 18px 12px;
   font-size: 14px;
   line-height: 1.65;
 }
 .composer-toolbar {
-  padding: 6px 12px 12px;
+  padding: 6px 10px 10px;
+}
+.composer textarea::placeholder {
+  opacity: 1;
 }
 .composer .send {
   width: 34px;
@@ -163,6 +178,42 @@
 .approvals > section {
   border-radius: 14px;
   border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
+}
+.welcome :is(.starter-grid button, .welcome-command, .open-project):focus-visible,
+.composer-toolbar button:focus-visible,
+.approval-card :is(button, summary):focus-visible,
+.conversation-search button:focus-visible,
+.history-status button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.conversation-panel > .conversation-search {
+  gap: 6px;
+  padding: 7px 12px;
+  flex-wrap: wrap;
+}
+.conversation-search > input {
+  min-width: 0;
+  font-size: 13px;
+}
+.conversation-search > span {
+  font-size: 11px;
+}
+.approval-card h3 {
+  font-weight: 600;
+}
+.approval-card h3 svg {
+  flex-shrink: 0;
+}
+.approval-card summary {
+  cursor: pointer;
+  inline-size: fit-content;
+}
+.approval-card .choice small {
+  font-size: 11px;
+}
+.approval-actions {
+  border-top: 1px solid var(--ui-border);
 }
 @container conversation (max-width: 560px) {
   .welcome h1 {

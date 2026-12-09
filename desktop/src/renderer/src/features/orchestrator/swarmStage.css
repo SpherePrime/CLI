@@ -402,7 +402,7 @@
 .orch-hive-ray.is-waiting {
   stroke: #f5b762;
   stroke-dasharray: 5 5;
-  animation: orchRayDash 1.4s linear infinite;
+  animation: orchRayDash 1.4s linear 3;
 }
 
 .orch-ray-pulse {

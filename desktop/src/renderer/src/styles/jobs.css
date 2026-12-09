@@ -10,6 +10,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
 }
 .jobs-filters {
   display: flex;
@@ -57,6 +59,7 @@
   margin: 0;
   padding: 0;
   display: grid;
+  align-content: start;
   gap: 6px;
   flex: 1 1 auto;
   min-height: 0;
@@ -65,7 +68,8 @@
 }
 .job {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(72px, max-content) max-content auto;
+  grid-template-areas: "icon body status time actions";
   align-items: center;
   gap: 12px;
   padding: 9px 12px;
@@ -75,6 +79,7 @@
   font-size: 12px;
 }
 .job-icon {
+  grid-area: icon;
   display: grid;
   place-items: center;
   width: 30px;
@@ -92,6 +97,7 @@
   color: var(--amber);
 }
 .job-body {
+  grid-area: body;
   display: grid;
   gap: 2px;
   min-width: 0;
@@ -120,6 +126,7 @@
   overflow-wrap: anywhere;
 }
 .job-status {
+  grid-area: status;
   color: var(--secondary);
 }
 .job.is-running .job-status {
@@ -136,12 +143,14 @@
   color: var(--amber);
 }
 .job-time {
+  grid-area: time;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   min-width: 52px;
   text-align: right;
 }
 .job-actions {
+  grid-area: actions;
   display: flex;
   gap: 2px;
 }
@@ -155,11 +164,17 @@
 }
 @media (max-width: 720px) {
   .job {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) max-content auto;
+    grid-template-areas:
+      "icon body body actions"
+      ". status time actions";
+    gap: 4px 8px;
   }
   .job-status,
   .job-time {
-    display: none;
+    min-width: 0;
+    font-size: 11px;
+    overflow-wrap: anywhere;
   }
 }
 .sidebar-badge {

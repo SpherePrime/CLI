@@ -29,10 +29,14 @@
 }
 .automation-header h2,
 .automation-panel h3 {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   margin: 0;
   overflow-wrap: anywhere;
+}
+.automation-header h2 {
+  font-size: 16px;
+  letter-spacing: -0.015em;
 }
 .automation-header svg,
 .automation-empty > svg {
@@ -54,7 +58,8 @@
 .automation-notice {
   color: var(--secondary);
   line-height: 1.65;
-  margin: 0 0 14px;
+  max-width: 72ch;
+  margin: 0 0 16px;
 }
 .automation-panel button {
   display: inline-flex;
@@ -110,9 +115,14 @@
 .automation-editor {
   border: 1px solid var(--border);
   background: var(--surface);
-  padding: 13px;
+  padding: 14px;
   border-radius: 10px;
   min-width: 0;
+}
+.automation-rule > .automation-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 .automation-rule-heading {
   justify-content: space-between;
@@ -123,6 +133,8 @@
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  padding-inline-start: 9px;
+  border-inline-start: 2px solid var(--border);
   max-height: 80px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -178,7 +190,7 @@
 }
 .automation-editor {
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 14px;
 }
 .automation-section-heading {

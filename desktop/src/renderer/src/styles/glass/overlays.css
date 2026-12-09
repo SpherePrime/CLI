@@ -110,6 +110,24 @@ dialog.modal[open]::backdrop {
   border-color: var(--glass-edge);
 }
 
+.command-palette .command-search {
+  margin: 0 12px 4px;
+  padding: 5px 12px;
+  border: 1px solid var(--glass-edge-strong);
+  border-radius: 12px;
+  background: var(--glass-inset);
+  transition: border-color var(--fast) ease;
+}
+.command-palette .command-search:focus-within {
+  border-color: var(--accent);
+}
+.command-palette .command-search input {
+  font-size: 17px;
+}
+.command-results > button[aria-selected='true'] .command-icon {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 24%, var(--border));
+}
 .command-results > button:hover,
 .command-results > button[aria-selected='true'] {
   background: color-mix(in srgb, var(--accent) 12%, transparent);

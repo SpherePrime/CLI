@@ -1,17 +1,17 @@
 .prime-popover,
 .file-context-menu,
 .select-options {
-  animation: glass-pop 260ms var(--ease-spring);
+  animation: glass-pop 160ms var(--ease-out);
 }
 dialog.modal[open] {
-  animation: glass-dialog 320ms var(--ease-out);
+  animation: glass-dialog 220ms var(--ease-out);
 }
 .message.fresh {
-  animation: glass-rise 420ms var(--ease-out);
+  animation: glass-rise 240ms var(--ease-out);
 }
 .inspector-rail.panel-open > .inspector-content,
 .inspector-rail.panel-open > .inspector-header {
-  animation: glass-slide 260ms var(--ease-out);
+  animation: glass-slide 180ms var(--ease-out);
 }
 .composer {
   transition:
@@ -20,10 +20,10 @@ dialog.modal[open] {
     background var(--medium) ease;
 }
 button:active:not(:disabled) {
-  transform: scale(0.96);
+  transform: scale(0.985);
 }
 .composer .send:not(:disabled):active {
-  transform: scale(0.9);
+  transform: scale(0.96);
 }
 .agent-worker {
   animation: glass-rise 320ms var(--ease-out) both;
@@ -41,7 +41,7 @@ button:active:not(:disabled) {
 @keyframes glass-pop {
   from {
     opacity: 0;
-    transform: translateY(var(--popover-shift, 6px)) scale(0.96);
+    transform: translateY(var(--popover-shift, 6px)) scale(0.985);
   }
   to {
     opacity: 1;
@@ -51,7 +51,7 @@ button:active:not(:disabled) {
 @keyframes glass-dialog {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.97);
+    transform: translateY(8px) scale(0.99);
   }
   to {
     opacity: 1;
@@ -71,7 +71,7 @@ button:active:not(:disabled) {
 @keyframes glass-slide {
   from {
     opacity: 0;
-    transform: translateX(10px);
+    transform: translateX(6px);
   }
   to {
     opacity: 1;

@@ -276,7 +276,7 @@
 
 .prime-billing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(276px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 276px), 1fr));
   gap: 20px;
   align-items: stretch;
 }
@@ -285,8 +285,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 24px;
+  gap: 18px;
+  padding: clamp(18px, 2.4vw, 24px);
   border-radius: 18px;
   border: 1px solid var(--border);
   background: linear-gradient(
@@ -327,6 +327,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 24px;
 }

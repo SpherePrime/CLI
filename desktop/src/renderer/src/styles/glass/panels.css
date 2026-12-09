@@ -25,8 +25,7 @@
 }
 .app-shell > .main-workspace {
   background:
-    radial-gradient(120% 60% at 50% -20%, var(--glow-soft), transparent 60%),
-    var(--glass-main);
+    radial-gradient(120% 60% at 50% -20%, var(--glow-soft), transparent 60%), var(--glass-main);
 }
 
 .project-rail > .icon,
@@ -100,8 +99,8 @@
     box-shadow var(--medium) ease,
     background var(--medium) ease;
 }
-.topbar-search:hover {
-  border-color: var(--glass-edge-strong);
+.topbar-search:is(:hover, :focus-visible) {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--glass-edge-strong));
   box-shadow:
     var(--glass-rim),
     0 0 0 3px var(--glow-soft);
@@ -130,8 +129,11 @@
   background: color-mix(in srgb, var(--text) 5%, transparent);
   border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
 }
-.sidebar .session-row:hover {
+.sidebar .session-row:not(.active):is(:hover, :focus-within) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.sidebar .project-card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--glass-edge));
 }
 .sidebar .session-row.active {
   background: linear-gradient(
@@ -140,6 +142,9 @@
     color-mix(in srgb, var(--accent) 5%, transparent)
   );
   border-color: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.sidebar .session-row.active .session-link {
+  font-weight: 600;
 }
 .sidebar .session-row.active::before {
   background: var(--accent-gradient);
@@ -151,8 +156,9 @@
 .inspector-footer {
   border-color: var(--glass-edge);
 }
-.tree-file:hover {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+.tree-file:not(.selected):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
 }
 .tree-file.selected {
   background: color-mix(in srgb, var(--accent) 16%, transparent);

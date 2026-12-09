@@ -355,7 +355,7 @@
 .agent-dot-running {
   background: var(--accent);
   box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
-  animation: agent-pulse 1.6s ease-out infinite;
+  animation: agent-pulse 1.6s ease-out 2;
 }
 .agent-dot-queued {
   background: var(--secondary);

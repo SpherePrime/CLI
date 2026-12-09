@@ -1,0 +1,34 @@
+.plugins-modal .plugin-card > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.plugins-modal .plugin-card p {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.plugins-modal .plugin-card small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.plugins-modal .plugin-card button {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.plugins-modal .plugin-task {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.plugins-modal .plugin-task progress {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .plugins-modal .plugin-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .plugins-modal .plugin-card button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

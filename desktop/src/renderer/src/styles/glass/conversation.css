@@ -5,6 +5,9 @@
   box-shadow: var(--glass-rim), var(--glass-shadow-float);
   backdrop-filter: var(--glass-blur-strong);
 }
+.composer textarea::placeholder {
+  color: var(--secondary);
+}
 .composer:focus-within:not(.recording) {
   border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-edge));
   box-shadow:
@@ -115,7 +118,7 @@
   background: color-mix(in srgb, var(--text) 4%, transparent);
   font-weight: 600;
 }
-.tool-card > summary:hover {
+.tool-card > summary:is(:hover, :focus-visible) {
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .tool-card summary small {
@@ -123,6 +126,10 @@
 }
 .approval-card {
   border-radius: 14px;
+  line-height: 1.55;
+}
+.approval-card :is(p, code) {
+  overflow-wrap: anywhere;
 }
 .approval-card code {
   display: inline-block;
@@ -166,12 +173,19 @@
   border-color: var(--glass-edge);
   box-shadow: var(--glass-rim);
 }
-.starter-grid button:hover:not(:disabled) {
+.starter-grid button:not(:disabled):is(:hover, :focus-visible) {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--glass-edge));
   box-shadow:
     var(--glass-rim),
     var(--glass-shadow),
     0 0 0 3px var(--glow-soft);
+}
+.starter-grid button > strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.starter-grid button > span:last-of-type {
+  line-height: 1.45;
 }
 .starter-grid .starter-icon {
   background: linear-gradient(
