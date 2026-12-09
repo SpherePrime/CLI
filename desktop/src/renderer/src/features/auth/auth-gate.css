@@ -1595,3 +1595,16 @@
     transform: none;
   }
 }
+
+.auth-gate .auth-gate-editorial {
+  padding: clamp(20px, 4vw, 46px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 24px;
+  background: linear-gradient(140deg, var(--glow-soft), transparent 66%), var(--glass-panel);
+  box-shadow: var(--glass-rim);
+}
+.auth-gate .auth-gate-stage { width: min(1120px, 100%); }
+.auth-gate .auth-gate-card { border-top: 3px solid var(--accent); }
+@media (max-width: 760px) {
+  .auth-gate .auth-gate-editorial { padding: 20px; }
+}

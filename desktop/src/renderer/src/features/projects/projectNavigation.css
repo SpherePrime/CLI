@@ -1,3 +1,53 @@
+.project-navigation-header {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 14px;
+  padding: 10px;
+  border: 1px solid var(--glass-edge-strong);
+  border-radius: 14px;
+  background: linear-gradient(140deg, var(--glow-soft), transparent 82%), var(--glass-inset);
+  box-shadow: var(--glass-rim);
+}
+.sidebar .project-navigation-header .navigation-caption {
+  margin: 0;
+  gap: 4px;
+}
+.navigation-caption .project-navigation-title {
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.045em;
+}
+.project-navigation-title > svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.sidebar .project-navigation-header .project-search-box {
+  margin: 0;
+  background: var(--glass-float);
+}
+.project-navigation-header .section-caption-actions {
+  gap: 2px;
+}
+.project-navigation-header .section-caption-actions .icon {
+  border-radius: 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .project-navigation-header {
+    animation: glass-rise 240ms var(--ease-out) both;
+  }
+  :root:not([data-motion='reduced']) .project-navigation-title > svg,
+  :root:not([data-motion='reduced']) .project-symbol > svg {
+    transition: transform 200ms var(--ease-out);
+  }
+  :root:not([data-motion='reduced']) .project-navigation-header:focus-within .project-navigation-title > svg {
+    transform: translateX(2px);
+  }
+  :root:not([data-motion='reduced']) .project-heading:hover .project-symbol > svg {
+    transform: translateY(-2px);
+  }
+}
+
 .sidebar .navigation-caption {
   margin: 18px 4px 10px;
   letter-spacing: 1.1px;
@@ -70,9 +120,9 @@
   background: color-mix(in srgb, var(--hover) 55%, transparent);
 }
 .sidebar .project-card .project-item {
-  padding: 5px 4px;
-  gap: 8px;
-  min-height: 42px;
+  padding: 7px 5px;
+  gap: 9px;
+  min-height: 46px;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -81,9 +131,9 @@
   background: transparent;
 }
 .sidebar .project-card .project-symbol {
-  flex: 0 0 26px;
-  width: 26px;
-  height: 26px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   border-radius: 8px;

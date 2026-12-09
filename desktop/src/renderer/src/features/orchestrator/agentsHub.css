@@ -1461,3 +1461,41 @@
     border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
   }
 }
+
+.ah-topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: 14px 20px;
+  padding: 17px clamp(14px, 2.4vw, 32px) 10px;
+}
+.ah-topbar-left { display: contents; }
+.ah-topbar .ah-brand { grid-area: 1 / 1; }
+.ah-topbar-right { grid-area: 1 / 2; justify-self: end; }
+.ah-topbar .ah-nav-tabs {
+  grid-area: 2 / 1 / 3 / -1;
+  justify-self: start;
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+}
+.ah-topbar .ah-nav-tab { flex-shrink: 0; }
+.ah-brand h1 { font-size: clamp(23px, 2.3vw, 32px); }
+.ah-brand-ico { width: 43px; height: 43px; }
+.ah-chain-card {
+  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 45%, var(--glass-edge));
+  background: linear-gradient(115deg, var(--glow-soft), transparent 55%), var(--glass-panel);
+}
+.ah-chain-card:nth-child(-n + 4) { animation: glass-rise 380ms var(--ease-out) backwards; }
+.ah-chain-card:nth-child(2) { animation-delay: 45ms; }
+.ah-chain-card:nth-child(3) { animation-delay: 90ms; }
+.ah-chain-card:nth-child(4) { animation-delay: 135ms; }
+@media (max-width: 780px) {
+  .ah-topbar { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .ah-topbar-right { grid-area: 3 / 1; justify-self: start; }
+}
+
+:root[data-motion="reduced"] .ah-chain-card:nth-child(-n + 4) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ah-chain-card:nth-child(-n + 4) { animation: none; }
+}

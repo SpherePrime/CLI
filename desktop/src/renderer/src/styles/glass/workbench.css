@@ -291,6 +291,106 @@
   outline-offset: -2px;
 }
 
+.inspector .browser-tabs,
+.file-editor .editor-tabs {
+  background: linear-gradient(180deg, var(--glass-float), var(--glass-inset));
+  box-shadow: var(--glass-rim);
+}
+.inspector .browser-tab-item.active,
+.file-editor .editor-tab.active {
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent 85%),
+    var(--glass-float);
+  box-shadow:
+    var(--glass-rim),
+    inset 0 2px var(--accent);
+}
+.file-editor .editor-tab.active {
+  border-top-color: transparent;
+}
+.file-editor :is(.editor-toolbar, .editor-status),
+.workbench-dock .terminal-panel .terminal-footer {
+  background: linear-gradient(110deg, var(--glow-soft), transparent 60%), var(--glass-panel);
+  border-color: var(--ui-border);
+}
+.inspector .panel-title {
+  background: linear-gradient(100deg, var(--glow-soft), transparent 78%);
+  border-radius: 7px 7px 0 0;
+}
+.inspector .file-tree .tree-children {
+  border-inline-start-color: color-mix(in srgb, var(--accent) 19%, var(--border));
+}
+.inspector .browser-address {
+  border-radius: 10px;
+  background: var(--glass-inset);
+  box-shadow: var(--glass-rim);
+}
+.browser-viewport .browser-empty,
+.windows-detail .windows-intro {
+  background:
+    radial-gradient(ellipse at 50% 30%, var(--glow-soft), transparent 64%),
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--text) 10%, transparent) 0.75px,
+        transparent 1px
+      )
+      50% 50% / 15px 15px;
+}
+.browser-viewport .browser-empty > svg {
+  box-sizing: content-box;
+  padding: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  border-radius: 14px;
+  background: var(--glass-float);
+  box-shadow:
+    var(--glass-rim),
+    0 6px 20px var(--glow-soft);
+}
+
+.workbench-content :is(.launch-list, .windows-list, .git-history-list) {
+  background: linear-gradient(145deg, var(--glass-inset), var(--glass-panel));
+}
+.launch-panel .launch-list .launch-item.selected {
+  background: color-mix(in srgb, var(--accent-bg) 70%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  box-shadow:
+    var(--glass-rim),
+    inset 2px 0 var(--accent);
+}
+.workbench-content :is(.launch-toolbar, .windows-selected-title) {
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: linear-gradient(110deg, var(--glow-soft), transparent 70%), var(--glass-panel);
+  box-shadow: var(--glass-rim);
+}
+.workbench-content :is(.windows-preview, .launch-output) {
+  background: var(--glass-inset);
+  box-shadow: var(--glass-rim);
+}
+.windows-detail .windows-intro {
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+}
+.patch-view .patch-file > summary {
+  background: linear-gradient(105deg, var(--glow-soft), transparent 65%), var(--glass-float);
+}
+.patch-view .patch-hunk {
+  border-block: 1px solid var(--ui-border);
+  background: var(--glass-panel);
+}
+
+@keyframes workbench-detail-arrive {
+  from {
+    opacity: 0.7;
+    translate: 0 5px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 @keyframes workbench-panel-reveal {
   from {
     opacity: 0.62;
@@ -325,6 +425,21 @@
   animation: none;
 }
 @media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced'])
+    :is(
+      .inspector-browser:not([hidden]) .browser-empty > svg,
+      .workbench-content .windows-intro-icon,
+      .workbench-content .windows-selected-title,
+      .workbench-content .launch-toolbar
+    ) {
+    animation: workbench-detail-arrive 220ms var(--ease-out) both;
+  }
+  :root:not([data-motion='reduced']) :is(.launch-panel .launch-item, .windows-panel .windows-item) {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      box-shadow 150ms var(--ease-out);
+  }
   :root:not([data-motion='reduced']) .workbench-dock .workbench-content > :not(.terminal-panel) {
     animation: workbench-panel-reveal 200ms var(--ease-out) both;
   }

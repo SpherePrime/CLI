@@ -129,11 +129,16 @@ export function SidebarChats({
   const orderSessions = (project: Project, sessions: Session[]) =>
     orderTopLevelSessions(sessions, w.preferences.pinned, w.preferences.sessionOrder?.[project.id])
   const sessionsOf = (project: Project) =>
-    orderSessions(project, project.id === w.project?.id ? w.sessions : otherSessions[project.id] || [])
+    orderSessions(
+      project,
+      project.id === w.project?.id ? w.sessions : otherSessions[project.id] || []
+    )
   const closedSessionsOf = (path: string) => {
     const project = w.projects.find((item) => item.path === path)
     const sessions = closedSessions[path] || []
-    return project ? orderSessions(project, sessions) : [...sessions].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
+    return project
+      ? orderSessions(project, sessions)
+      : [...sessions].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
   }
   const sessionIds = (projectId: string) =>
     w.projects
@@ -420,10 +425,7 @@ export function SidebarChats({
           {!needle && !designerSessions.length && (
             <div className="designer-sidebar-empty">
               <p>{t('Создайте первый дизайн-чат для концептов и макетов')}</p>
-              <button
-                className="personal-empty-chat"
-                onClick={() => void w.newDesignerChat()}
-              >
+              <button className="personal-empty-chat" onClick={() => void w.newDesignerChat()}>
                 <Plus size={14} />
                 {t('Создать первый дизайн-чат')}
               </button>
@@ -432,59 +434,69 @@ export function SidebarChats({
         </>
       ) : (
         <>
-          <div className="section-caption navigation-caption">
-            <span>
-              {t('ПРОЕКТЫ')} <b>{projectPaths.length}</b>
-            </span>
-            <span className="section-caption-actions">
-              <button className="icon small" aria-label={t('Открыть папку')} title={t('Открыть папку')}
-                onClick={() => void w.openFolder()} disabled={w.loading || w.info.runtime !== 'ready'}>
-                <FolderOpen size={14} />
-              </button>
-              <button
-                className="icon small"
-                aria-label={t('Новый проект')}
-                title={t('Новый проект')}
-                onClick={() => void w.openProject()}
-                disabled={w.loading || w.info.runtime !== 'ready'}
-              >
-                <Plus size={14} />
-              </button>
-              <button
-                className="icon small"
-                aria-label={t('SSH-серверы')}
-                title={t('SSH-серверы')}
-                onClick={onRemote}
-                disabled={w.info.runtime !== 'ready'}
-              >
-                <Server size={14} />
-              </button>
-            </span>
-          </div>
-          <div className="project-search-box">
-            <Search size={14} />
-            <input
-              aria-label={t('Поиск проектов и чатов')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={t('Найти проект или чат…')}
-            />
-            {search && (
-              <button
-                className="icon small"
-                aria-label={t('Закрыть поиск')}
-                onClick={() => setSearch('')}
-              >
-                <X size={12} />
-              </button>
-            )}
+          <div className="project-navigation-header">
+            <div className="section-caption navigation-caption">
+              <span className="project-navigation-title">
+                <FolderOpen size={16} aria-hidden="true" />
+                {t('ПРОЕКТЫ')} <b>{projectPaths.length}</b>
+              </span>
+              <span className="section-caption-actions">
+                <button
+                  className="icon small"
+                  aria-label={t('Открыть папку')}
+                  title={t('Открыть папку')}
+                  onClick={() => void w.openFolder()}
+                  disabled={w.loading || w.info.runtime !== 'ready'}
+                >
+                  <FolderOpen size={14} />
+                </button>
+                <button
+                  className="icon small"
+                  aria-label={t('Новый проект')}
+                  title={t('Новый проект')}
+                  onClick={() => void w.openProject()}
+                  disabled={w.loading || w.info.runtime !== 'ready'}
+                >
+                  <Plus size={14} />
+                </button>
+                <button
+                  className="icon small"
+                  aria-label={t('SSH-серверы')}
+                  title={t('SSH-серверы')}
+                  onClick={onRemote}
+                  disabled={w.info.runtime !== 'ready'}
+                >
+                  <Server size={14} />
+                </button>
+              </span>
+            </div>
+            <div className="project-search-box">
+              <Search size={14} />
+              <input
+                aria-label={t('Поиск проектов и чатов')}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t('Найти проект или чат…')}
+              />
+              {search && (
+                <button
+                  className="icon small"
+                  aria-label={t('Закрыть поиск')}
+                  onClick={() => setSearch('')}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
           </div>
           <div className="project-card-list">
             {visited.map((entry) => {
               const closed = typeof entry === 'string'
               const project = closed ? undefined : entry
               const path = closed ? entry : project!.path
-              const name = project ? projectLabel(project) || path : path.split(/[\\/]/).pop() || path
+              const name = project
+                ? projectLabel(project) || path
+                : path.split(/[\\/]/).pop() || path
               const subtitle = project?.remote
                 ? `${project.remote.user}@${project.remote.host}`
                 : path.replace(/[\\/][^\\/]+[\\/]?$/, '') || path
@@ -506,7 +518,9 @@ export function SidebarChats({
                   buttonProps={reorder.buttonProps(path)}
                   onToggle={() => toggle(project ? project.id : path, open)}
                   onClose={() => setDeletingPath(path)}
-                  onNewChat={() => void (project ? createProjectChat(project) : w.openProjectNewChat(path))}
+                  onNewChat={() =>
+                    void (project ? createProjectChat(project) : w.openProjectNewChat(path))
+                  }
                 >
                   {project ? (
                     sessionsOf(project).length ? (
@@ -575,7 +589,9 @@ export function SidebarChats({
             )}
           </section>
           {!w.projects.length && !visited.length && (
-            <div className="sidebar-empty">{t('Откройте папку, чтобы начать работу с проектом')}</div>
+            <div className="sidebar-empty">
+              {t('Откройте папку, чтобы начать работу с проектом')}
+            </div>
           )}
         </>
       )}

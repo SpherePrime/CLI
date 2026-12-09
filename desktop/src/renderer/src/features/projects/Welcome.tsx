@@ -126,7 +126,7 @@ export function Welcome({
             </button>
           </div>
         </div>
-        <div className="starter-grid">
+        <div className="starter-grid welcome-index">
           {starters.map((item, index) => (
             <button
               key={item.title}
@@ -135,6 +135,7 @@ export function Welcome({
                 window.dispatchEvent(new CustomEvent('prime:draft', { detail: item.prompt }))
               }
             >
+              <span className="starter-sequence" aria-hidden="true">0{index + 1}</span>
               <span className="starter-icon">
                 <item.icon size={19} aria-hidden="true" />
               </span>

@@ -120,7 +120,7 @@ export function SettingsDialog({
             </button>
           ))}
         </nav>
-        <div className="settings-body" key={tab}>
+        <div className={`settings-body${tab === 'appearance' ? ' settings-appearance' : ''}`} key={tab}>
           {tab === 'account' && (
             <AccountCard
               account={w.account}

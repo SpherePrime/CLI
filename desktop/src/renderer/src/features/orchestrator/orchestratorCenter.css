@@ -2520,3 +2520,20 @@
     z-index: 20;
   }
 }
+
+.orch-shell :is(.orch-sidebar, .orch-center, .orch-side) {
+  background: color-mix(in srgb, var(--glass-panel) 74%, var(--bg));
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-rim);
+}
+.orch-shell .orch-sidebar {
+  background: linear-gradient(155deg, var(--glow-soft), transparent 210px),
+    color-mix(in srgb, var(--glass-panel) 88%, var(--bg));
+}
+.orch-shell .orch-sidebar-head { padding-block: 18px; }
+.orch-shell .orch-sidebar-title { font-size: 17px; }
+.orch-shell .orch-mission-header {
+  border-top: 2px solid color-mix(in srgb, var(--accent) 50%, var(--glass-edge));
+  background: linear-gradient(100deg, var(--glow-soft), transparent 66%);
+}
+.orch-shell .orch-mission-item.active { border-inline-start: 3px solid var(--accent); }

@@ -854,3 +854,36 @@
   color: var(--red);
   line-height: 1.5;
 }
+
+.prime-billing-container > .prime-billing-hero {
+  align-items: flex-start;
+  text-align: start;
+  padding: clamp(24px, 4vw, 52px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 22px;
+  background: linear-gradient(106deg, var(--glow-soft), transparent 68%), var(--glass-panel);
+  animation: glass-rise 420ms var(--ease-out) backwards;
+}
+.prime-billing-hero .prime-billing-limit-summary { justify-content: flex-start; }
+.prime-billing-container .prime-billing-plan-card.is-recommended { border-top: 3px solid var(--accent); }
+.prime-billing-container .prime-billing-plan-title { flex-wrap: wrap; }
+@media (min-width: 1080px) {
+  .prime-billing-container > .prime-billing-hero:has(.prime-billing-limit-summary) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 0.53fr);
+    column-gap: 28px;
+  }
+  .prime-billing-hero > :is(.prime-billing-status-tag, h1, p) { grid-column: 1; }
+  .prime-billing-hero > .prime-billing-status-tag { justify-self: start; }
+  .prime-billing-hero > .prime-billing-limit-summary {
+    grid-area: 1 / 2 / 4;
+    align-self: center;
+    margin-top: 0;
+  }
+  .prime-billing-hero .prime-billing-limit-chip { width: 100%; }
+}
+
+:root[data-motion="reduced"] .prime-billing-container > .prime-billing-hero { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .prime-billing-container > .prime-billing-hero { animation: none; }
+}

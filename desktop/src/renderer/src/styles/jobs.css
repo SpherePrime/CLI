@@ -193,3 +193,31 @@
   width: auto;
   min-width: 160px;
 }
+
+.jobs-modal .jobs-toolbar {
+  padding: 12px 14px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: linear-gradient(113deg, var(--glow-soft), var(--glass-panel) 75%);
+}
+.jobs-modal .jobs-list { gap: 0; }
+.jobs-modal .jobs-list .job {
+  min-height: 65px;
+  border-radius: 0;
+  border-width: 0 0 1px 2px;
+  border-inline-start-color: var(--glass-edge);
+  background: transparent;
+}
+.jobs-modal .jobs-list .job:first-child { border-top-width: 1px; border-radius: 11px 11px 0 0; }
+.jobs-modal .jobs-list .job:last-child { border-radius: 0 0 11px 11px; }
+.jobs-modal .jobs-list .job:only-child { border-radius: 11px; }
+.jobs-modal .jobs-list .job:is(.is-running, .is-waiting) {
+  border-inline-start-color: var(--accent);
+  background: linear-gradient(90deg, var(--glow-soft), transparent 62%);
+}
+.jobs-modal .jobs-list .job:nth-child(-n + 4) { animation: glass-rise 300ms var(--ease-out) backwards; }
+
+:root[data-motion="reduced"] .jobs-modal .jobs-list .job:nth-child(-n + 4) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .jobs-modal .jobs-list .job:nth-child(-n + 4) { animation: none; }
+}

@@ -32,3 +32,33 @@
     justify-self: start;
   }
 }
+
+.plugins-modal > .modal-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.plugins-modal > .modal-content > :not(.plugin-card) { grid-column: 1 / -1; }
+.plugins-modal > .modal-content > p.muted {
+  margin: 0;
+  padding: 14px;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--glow-soft);
+}
+.plugins-modal .plugin-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  margin: 0;
+  padding: 15px;
+  background: var(--glass-panel);
+  animation: glass-rise 360ms var(--ease-out) backwards;
+}
+.plugins-modal .plugin-card button { grid-column: 2; justify-self: start; }
+
+:root[data-motion="reduced"] .plugins-modal .plugin-card { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .plugins-modal .plugin-card { animation: none; }
+}

@@ -689,3 +689,11 @@
 [data-motion='reduced'] .agent-dot-running {
   animation: none;
 }
+
+.agents-header {
+  display: grid;
+  gap: 11px;
+  padding: 19px 16px 15px;
+  background: linear-gradient(112deg, var(--glow-soft), var(--glass-panel) 80%);
+}
+.agents-heading h3 { font-size: 21px; }

@@ -93,6 +93,67 @@
   animation-name: var(--welcome-entry);
   animation-delay: calc(130ms + var(--card-index, 0) * 55ms);
 }
+.atelier-welcome .welcome-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  padding: 4px 14px;
+  border: 1px solid var(--glass-edge-strong);
+  border-radius: 16px;
+  background: var(--glass-solid);
+  box-shadow: var(--glass-rim);
+}
+.atelier-welcome .welcome-index button {
+  grid-template-columns: 19px 25px minmax(0, 1fr) 12px;
+  min-height: 66px;
+  gap: 2px 8px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.atelier-welcome .welcome-index button:nth-child(n + 3) {
+  border-top: 1px solid var(--glass-edge);
+}
+.atelier-welcome .welcome-index button:hover:not(:disabled),
+.atelier-welcome .welcome-index button:focus-visible {
+  border-color: var(--glass-edge);
+  background: var(--glow-soft);
+  box-shadow: none;
+  transform: none;
+}
+.welcome-index .starter-sequence {
+  grid-area: 1 / 1 / 3;
+  align-self: center;
+  color: var(--muted);
+  font: 10px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.atelier-welcome .welcome-index .starter-icon {
+  grid-column: 2;
+  width: 25px;
+  height: 28px;
+  background: none;
+  color: var(--accent);
+}
+.atelier-welcome .welcome-index button > :is(strong, span:last-of-type) {
+  grid-column: 3;
+}
+.atelier-welcome .welcome-index .starter-arrow {
+  grid-column: 4;
+}
+@container conversation (max-width: 430px) {
+  .atelier-welcome .welcome-index {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .atelier-welcome .welcome-index button:nth-child(n + 2) {
+    border-top: 1px solid var(--glass-edge);
+  }
+  .atelier-welcome .welcome-index button {
+    min-height: 51px;
+  }
+}
 @keyframes atelier-enter {
   from { opacity: 0; transform: translateY(7px); }
   to { opacity: 1; transform: none; }

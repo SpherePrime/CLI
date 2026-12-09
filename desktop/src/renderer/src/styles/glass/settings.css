@@ -817,3 +817,53 @@ dialog.modal.settings-modal {
   font-size: 12px;
   color: var(--muted);
 }
+
+.settings-modal .settings-appearance > h3 {
+  padding: clamp(20px, 3vw, 36px) clamp(18px, 3vw, 36px) 0;
+  margin: 0;
+  border: 1px solid var(--glass-edge);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(110deg, var(--glow-soft), var(--glass-panel) 65%);
+  font-size: clamp(27px, 4vw, 44px);
+}
+.settings-modal .settings-appearance > h3 + p.muted {
+  margin: 0 0 20px;
+  padding: 8px clamp(18px, 3vw, 36px) 24px;
+  border: 1px solid var(--glass-edge);
+  border-top: 0;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(110deg, var(--glow-soft), var(--glass-panel) 65%);
+}
+.settings-modal .settings-appearance > h3,
+.settings-modal .settings-appearance > h3 + p.muted {
+  animation: settings-cover-in 380ms var(--ease-out) both;
+}
+@keyframes settings-cover-in {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (min-width: 1160px) {
+  .settings-modal .settings-appearance {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(245px, 2fr);
+    align-content: start;
+    align-items: start;
+    column-gap: 16px;
+  }
+  .settings-modal .settings-appearance > * { max-width: none; }
+  .settings-appearance > h3,
+  .settings-appearance > p.muted,
+  .settings-appearance > .settings-card:first-of-type { grid-column: 1 / -1; }
+  .settings-appearance > .settings-card.settings-note {
+    margin-top: 0;
+  }
+  .settings-appearance .density-options { grid-template-columns: minmax(0, 1fr); }
+}
+
+:root[data-motion="reduced"] .settings-modal .settings-appearance > h3,
+:root[data-motion="reduced"] .settings-modal .settings-appearance > h3 + p.muted { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal .settings-appearance > h3,
+  .settings-modal .settings-appearance > h3 + p.muted { animation: none; }
+}

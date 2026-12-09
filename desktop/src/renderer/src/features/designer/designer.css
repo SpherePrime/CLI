@@ -36,7 +36,21 @@
 }
 
 .welcome.designer-welcome .welcome-content {
-  padding: clamp(16px, 3cqw, 30px);
+  width: min(100%, 840px);
+  inset-inline: auto;
+  margin-inline: auto;
+  padding: 0;
+}
+
+.designer-stage {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(168px, 0.62fr);
+  gap: clamp(12px, 2cqw, 24px);
+  align-items: center;
+  padding: clamp(16px, 3cqw, 34px);
+  margin-block-end: 14px;
   border: 1px solid color-mix(in srgb, var(--accent) 23%, var(--glass-edge));
   border-radius: 22px;
   background:
@@ -45,7 +59,93 @@
   box-shadow: var(--glass-rim), 0 16px 38px color-mix(in srgb, var(--shell) 26%, transparent);
 }
 
+.designer-stage-copy {
+  min-width: 0;
+}
+.welcome.designer-welcome .designer-stage .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+}
+.welcome.designer-welcome .designer-stage h1 {
+  font-size: clamp(29px, 5cqw, 51px);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.designer-stage-specimen {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border: 1px solid var(--glass-edge-strong);
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 70% 22%, var(--glow-accent), transparent 68%), var(--glass-inset);
+  box-shadow: var(--glass-rim);
+  color: var(--accent);
+}
+.designer-stage-specimen svg {
+  display: block;
+  width: 100%;
+  max-height: 235px;
+}
+.specimen-guides {
+  stroke: currentColor;
+  opacity: 0.3;
+  stroke-dasharray: 2 4;
+}
+.specimen-frame {
+  stroke: currentColor;
+  stroke-opacity: 0.66;
+  fill: var(--glow-soft);
+}
+.specimen-mark {
+  stroke: currentColor;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+.specimen-handles {
+  fill: var(--surface);
+  stroke: currentColor;
+}
+.specimen-cursor {
+  fill: currentColor;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+.welcome.designer-welcome .designer-templates {
+  max-width: none;
+}
+.designer-templates .starter-icon {
+  color: var(--accent);
+}
+.designer-templates button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@keyframes specimen-draw {
+  from { stroke-dashoffset: 60; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes specimen-place {
+  from { opacity: 0; translate: 18px 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@container conversation (max-width: 500px) {
+  .designer-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .designer-stage-specimen {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .specimen-mark {
+    stroke-dasharray: 60;
+    animation: specimen-draw 520ms 100ms var(--ease-out) both;
+  }
+  :root:not([data-motion='reduced']) .specimen-cursor {
+    animation: specimen-place 350ms 280ms var(--ease-out) both;
+  }
   :root:not([data-motion='reduced']) .designer-welcome .welcome-content {
     animation: glass-dialog 320ms var(--ease-out) both;
   }

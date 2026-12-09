@@ -2884,3 +2884,9 @@
     text-align: left;
   }
 }
+
+.ca-studio-head {
+  border-bottom-color: color-mix(in srgb, var(--accent) 30%, var(--glass-edge));
+}
+.ca-studio-head-left h1 { font-size: clamp(17px, 1.65vw, 23px); }
+.ca-mode-tabs { padding-inline: 5px; }
