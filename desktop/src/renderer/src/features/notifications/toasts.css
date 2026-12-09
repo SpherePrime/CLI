@@ -72,6 +72,7 @@
 }
 .toast-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
 }
@@ -137,8 +138,22 @@
     transform: scaleX(0);
   }
 }
-@media (prefers-reduced-motion: reduce) {
+@media (max-width: 760px) {
+  .toast-stack {
+    inset-inline: 64px;
+    width: auto;
+  }
   .toast-card {
+    gap: 8px;
+    padding: 10px;
+  }
+}
+:root[data-motion='reduced'] :is(.toast-card, .toast-progress) {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-card,
+  .toast-progress {
     animation: none;
   }
 }

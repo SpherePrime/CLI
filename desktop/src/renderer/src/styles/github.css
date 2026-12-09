@@ -79,6 +79,8 @@
   justify-content: space-between;
 }
 .github-card h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   margin: 0;
 }
@@ -276,10 +278,14 @@
   margin: 0;
   font-size: 14px;
 }
-@media (max-width: 760px) {
+@container dock (max-width: 560px) {
+  .github-workspace > .github-panel {
+    overflow: auto;
+  }
   .github-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
   }
   .github-list {
     border-right: 0;

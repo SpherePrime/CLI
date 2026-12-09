@@ -291,10 +291,14 @@
     transform: rotate(360deg);
   }
 }
-@media (max-width: 760px) {
+@container dock (max-width: 560px) {
+  .windows-panel {
+    overflow: auto;
+  }
   .windows-layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
+    flex: 1 0 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
   }
   .windows-list {
     border-right: 0;
