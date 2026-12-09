@@ -1,5 +1,5 @@
 .composer {
-  background: var(--glass-float);
+  background: linear-gradient(155deg, var(--glass-float), var(--glass-solid));
   border-color: var(--glass-edge-strong);
   border-radius: 22px;
   box-shadow: var(--glass-rim), var(--glass-shadow-float);
@@ -13,8 +13,8 @@
   box-shadow:
     var(--glass-rim),
     var(--glass-shadow-float),
-    0 0 0 4px var(--glow-soft),
-    0 0 40px var(--glow-soft);
+    0 0 0 2px var(--glow-soft),
+    0 8px 26px var(--glow-soft);
 }
 .composer .send:not(.stop) {
   border-radius: 12px;
@@ -23,6 +23,30 @@
   box-shadow:
     inset 0 1px #ffffff45,
     0 6px 18px var(--glow-soft);
+  transition: box-shadow 170ms ease, transform 170ms var(--ease-out), background 170ms ease;
+}
+.composer .send:not(:disabled) svg {
+  transition: transform 170ms var(--ease-out);
+}
+.composer .send:not(.stop):not(:disabled):hover svg {
+  transform: translateY(var(--send-icon-lift, -2px));
+}
+.composer .send:not(.stop):not(:disabled) {
+  animation: var(--chat-entry, chat-surface-in) 180ms var(--ease-out);
+}
+.composer .composer-toolbar {
+  position: relative;
+}
+.composer .composer-toolbar::before {
+  position: absolute;
+  inset: 0 12px auto;
+  height: 1px;
+  content: '';
+  background: linear-gradient(90deg, transparent, var(--glass-edge-strong) 18%, var(--glass-edge-strong) 82%, transparent);
+  pointer-events: none;
+}
+.composer .composer-toolbar :is(button, .context-meter):not(.send) {
+  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
 .composer .send:not(.stop):hover:not(:disabled) {
   background: var(--accent-gradient);
@@ -42,16 +66,7 @@
   border-radius: 12px;
   background: var(--accent-gradient);
   color: var(--on-accent);
-}
-.composer .send.stop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(110deg, transparent 30%, #ffffff55 50%, transparent 70%);
-  transform: translateX(-100%);
-  will-change: transform;
-  animation: shimmer-sweep 1.6s ease-in-out infinite;
-  pointer-events: none;
+  animation: var(--chat-entry, chat-surface-in) 180ms var(--ease-out);
 }
 .composer .permission-trigger,
 .composer .project-picker-trigger,
@@ -149,8 +164,15 @@
 }
 .working:not(.completed-working) .working-label {
   color: var(--secondary);
-  will-change: opacity;
-  animation: pulse 1.8s ease-in-out infinite;
+  animation: var(--chat-entry, chat-surface-in) 220ms var(--ease-out);
+}
+
+.working .working-orb span {
+  animation-iteration-count: 2;
+}
+.composer-area .composer.drag-active {
+  border-color: var(--accent);
+  box-shadow: var(--glass-rim), var(--glass-shadow-float), 0 0 0 2px var(--glow-soft);
 }
 
 .prompt-queue,
@@ -159,6 +181,55 @@
   background: var(--glass-solid);
   border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
   box-shadow: var(--glass-rim), var(--glass-shadow);
+}
+
+.main-workspace .message.fresh,
+.main-workspace .history-status,
+.main-workspace .approval-card,
+.composer .attachment-chips > span {
+  animation: var(--chat-entry, chat-surface-in) 240ms var(--ease-out);
+}
+.main-workspace .message.user.fresh {
+  animation-name: var(--chat-user-entry, chat-user-in);
+}
+.main-workspace .message:not(.user):not(.continued) .message-author::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin-inline-start: 4px;
+  margin-inline-end: 32px;
+  background: linear-gradient(90deg, var(--glass-edge-strong), transparent);
+}
+.approval-card .approval-actions {
+  background: var(--glass-solid);
+}
+@keyframes chat-surface-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes chat-user-in {
+  from { opacity: 0; transform: translate(4px, 6px); }
+  to { opacity: 1; transform: none; }
+}
+:root[data-motion='reduced'] .main-workspace {
+  --chat-entry: none;
+  --chat-user-entry: none;
+  --send-icon-lift: 0px;
+}
+:root[data-motion='reduced'] .main-workspace .composer .send svg {
+  transition: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-workspace {
+    --chat-entry: none;
+    --chat-user-entry: none;
+    --send-icon-lift: 0px;
+  }
+  .main-workspace .composer .send svg {
+    transition: none;
+    transform: none;
+  }
 }
 
 .welcome-wordmark {

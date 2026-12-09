@@ -1,3 +1,147 @@
+.atelier-welcome {
+  --welcome-entry: atelier-enter;
+  --welcome-imprint-entry: atelier-imprint;
+}
+.atelier-welcome .welcome-content {
+  width: min(100%, 680px);
+}
+.atelier-welcome .welcome-intro {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(18px, 4cqw, 32px);
+  margin-bottom: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  border-radius: 20px;
+  background: linear-gradient(125deg, var(--glass-solid) 30%, var(--glass-float));
+  box-shadow: var(--glass-rim), 0 10px 24px var(--glow-soft);
+  animation: 320ms var(--ease-out) both;
+  animation-name: var(--welcome-entry);
+}
+.welcome-imprint {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 98% 20%, var(--glow-accent), transparent 56%);
+  pointer-events: none;
+}
+.welcome-imprint span {
+  position: absolute;
+  top: -32%;
+  right: max(-36px, -4%);
+  width: 21%;
+  min-width: 62px;
+  height: 165%;
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 22px;
+  background: linear-gradient(170deg, var(--glow-soft), transparent 66%);
+  transform: translateX(var(--imprint-shift, 0px)) skewX(-24deg);
+  animation: 450ms var(--ease-out) backwards;
+  animation-name: var(--welcome-imprint-entry);
+}
+.welcome-imprint span:nth-child(2) {
+  --imprint-shift: -29px;
+  animation-delay: 50ms;
+}
+.welcome-imprint span:nth-child(3) {
+  --imprint-shift: -58px;
+  animation-delay: 100ms;
+}
+.atelier-welcome .welcome-wordmark {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  animation: 290ms 50ms var(--ease-out) both;
+  animation-name: var(--welcome-entry);
+}
+.atelier-welcome .welcome-wordmark .prime-logo {
+  width: 29px;
+  height: 32px;
+}
+.atelier-welcome .eyebrow {
+  margin-bottom: 10px;
+}
+.atelier-welcome h1 {
+  max-width: 18ch;
+  margin-bottom: 10px;
+  animation: 290ms 85ms var(--ease-out) both;
+  animation-name: var(--welcome-entry);
+}
+.atelier-welcome p {
+  max-width: 34ch;
+  margin-bottom: 14px;
+  animation: 270ms 115ms var(--ease-out) both;
+  animation-name: var(--welcome-entry);
+}
+.atelier-welcome .welcome-actions {
+  margin-bottom: 0;
+  gap: 8px;
+  animation: 270ms 145ms var(--ease-out) both;
+  animation-name: var(--welcome-entry);
+}
+.atelier-welcome .welcome-command {
+  padding-inline: 8px;
+}
+.atelier-welcome .starter-grid {
+  max-width: none;
+}
+.atelier-welcome .starter-grid button {
+  animation: 320ms var(--ease-out) backwards;
+  animation-name: var(--welcome-entry);
+  animation-delay: calc(130ms + var(--card-index, 0) * 55ms);
+}
+@keyframes atelier-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes atelier-imprint {
+  from { opacity: 0; translate: 24px 0; }
+  to { opacity: 1; translate: 0 0; }
+}
+:root[data-motion='reduced'] .atelier-welcome {
+  --welcome-entry: none;
+  --welcome-imprint-entry: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .atelier-welcome {
+    --welcome-entry: none;
+    --welcome-imprint-entry: none;
+  }
+}
+@container conversation (max-width: 430px) {
+  .atelier-welcome .welcome-intro {
+    padding: 16px;
+  }
+  .atelier-welcome .welcome-imprint {
+    opacity: 0.6;
+  }
+  .atelier-welcome .starter-grid button {
+    grid-template-columns: 28px minmax(0, 1fr) 12px;
+    gap: 3px 7px;
+    padding: 10px;
+    min-height: 72px;
+  }
+  .atelier-welcome .starter-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .atelier-welcome .starter-arrow {
+    width: 12px;
+  }
+}
+@container conversation (max-width: 340px) {
+  .atelier-welcome .starter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .atelier-welcome .starter-grid button {
+    min-height: 58px;
+  }
+}
+
 .welcome {
   background: radial-gradient(
     ellipse at 50% 0%,

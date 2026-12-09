@@ -615,11 +615,13 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             {attachments.map((item) => (
               <span key={item.id} className={item.preview ? 'attachment-image' : ''}>
                 {item.preview ? (
-                  <img src={item.preview} alt={item.name} />
+                  <img src={item.preview} alt="" />
                 ) : (
-                  <Paperclip size={12} />
+                  <Paperclip size={12} aria-hidden="true" />
                 )}
-                {item.name}
+                <span className="attachment-chip-name" title={item.name}>
+                  {item.name}
+                </span>
                 <button
                   className="icon small"
                   aria-label={t('Удалить вложение')}

@@ -75,7 +75,8 @@
 }
 
 dialog.modal {
-  background: var(--glass-solid);
+  background:
+    radial-gradient(ellipse at 16% -16%, var(--glow-soft), transparent 60%), var(--glass-solid);
   border-color: var(--glass-edge-strong);
   box-shadow: var(--glass-rim), var(--glass-shadow-float);
 }
@@ -133,7 +134,11 @@ dialog.modal[open]::backdrop {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .command-icon {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: linear-gradient(145deg, var(--glass-float), var(--glass-inset));
+  box-shadow: var(--glass-rim);
+}
+.command-results > button[aria-selected='true'] .command-icon {
+  background: linear-gradient(145deg, var(--glow-soft), var(--glass-inset));
 }
 
 .prime-popover > .select-options {

@@ -35,6 +35,25 @@
   padding-block: 16px;
 }
 
+.welcome.designer-welcome .welcome-content {
+  padding: clamp(16px, 3cqw, 30px);
+  border: 1px solid color-mix(in srgb, var(--accent) 23%, var(--glass-edge));
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 2% 0%, var(--glow-accent), transparent 58%),
+    var(--glass-float);
+  box-shadow: var(--glass-rim), 0 16px 38px color-mix(in srgb, var(--shell) 26%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .designer-welcome .welcome-content {
+    animation: glass-dialog 320ms var(--ease-out) both;
+  }
+  :root:not([data-motion='reduced']) .designer-welcome .starter-grid button {
+    animation: glass-rise 260ms calc(55ms + 35ms * var(--card-index, 0)) var(--ease-out) backwards;
+  }
+}
+
 .welcome.designer-welcome .welcome-wordmark {
   width: 44px;
   height: 44px;

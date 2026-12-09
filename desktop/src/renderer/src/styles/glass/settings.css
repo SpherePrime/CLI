@@ -5,13 +5,15 @@ dialog.modal.settings-modal {
 .settings-modal > header {
   min-height: 60px;
   padding-inline: 24px 16px;
-  background: linear-gradient(90deg, var(--glow-soft), transparent 45%);
+  background:
+    linear-gradient(90deg, var(--accent) 0%, transparent 58%) 0 100% / 100% 1px no-repeat,
+    linear-gradient(105deg, var(--glow-soft), transparent 55%);
   border-bottom: 1px solid var(--glass-edge);
 }
 .settings-modal > header h2 {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.2px;
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.025em;
 }
 
 .settings-modal .settings-layout > nav {
@@ -72,14 +74,29 @@ dialog.modal.settings-modal {
   transform: scale(1.06);
 }
 .settings-modal .settings-layout > nav button.active {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: linear-gradient(105deg, var(--glow-soft), color-mix(in srgb, var(--text) 5%, transparent));
   color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--glass-edge);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, var(--glass-edge));
+}
+.settings-modal .settings-layout > nav button.active::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto 9px 0;
+  width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+  animation: settings-marker-in 270ms var(--ease-spring) both;
+}
+@keyframes settings-marker-in {
+  from { transform: scaleY(0); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
 }
 .settings-modal .settings-layout > nav button.active .settings-nav-icon {
   background: var(--accent-gradient);
   color: var(--on-accent);
   box-shadow: 0 4px 14px var(--glow-accent);
+  animation: glass-pop 300ms var(--ease-spring) both;
 }
 .settings-modal .settings-layout > nav button.active svg {
   color: inherit;
@@ -101,6 +118,20 @@ dialog.modal.settings-modal {
   font-weight: 650;
   letter-spacing: -0.5px;
   color: var(--text);
+}
+.settings-body > h3:has(+ p.muted) {
+  font-size: clamp(24px, 3.2vw, 32px);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.settings-body > h3:has(+ p.muted)::before {
+  content: '';
+  display: block;
+  width: 34px;
+  height: 3px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: var(--accent-gradient);
 }
 .settings-body * + h3 {
   margin-top: 32px;
@@ -131,8 +162,15 @@ dialog.modal.settings-modal {
   padding: 18px clamp(14px, 2.4vw, 20px);
   border: 1px solid var(--glass-edge);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--text) 3%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--text) 5%, transparent), transparent 68%),
+    color-mix(in srgb, var(--text) 2%, transparent);
   box-shadow: var(--glass-rim);
+}
+.settings-card:focus-within,
+.settings-body fieldset.settings-fields:focus-within,
+.settings-body .provider-editor:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--glass-edge));
 }
 .settings-body .agent-settings {
   margin-top: 22px;
@@ -505,10 +543,21 @@ dialog.modal.settings-modal {
 }
 
 .settings-body > * {
-  animation: glass-rise 200ms var(--ease-out) both;
+  animation: glass-rise 300ms var(--ease-out) both;
 }
-.settings-body > *:nth-child(n + 2) {
-  animation-delay: 20ms;
+.settings-body > *:nth-child(2) { animation-delay: 30ms; }
+.settings-body > *:nth-child(3) { animation-delay: 55ms; }
+.settings-body > *:nth-child(4) { animation-delay: 80ms; }
+.settings-body > *:nth-child(n + 5) { animation-delay: 105ms; }
+.settings-body > :focus-within {
+  animation: none;
+}
+.settings-modal .settings-layout > nav button:active .settings-nav-icon {
+  scale: 0.9;
+}
+:root[data-motion='reduced'] .settings-modal .settings-layout > nav button.active::before,
+:root[data-motion='reduced'] .settings-modal .settings-layout > nav button.active .settings-nav-icon {
+  animation: none;
 }
 [data-motion='reduced'] .settings-body > *,
 [data-motion='reduced'] .settings-body .theme-options > button > svg {
@@ -520,9 +569,19 @@ dialog.modal.settings-modal {
 }
 @media (prefers-reduced-motion: reduce) {
   .settings-body > *,
-  .settings-body .theme-options > button > svg {
+  .settings-body .theme-options > button > svg,
+  .settings-modal .settings-layout > nav button.active::before,
+  .settings-modal .settings-layout > nav button.active .settings-nav-icon {
     animation: none;
   }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal .settings-layout > nav button:active .settings-nav-icon {
+    scale: none;
+  }
+}
+:root[data-motion='reduced'] .settings-modal .settings-layout > nav button:active .settings-nav-icon {
+  scale: none;
 }
 
 @media (max-width: 860px) {
@@ -537,10 +596,16 @@ dialog.modal.settings-modal {
     min-height: 36px;
     padding: 5px 10px 5px 6px;
   }
-  .settings-modal .settings-layout > nav button.active {
-    box-shadow:
-      inset 0 0 0 1px var(--glass-edge),
-      inset 0 -2px 0 var(--accent);
+  .settings-modal .settings-layout > nav button.active::before {
+    inset: auto 10px 0;
+    width: auto;
+    height: 2px;
+    transform-origin: left center;
+    animation-name: settings-marker-inline;
+  }
+  @keyframes settings-marker-inline {
+    from { transform: scaleX(0); opacity: 0; }
+    to { transform: scaleX(1); opacity: 1; }
   }
   .settings-modal .settings-body {
     padding: 22px 20px 28px;

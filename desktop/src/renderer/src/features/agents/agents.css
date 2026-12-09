@@ -10,7 +10,10 @@
 }
 
 .agents-header {
-  padding: 14px 14px 12px;
+  padding: 16px 14px 14px;
+  background:
+    linear-gradient(90deg, var(--accent), transparent 70%) 0 100% / 100% 1px no-repeat,
+    linear-gradient(115deg, var(--glow-soft), transparent 75%);
   border-bottom: 1px solid var(--ui-border);
   flex-shrink: 0;
 }
@@ -29,10 +32,26 @@
 }
 .agents-heading h3 {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 680;
   color: var(--text);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+}
+.agents-heading::before {
+  content: '';
+  flex: 0 0 3px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  animation: glass-pop 300ms var(--ease-spring) both;
+}
+:root[data-motion='reduced'] .agents-heading::before {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .agents-heading::before {
+    animation: none;
+  }
 }
 .agents-heading button {
   margin-left: auto;

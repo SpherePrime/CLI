@@ -38,6 +38,41 @@ button:active:not(:disabled) {
   animation-delay: 90ms;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) {
+    & .project-rail > .icon > svg,
+    & .inspector-tabs > button > svg,
+    & .project-item .project-symbol > svg,
+    & .topbar-search > svg {
+      transition: translate 220ms var(--ease-out), scale 220ms var(--ease-spring);
+    }
+    & .project-rail > .icon:is(:hover, :focus-visible) > svg,
+    & .inspector-tabs > button:is(:hover, :focus-visible) > svg,
+    & .project-item:is(:hover, :focus-visible) .project-symbol > svg {
+      translate: 0 -2px;
+      scale: 1.12;
+    }
+    & .topbar-search:is(:hover, :focus-visible) > svg {
+      scale: 1.15;
+    }
+    & .project-chat-area {
+      animation: glass-pocket 230ms var(--ease-out);
+    }
+    & .command-palette[open] .command-search {
+      animation: glass-rise 220ms var(--ease-out) both;
+    }
+    & .command-palette[open] .command-results {
+      animation: glass-rise 240ms 35ms var(--ease-out) both;
+    }
+  }
+}
+@keyframes glass-pocket {
+  from {
+    opacity: 0.3;
+    translate: 0 -5px;
+  }
+}
+
 @keyframes glass-pop {
   from {
     opacity: 0;

@@ -47,10 +47,13 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  padding: 7px 14px;
-  min-height: 48px;
+  padding: 10px 14px;
+  min-height: 52px;
   border-bottom: 1px solid var(--ui-border, var(--border));
-  background: var(--glass-panel, var(--sidebar));
+  background:
+    linear-gradient(90deg, var(--accent), transparent 55%) 0 100% / 100% 1px no-repeat,
+    linear-gradient(110deg, var(--glow-soft), transparent 62%),
+    var(--glass-panel, var(--sidebar));
   flex-shrink: 0;
   min-width: 0;
 }
@@ -65,10 +68,12 @@
 
 .ca-studio-head-left h1 {
   margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--accent);
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
   color: var(--text);
-  white-space: nowrap;
 }
 
 .ca-mode-tabs {
@@ -95,10 +100,22 @@
 }
 
 .ca-mode-tabs button.active {
+  box-shadow: inset 0 -2px color-mix(in srgb, var(--accent) 72%, transparent);
   background: var(--accent-bg);
   color: var(--accent);
 }
 
+.ca-mode-tabs button.active svg {
+  animation: glass-pop 290ms var(--ease-spring) both;
+}
+:root[data-motion='reduced'] .ca-mode-tabs button.active svg {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ca-mode-tabs button.active svg {
+    animation: none;
+  }
+}
 .ca-studio-mem-pill {
   padding: 2px 8px;
   border-radius: 999px;

@@ -25,7 +25,20 @@
 }
 .app-shell > .main-workspace {
   background:
-    radial-gradient(120% 60% at 50% -20%, var(--glow-soft), transparent 60%), var(--glass-main);
+    radial-gradient(ellipse at 42% -20%, var(--glow-accent), transparent 52%),
+    radial-gradient(ellipse at 110% 100%, var(--glow-soft), transparent 50%), var(--glass-main);
+}
+.app-shell > :is(.project-rail, .inspector-rail) {
+  background: linear-gradient(165deg, var(--glow-soft), transparent 32%), var(--glass-rail);
+}
+.app-shell > .sidebar {
+  background: linear-gradient(155deg, var(--glow-soft), transparent 38%), var(--glass-panel);
+}
+.sidebar .navigation-caption {
+  color: var(--secondary);
+}
+.sidebar .navigation-caption > svg {
+  color: var(--accent);
 }
 
 .project-rail > .icon,
@@ -126,8 +139,11 @@
   border-color: var(--glass-edge);
 }
 .sidebar .project-card.active-group {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-  border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
+  background:
+    linear-gradient(145deg, var(--glow-soft), transparent 70%),
+    color-mix(in srgb, var(--text) 5%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--glass-edge));
+  box-shadow: inset 0 1px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .sidebar .session-row:not(.active):is(:hover, :focus-within) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
@@ -144,7 +160,15 @@
   border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .sidebar .session-row.active .session-link {
-  font-weight: 600;
+  font-weight: 650;
+}
+.sidebar .project-card .project-symbol {
+  box-shadow: inset 0 1px var(--ui-highlight);
+}
+.topbar-search kbd {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-color: var(--glass-edge-strong);
+  box-shadow: inset 0 -1px var(--glass-edge-strong);
 }
 .sidebar .session-row.active::before {
   background: var(--accent-gradient);

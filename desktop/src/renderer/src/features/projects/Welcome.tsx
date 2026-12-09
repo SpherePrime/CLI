@@ -88,50 +88,43 @@ export function Welcome({
         }
       ]
   return (
-    <section className="welcome">
+    <section className="welcome atelier-welcome" aria-labelledby="welcome-title">
       <div className="welcome-content">
-        <div className="welcome-wordmark">
-          <PrimeLogo />
-        </div>
-        <div className="eyebrow">
-          {hasFolder ? t('ПРОСТРАНСТВО ДЛЯ РАБОТЫ') : t('ПРОСТРАНСТВО ДЛЯ ИДЕЙ')}
-        </div>
-        <h1>
-          {hasFolder ? t('Большие идеи.') : t('Меньше рутины.')}
-          <br />
-          <em>{hasFolder ? t('Конкретные шаги.') : t('Больше возможностей.')}</em>
-        </h1>
-        <p>
-          {hasFolder ? (
-            <>
-              {t('Проект')} <strong>{projectTitle}</strong> {t('готов к работе.')}
-              <br />
-              {t('Начните с задачи — инструменты уже рядом.')}
-            </>
-          ) : (
-            <>
-              {t('Выберите модель и начните разговор.')}
-              <br />
-              {t('Папку можно подключить, когда понадобятся файлы проекта.')}
-            </>
-          )}
-        </p>
-        <div className="welcome-actions">
-          {!hasFolder && (
-            <button
-              className="primary open-project"
-              disabled={w.loading || w.info.runtime !== 'ready'}
-              onClick={() => void w.openProject()}
-            >
-              <FolderOpen size={16} />
-              {t('Открыть проект')}
-              <ArrowUpRight size={15} />
+        <div className="welcome-intro">
+          <div className="welcome-imprint" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="welcome-wordmark" aria-hidden="true">
+            <PrimeLogo />
+          </div>
+          <div className="eyebrow">
+            {hasFolder ? t('ПРОСТРАНСТВО ДЛЯ РАБОТЫ') : t('ПРОСТРАНСТВО ДЛЯ ИДЕЙ')}
+          </div>
+          <h1 id="welcome-title">{hasFolder ? projectTitle : t('С чего начнём?')}</h1>
+          <p>
+            {hasFolder
+              ? t('Начните с задачи — инструменты уже рядом.')
+              : t('Выберите модель и начните разговор.')}
+          </p>
+          <div className="welcome-actions">
+            {!hasFolder && (
+              <button
+                className="primary open-project"
+                disabled={w.loading || w.info.runtime !== 'ready'}
+                onClick={() => void w.openProject()}
+              >
+                <FolderOpen size={16} />
+                {t('Открыть проект')}
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </button>
+            )}
+            <button className="welcome-command" onClick={openCommands}>
+              {t('Быстрые действия')}
+              <kbd>{shortcutLabel(shortcuts.commands)}</kbd>
             </button>
-          )}
-          <button className="welcome-command" onClick={openCommands}>
-            {t('Быстрые действия')}
-            <kbd>{shortcutLabel(shortcuts.commands)}</kbd>
-          </button>
+          </div>
         </div>
         <div className="starter-grid">
           {starters.map((item, index) => (
@@ -143,11 +136,11 @@ export function Welcome({
               }
             >
               <span className="starter-icon">
-                <item.icon size={19} />
+                <item.icon size={19} aria-hidden="true" />
               </span>
               <strong>{item.title}</strong>
               <span>{item.description}</span>
-              <ArrowUpRight className="starter-arrow" size={15} />
+              <ArrowUpRight className="starter-arrow" size={15} aria-hidden="true" />
             </button>
           ))}
         </div>

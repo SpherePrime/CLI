@@ -1,4 +1,18 @@
-.attachment-chips .attachment-image {
+.composer .attachment-chips > span {
+  border: 1px solid var(--glass-edge-strong, var(--border));
+  border-radius: 8px;
+  background: var(--glass-inset, var(--surface));
+  font-size: 11px;
+}
+.attachment-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-chips > span > :is(svg, button) {
+  flex-shrink: 0;
+}
+.composer .attachment-chips .attachment-image {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
