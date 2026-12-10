@@ -1499,3 +1499,52 @@
 @media (prefers-reduced-motion: reduce) {
   .ah-chain-card:nth-child(-n + 4) { animation: none; }
 }
+
+@media (min-width: 1180px) {
+  .ah-shell {
+    display: grid;
+    grid-template-columns: 188px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0 0 8px;
+  }
+  .ah-shell > .ah-topbar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 16px 10px 12px;
+    gap: 18px;
+    margin-bottom: 8px;
+    overflow-y: auto;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: linear-gradient(160deg, var(--glow-soft), transparent 55%), var(--glass-panel);
+  }
+  .ah-topbar .ah-brand { padding-inline: 5px; }
+  .ah-topbar .ah-brand h1 { font-size: 24px; }
+  .ah-shell .ah-topbar .ah-nav-tabs {
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 4px;
+  }
+  .ah-topbar .ah-nav-tab {
+    justify-content: flex-start;
+    min-height: 41px;
+    height: auto;
+    text-align: start;
+    white-space: normal;
+  }
+  .ah-topbar .ah-tab-badge { margin-inline-start: auto; }
+  .ah-topbar .ah-nav-tab.active::after { inset: 9px auto 9px 0; width: 2px; height: auto; }
+  .ah-topbar-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--glass-edge);
+  }
+  .ah-topbar-right .ah-metrics-strip { flex-wrap: wrap; margin: 0 0 4px; }
+  .ah-topbar-right button { justify-content: flex-start; }
+}

@@ -1,6 +1,6 @@
 import { PanelBoundary } from '../components/PanelBoundary'
 import { CreateProjectDialog } from '../features/projects/CreateProjectDialog'
-import { chatCenterShift, panelGeometry, panelGutter, railWidth } from './panelGeometry'
+import { chatCenterShift, navigationRailWidth, panelGeometry, panelGutter, railWidth } from './panelGeometry'
 import { useLayoutWidth } from './useLayoutWidth'
 import { ProjectRail } from '../features/projects/ProjectRail'
 import { projectName as projectLabel } from '../features/projects/projectName'
@@ -607,6 +607,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
         className={`app-shell ${showSidebar ? '' : 'hide-sidebar'} ${showInspector ? '' : 'hide-inspector'} ${showEditor ? 'has-editor' : ''} ${focusMode ? 'focus-mode' : ''} ${isDesigner ? 'designer-mode' : ''} ${isCustomAgents ? 'custom-agents-mode' : ''} ${layout.compact ? 'compact-layout' : ''}`}
         style={
           {
+            '--navigation-rail-width': `${layout.compact ? railWidth : navigationRailWidth}px`,
             '--sidebar-width': widths.sidebar + 'px',
             '--editor-fraction': `${editorFraction}fr`,
             '--inspector-width': widths.inspector + 'px',
@@ -614,7 +615,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             '--layout-zoom': zoom,
             zoom,
             gridTemplateColumns: isCustomAgents
-              ? `${railWidth + panelGutter}px minmax(0, 1fr)`
+              ? `${(layout.compact ? railWidth : navigationRailWidth) + panelGutter}px minmax(0, 1fr)`
               : layout.columns +
                 (showEditor && !layout.compact
                   ? ` ${panelGutter}px minmax(0, var(--editor-fraction))`

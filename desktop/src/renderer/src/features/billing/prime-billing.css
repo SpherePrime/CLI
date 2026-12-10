@@ -887,3 +887,25 @@
 @media (prefers-reduced-motion: reduce) {
   .prime-billing-container > .prime-billing-hero { animation: none; }
 }
+
+@media (min-width: 1060px) {
+  .prime-billing-container .prime-billing-grid { grid-template-columns: minmax(0, 1fr); }
+  .prime-billing-grid .prime-billing-plan-card {
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.4fr) minmax(140px, 0.65fr);
+    align-items: center;
+    column-gap: clamp(18px, 3vw, 40px);
+    padding: 18px clamp(18px, 3vw, 34px);
+  }
+  .prime-billing-grid .prime-billing-plan-card.is-recommended {
+    border-top-width: 1px;
+    border-inline-start: 4px solid var(--accent);
+  }
+  .prime-billing-grid .prime-billing-plan-features {
+    margin: 0;
+    padding: 8px 0 8px clamp(14px, 2vw, 28px);
+    border: 0;
+    border-inline-start: 1px solid var(--glass-edge);
+  }
+  .prime-billing-grid .prime-billing-plan-card > button { margin: 0; }
+}

@@ -221,3 +221,20 @@
 @media (prefers-reduced-motion: reduce) {
   .jobs-modal .jobs-list .job:nth-child(-n + 4) { animation: none; }
 }
+
+@media (min-width: 950px) {
+  .jobs-modal > .modal-content {
+    display: grid;
+    grid-template-columns: minmax(148px, 172px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .jobs-modal .jobs-toolbar {
+    align-content: start;
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .jobs-modal .jobs-filters { display: grid; gap: 4px; }
+  .jobs-modal .jobs-filters button { justify-content: space-between; text-align: start; }
+  .jobs-modal .jobs-toolbar > .prime-select { width: 100%; min-width: 0; }
+}

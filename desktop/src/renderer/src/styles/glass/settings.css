@@ -867,3 +867,50 @@ dialog.modal.settings-modal {
   .settings-modal .settings-appearance > h3,
   .settings-modal .settings-appearance > h3 + p.muted { animation: none; }
 }
+
+@media (min-width: 1001px) {
+  .settings-modal .settings-layout {
+    grid-template-columns: minmax(178px, 218px) minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 12px 0;
+  }
+  .settings-modal .settings-layout > nav {
+    align-content: start;
+    margin-bottom: 12px;
+    padding: 10px 8px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 16px;
+    background: var(--glass-panel);
+  }
+  .settings-modal .settings-layout > nav .settings-nav-divider { margin-top: 12px; }
+  .settings-modal .settings-layout > nav .settings-nav-divider::after {
+    content: '';
+    position: absolute;
+    inset: -8px 8px auto;
+    height: 1px;
+    background: var(--glass-edge);
+    pointer-events: none;
+  }
+  .settings-modal .settings-body { padding: 10px clamp(14px, 2.4vw, 34px) 28px 14px; }
+}
+@media (min-width: 1160px) {
+  .settings-appearance > .settings-card:nth-of-type(2) {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .settings-appearance > .settings-card:first-of-type {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+  .settings-appearance > .settings-card.settings-note {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  .settings-appearance .theme-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-appearance .theme-options > button {
+    min-height: 158px;
+    min-width: 0;
+  }
+}

@@ -48,7 +48,7 @@ export function ProjectRail({
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [reopenTick, setReopenTick] = useState(0)
-  const root = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const wasCompact = useRef(compact)
   const prevSelection = useRef({ projectId: w.project?.id, sessionId: w.session?.id })
@@ -146,7 +146,7 @@ export function ProjectRail({
     }
   }
   return (
-    <div className="project-rail" ref={root}>
+    <nav className="project-rail" ref={root} aria-label={t('Рабочее пространство')}>
       <button
         ref={trigger}
         className={`icon ${!customAgentsOpen && (open || (expanded && !isDesigner && !isPersonalChat)) ? 'active' : ''}`}
@@ -156,6 +156,7 @@ export function ProjectRail({
         onClick={() => void handleProjectsClick()}
       >
         <FolderOpen size={19} />
+        <span className="rail-label" aria-hidden="true">{t('Проекты')}</span>
       </button>
       <button
         className="icon"
@@ -175,6 +176,7 @@ export function ProjectRail({
         onClick={() => void w.openChat()}
       >
         <MessageSquare size={18} />
+        <span className="rail-label" aria-hidden="true">{t('Чаты')}</span>
       </button>
       <button
         className={`icon ${!customAgentsOpen && isDesigner ? 'active' : ''}`}
@@ -185,6 +187,7 @@ export function ProjectRail({
         onClick={() => void w.openDesigner()}
       >
         <Palette size={18} />
+        <span className="rail-label" aria-hidden="true">{t('Дизайнер')}</span>
       </button>
       <button
         className={`icon ${customAgentsOpen ? 'active' : ''}`}
@@ -195,6 +198,7 @@ export function ProjectRail({
         onClick={onCustomAgents}
       >
         <Bot size={18} />
+        <span className="rail-label" aria-hidden="true">{t('Агенты')}</span>
       </button>
       <button
         className="icon"
@@ -251,6 +255,6 @@ export function ProjectRail({
           {children}
         </div>
       )}
-    </div>
+    </nav>
   )
 }

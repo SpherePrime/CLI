@@ -92,7 +92,9 @@ export function Inspector({
         !panel.current?.contains(target) &&
         !target.closest?.('[data-inspector-toggle]') &&
         !target.closest?.('.agent-card') &&
-        !target.closest?.('.prime-popover, .file-context-menu, .context-menu, .select-options, dialog')
+        !target.closest?.(
+          '.prime-popover, .file-context-menu, .context-menu, .select-options, dialog'
+        )
       )
         setPanelOpen(false)
     }
@@ -335,8 +337,14 @@ export function Inspector({
           )}
           {tab === 'files' && (
             <>
-              <div className="panel-title">
-                <span>{projectName(w.project) || t('ПРОЕКТ')}</span>
+              <div className="panel-title file-explorer-title">
+                <FolderOpen size={18} aria-hidden="true" />
+                <div>
+                  <span>{t('Файлы')}</span>
+                  <strong title={projectName(w.project)}>
+                    {projectName(w.project) || t('ПРОЕКТ')}
+                  </strong>
+                </div>
                 <button
                   className="icon small"
                   title={t('Обновить дерево')}

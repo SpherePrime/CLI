@@ -811,6 +811,9 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
                 onClick={() => void submit()}
               >
                 {sending ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}
+                <span className="composer-send-label" aria-hidden="true">
+                  {t('Отправить')}
+                </span>
               </button>
             )}
           </div>

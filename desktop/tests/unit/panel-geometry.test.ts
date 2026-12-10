@@ -10,17 +10,26 @@ import type { AgentWorker } from '../../src/shared/agents'
 describe('panelGeometry inspector bounds', () => {
   it('keeps at least 460px for the main chat when inspector is maximized without sidebar', () => {
     const layout = panelGeometry(1440, 256, 1200, true, true, true, false, false)
-    expect(layout.inspectorMax).toBe(860)
-    expect(layout.inspector).toBe(860)
-    const remainingChat = 1440 - (48 + 8) * 2 - 8 - layout.inspector
+    expect(layout.inspectorMax).toBe(836)
+    expect(layout.inspector).toBe(836)
+    const remainingChat = 1440 - (72 + 8) - (48 + 8) - 8 - layout.inspector
     expect(remainingChat).toBeGreaterThanOrEqual(460)
   })
 
   it('bounds inspector on 1280px viewports without collapsing chat', () => {
     const layout = panelGeometry(1280, 256, 1100, true, true, true, false, false)
-    expect(layout.inspector).toBe(700)
-    const remainingChat = 1280 - (48 + 8) * 2 - 8 - layout.inspector
+    expect(layout.inspector).toBe(676)
+    const remainingChat = 1280 - (72 + 8) - (48 + 8) - 8 - layout.inspector
     expect(remainingChat).toBeGreaterThanOrEqual(460)
+  })
+})
+
+describe('panelGeometry navigation rail', () => {
+  it('switches from a labeled rail to a compact rail without changing the inspector rail', () => {
+    expect(panelGeometry(1440, 256, 320, true, true).columns).toBe(
+      '80px 256px 8px minmax(0, 1fr) 8px 320px 56px'
+    )
+    expect(panelGeometry(1024, 256, 320, true, true).columns).toBe('56px minmax(0, 1fr) 56px')
   })
 })
 
