@@ -40,10 +40,11 @@ try {
     ...(signed ? { plugins: { updater: { pubkey: publicKey, endpoints: [endpoint] } } } : {})
   }))
   const executable = join(root, 'node_modules', '@tauri-apps', 'cli', 'tauri.js')
+  const env = process.platform === 'linux' ? { ...process.env, NO_STRIP: process.env.NO_STRIP || '1' } : process.env
   const result = spawnSync(process.execPath, [executable, 'build', '--bundles', target, '--config', config], {
     cwd: root,
     stdio: 'inherit',
-    env: process.env
+    env
   })
   if (result.error) throw result.error
   process.exitCode = result.status ?? 1

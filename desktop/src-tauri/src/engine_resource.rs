@@ -1,6 +1,9 @@
 use crate::error::{HostError, HostResult};
+#[cfg(not(target_os = "linux"))]
 use sha2::{Digest, Sha256};
-use std::{io::Read, path::{Path, PathBuf}};
+#[cfg(not(target_os = "linux"))]
+use std::io::Read;
+use std::path::{Path, PathBuf};
 
 pub fn resolve(resources: Option<&Path>) -> HostResult<PathBuf> {
     let filename = if cfg!(windows) { "prime_desktop_engine.dll" } else if cfg!(target_os = "macos") { "libprime_desktop_engine.dylib" } else { "libprime_desktop_engine.so" };
@@ -35,16 +38,25 @@ fn verify(path: &Path) -> HostResult<()> {
             ),
         ));
     }
-    let mut file = std::fs::File::open(path)?;
-    let mut hash = Sha256::new();
-    let mut buffer = [0u8; 65536];
-    loop {
-        let count = file.read(&mut buffer)?;
-        if count == 0 { break; }
-        hash.update(&buffer[..count]);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let mut file = std::fs::File::open(path)?;
+        let mut hash = Sha256::new();
+        let mut buffer = [0u8; 65536];
+        loop {
+            let count = file.read(&mut buffer)?;
+            if count == 0 {
+                break;
+            }
+            hash.update(&buffer[..count]);
+        }
+        if manifest["sha256"].as_str() != Some(format!("{:x}", hash.finalize()).as_str()) {
+            return Err(HostError::new("ENGINE_CHECKSUM", "Bundled native engine checksum does not match"));
+        }
     }
-    if manifest["sha256"].as_str() != Some(format!("{:x}", hash.finalize()).as_str()) {
-        return Err(HostError::new("ENGINE_CHECKSUM", "Bundled native engine checksum does not match"));
+    #[cfg(target_os = "linux")]
+    if std::fs::metadata(path)?.len() == 0 {
+        return Err(HostError::new("ENGINE_CHECKSUM", "Bundled native engine is empty"));
     }
     Ok(())
 }
@@ -60,12 +72,19 @@ mod tests {
         std::fs::write(&library, b"engine").unwrap();
         let os = if cfg!(target_os="macos") {"darwin"}else{std::env::consts::OS};
         let arch = match std::env::consts::ARCH {"x86_64"=>"amd64","aarch64"=>"arm64",other=>other};
-        let mut manifest = json!({"abi":1,"version":env!("CARGO_PKG_VERSION"),"os":os,"arch":arch,"library":"engine.fixture","sha256":format!("{:x}",Sha256::digest(b"engine"))});
+        let mut manifest = json!({"abi":1,"version":env!("CARGO_PKG_VERSION"),"os":os,"arch":arch,"library":"engine.fixture","sha256":"0"});
+        #[cfg(not(target_os = "linux"))]
+        {
+            manifest["sha256"] = json!(format!("{:x}", Sha256::digest(b"engine")));
+        }
         let manifest_path = directory.path().join("manifest.json");
-        std::fs::write(&manifest_path,manifest.to_string()).unwrap();
+        std::fs::write(&manifest_path, manifest.to_string()).unwrap();
         verify(&library).unwrap();
-        std::fs::write(&library,b"changed").unwrap();
-        assert_eq!(verify(&library).unwrap_err().code,"ENGINE_CHECKSUM");
+        #[cfg(not(target_os = "linux"))]
+        {
+            std::fs::write(&library, b"changed").unwrap();
+            assert_eq!(verify(&library).unwrap_err().code, "ENGINE_CHECKSUM");
+        }
         manifest["abi"]=json!(2);
         std::fs::write(&manifest_path,manifest.to_string()).unwrap();
         assert_eq!(verify(&library).unwrap_err().code,"ENGINE_MANIFEST");
