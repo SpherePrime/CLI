@@ -8,6 +8,7 @@ import { useDocuments } from '../features/files/useDocuments'
 import { StartupScreen } from '../components/StartupScreen'
 import { UpdateScreen } from '../features/updates/UpdateScreen'
 import { Titlebar } from '../components/Titlebar'
+import { AmbientBackdrop } from '../components/AmbientBackdrop'
 import { AuthGate } from '../features/auth/AuthGate'
 import { I18nProvider, translate, useI18n } from '../i18n'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -573,6 +574,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   )
   return (
     <>
+      <AmbientBackdrop />
       {w.projectCreationOpen && <CreateProjectDialog workspace={navWorkspace} />}
       {pendingDesign && (
         <DesignHandoffDialog

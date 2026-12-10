@@ -1,3 +1,24 @@
+.titlebar {
+  margin: 8px 10px 2px;
+  border-radius: 18px;
+  background: linear-gradient(
+    96deg,
+    color-mix(in srgb, var(--accent) 16%, var(--glass-panel)) 0%,
+    var(--glass-panel) 24%,
+    var(--glass-panel) 100%
+  );
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme='light'] .titlebar {
+  background: linear-gradient(
+    96deg,
+    color-mix(in srgb, var(--accent) 8%, var(--glass-panel)) 0%,
+    var(--glass-panel) 26%,
+    var(--glass-panel) 100%
+  );
+}
 .app-shell > .sidebar,
 .app-shell > .project-rail,
 .app-shell > .inspector-rail,
@@ -16,15 +37,22 @@
 .project-flyout {
   background: var(--glass-panel);
 }
-.app-shell > .main-workspace,
+.app-shell > .main-workspace {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-theme='light'] .app-shell > .main-workspace {
+  background: color-mix(in srgb, var(--glass-main) 68%, transparent);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-rim);
+}
 .app-shell > .file-editor,
 .app-shell > .editor-loading {
-  background: var(--glass-main);
+  background: var(--glass-panel);
   border-color: var(--glass-edge);
   box-shadow: var(--glass-rim), var(--glass-shadow);
-}
-.app-shell > .main-workspace {
-  background: var(--glass-main);
+  backdrop-filter: var(--glass-blur);
 }
 .app-shell > :is(.project-rail, .inspector-rail) {
   background: var(--glass-rail);
@@ -66,9 +94,16 @@
 }
 .project-rail > .icon.active,
 .inspector-rail .inspector-tabs > button.active {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.05)),
+    color-mix(in srgb, var(--accent) 12%, transparent)
+  );
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--glass-edge-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 210, 175, 0.24),
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, var(--glass-edge)),
+    0 6px 18px var(--glow-soft);
 }
 .project-rail > .icon::before,
 .inspector-rail .inspector-tabs > button::before {
@@ -140,28 +175,50 @@
   transform: translateY(-1px);
 }
 .sidebar .project-card {
-  background: color-mix(in srgb, var(--text) 3%, transparent);
+  background: rgba(255, 255, 255, 0.035);
   border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .sidebar .project-card.active-group {
-  background: color-mix(in srgb, var(--text) 5%, transparent);
-  border-color: var(--glass-edge-strong);
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 15%, rgba(24, 19, 20, 0.66)),
+    rgba(22, 18, 20, 0.56) 68%
+  );
+  border-color: color-mix(in srgb, var(--accent) 56%, rgba(255, 214, 184, 0.34));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 184, 0.22),
+    0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 12px 30px color-mix(in srgb, var(--accent) 12%, rgba(0, 0, 0, 0.35));
+}
+:root[data-theme='light'] .sidebar .project-card {
+  background: rgba(255, 255, 255, 0.45);
+}
+:root[data-theme='light'] .sidebar .project-card.active-group {
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--accent) 9%, rgba(255, 255, 255, 0.85)),
+    rgba(255, 255, 255, 0.72) 70%
+  );
+  border-color: color-mix(in srgb, var(--accent) 44%, rgba(65, 55, 43, 0.16));
   box-shadow: var(--glass-rim);
 }
 .sidebar .session-row:not(.active):is(:hover, :focus-within) {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .sidebar .project-card:focus-within {
-  border-color: var(--glass-edge-strong);
+  border-color: color-mix(in srgb, var(--accent) 56%, var(--glass-edge-strong));
 }
 .sidebar .session-row.active {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--accent) 20%, transparent),
-    color-mix(in srgb, var(--accent) 6%, transparent) 85%
+    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.04)),
+    color-mix(in srgb, var(--accent) 11%, transparent) 92%
   );
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-edge));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 44%, rgba(255, 214, 184, 0.16));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 198, 0.16),
+    0 4px 14px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .sidebar .session-row.active .session-link {
   color: var(--text);

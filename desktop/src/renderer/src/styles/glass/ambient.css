@@ -1,0 +1,144 @@
+.ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--shell);
+}
+
+.titlebar,
+.app-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.ambient-layer {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: blur(78px);
+}
+
+.ambient-ribbon-amber {
+  background:
+    radial-gradient(52% 28% at 24% 38%, rgba(238, 114, 52, 0.44), rgba(212, 86, 36, 0.16) 46%, transparent 74%),
+    radial-gradient(46% 24% at 44% 72%, rgba(244, 146, 78, 0.34), rgba(186, 78, 34, 0.12) 48%, transparent 76%);
+  transform: rotate(-18deg) translate3d(-4%, 2%, 0) scale(1.06);
+  animation: ambient-amber-drift 22s ease-in-out infinite alternate;
+}
+
+.ambient-ribbon-plum {
+  background:
+    radial-gradient(46% 32% at 78% 48%, rgba(164, 68, 134, 0.36), rgba(98, 52, 148, 0.16) 46%, transparent 74%),
+    radial-gradient(34% 26% at 88% 30%, rgba(226, 118, 128, 0.22), transparent 70%);
+  transform: rotate(14deg) translate3d(4%, -2%, 0) scale(1.04);
+  animation: ambient-plum-drift 28s ease-in-out infinite alternate;
+}
+
+.ambient-orb-warm {
+  background:
+    radial-gradient(32% 22% at 14% 12%, rgba(255, 168, 102, 0.32), transparent 68%),
+    radial-gradient(28% 34% at 18% 58%, rgba(236, 118, 56, 0.26), transparent 72%);
+  animation: ambient-warm-pulse 18s ease-in-out infinite alternate;
+}
+
+.ambient-veil {
+  inset: -30%;
+  filter: blur(96px);
+  opacity: 0.42;
+  background:
+    conic-gradient(
+      from 210deg at 52% 52%,
+      transparent 0deg,
+      rgba(242, 132, 68, 0.22) 55deg,
+      transparent 130deg,
+      rgba(154, 70, 144, 0.22) 225deg,
+      transparent 310deg,
+      transparent 360deg
+    );
+  animation: ambient-veil-rotate 38s linear infinite;
+}
+
+:root[data-theme='light'] .ambient-ribbon-amber {
+  background:
+    radial-gradient(52% 28% at 24% 38%, rgba(235, 138, 86, 0.24), transparent 72%),
+    radial-gradient(46% 24% at 44% 72%, rgba(242, 168, 112, 0.18), transparent 74%);
+}
+
+:root[data-theme='light'] .ambient-ribbon-plum {
+  background:
+    radial-gradient(46% 32% at 78% 48%, rgba(168, 102, 168, 0.18), transparent 72%),
+    radial-gradient(34% 26% at 88% 30%, rgba(232, 146, 152, 0.14), transparent 70%);
+}
+
+:root[data-theme='light'] .ambient-orb-warm {
+  background:
+    radial-gradient(32% 22% at 14% 12%, rgba(255, 184, 128, 0.22), transparent 68%),
+    radial-gradient(28% 34% at 18% 58%, rgba(238, 144, 96, 0.16), transparent 72%);
+}
+
+:root[data-theme='light'] .ambient-veil {
+  opacity: 0.24;
+}
+
+@keyframes ambient-amber-drift {
+  0% {
+    transform: rotate(-18deg) translate3d(-5%, 3%, 0) scale(1.04);
+    opacity: 0.88;
+  }
+  50% {
+    transform: rotate(-12deg) translate3d(3%, -4%, 0) scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-22deg) translate3d(6%, 5%, 0) scale(1.06);
+    opacity: 0.92;
+  }
+}
+
+@keyframes ambient-plum-drift {
+  0% {
+    transform: rotate(14deg) translate3d(5%, -3%, 0) scale(1.02);
+    opacity: 0.82;
+  }
+  50% {
+    transform: rotate(8deg) translate3d(-4%, 4%, 0) scale(1.1);
+    opacity: 0.96;
+  }
+  100% {
+    transform: rotate(19deg) translate3d(-2%, -5%, 0) scale(1.06);
+    opacity: 0.86;
+  }
+}
+
+@keyframes ambient-warm-pulse {
+  0% {
+    transform: translate3d(-2%, -2%, 0) scale(0.98);
+    opacity: 0.76;
+  }
+  100% {
+    transform: translate3d(3%, 4%, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes ambient-veil-rotate {
+  from {
+    transform: rotate(0deg) scale(1.05);
+  }
+  to {
+    transform: rotate(360deg) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-layer {
+    animation: none;
+  }
+}
+
+:root[data-motion='reduced'] .ambient-layer {
+  animation: none;
+}
