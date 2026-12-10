@@ -155,11 +155,20 @@
   border-color: var(--glass-edge-strong);
 }
 .sidebar .session-row.active {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  border-color: var(--glass-edge);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent) 85%
+  );
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-edge));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 10%, transparent);
 }
 .sidebar .session-row.active .session-link {
+  color: var(--text);
   font-weight: 650;
+}
+.sidebar .session-row.active .session-link > svg:first-child {
+  color: var(--accent);
 }
 .sidebar .project-card .project-symbol {
   box-shadow: inset 0 1px var(--ui-highlight);

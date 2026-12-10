@@ -301,7 +301,6 @@
   align-self: center;
 }
 .conversation-inner {
-  max-width: min(760px, 100%);
   padding-block: 32px 48px;
 }
 .message-body {

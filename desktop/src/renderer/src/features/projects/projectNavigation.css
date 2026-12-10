@@ -87,9 +87,10 @@
 .sidebar .project-card {
   margin: 0;
   min-width: 0;
+  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--surface) 36%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 44%, transparent);
 }
 .sidebar .project-card.active-group {
   border-color: var(--glass-edge-strong);
@@ -214,6 +215,7 @@
   opacity: 1;
 }
 .project-chat-area {
+  min-width: 0;
   padding: 0 7px 8px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
@@ -232,23 +234,31 @@
   color: var(--secondary);
 }
 .project-chat-list {
+  min-width: 0;
+  max-width: 100%;
   border-left: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   margin-left: 10px;
   padding-left: 8px;
 }
 .sidebar .project-card .session-row {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow: hidden;
   margin: 2px 0;
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .sidebar .project-card .session-link {
-  padding: 10px 5px 10px 7px;
+  padding: 9px 6px 9px 8px;
   gap: 7px;
   min-height: 36px;
 }
 .sidebar .session-row.active::before {
-  left: -10px;
-  width: 2px;
-  inset-block: 10px;
+  left: 0;
+  width: 3px;
+  inset-block: 7px;
+  border-radius: 0 3px 3px 0;
 }
 .sidebar .session-row:not(.active):hover {
   background: color-mix(in srgb, var(--hover) 60%, transparent);

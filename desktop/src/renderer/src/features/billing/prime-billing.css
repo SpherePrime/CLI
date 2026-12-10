@@ -282,18 +282,24 @@
 }
 
 .prime-billing-plan-card {
+  --plan-accent: var(--accent);
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 18px;
-  padding: clamp(18px, 2.4vw, 24px);
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface) 96%, var(--raised)),
-    var(--surface)
-  );
+  padding: clamp(20px, 2.4vw, 26px);
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--plan-accent) 24%, var(--glass-edge-strong));
+  background:
+    radial-gradient(240px 160px at 88% -8%, color-mix(in srgb, var(--plan-accent) 18%, transparent), transparent 72%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--plan-accent) 6%, var(--glass-float)),
+      color-mix(in srgb, var(--surface) 88%, var(--glass-panel)) 58%
+    );
+  box-shadow:
+    var(--glass-rim),
+    0 16px 36px color-mix(in srgb, #000 24%, transparent);
   overflow: hidden;
   transition:
     border-color 180ms ease,
@@ -301,20 +307,55 @@
     box-shadow 200ms ease;
 }
 
+.prime-billing-plan-card[data-plan='plus'] {
+  --plan-accent: #38bdf8;
+}
+
+.prime-billing-plan-card[data-plan='pro'],
+.prime-billing-plan-card.is-recommended {
+  --plan-accent: var(--accent);
+}
+
+.prime-billing-plan-card[data-plan='ultra'] {
+  --plan-accent: #a78bfa;
+}
+
 .prime-billing-plan-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
+  border-color: color-mix(in srgb, var(--plan-accent) 62%, var(--glass-edge-strong));
   transform: translateY(-4px);
-  box-shadow: 0 20px 44px color-mix(in srgb, #000 22%, transparent);
+  box-shadow:
+    var(--glass-rim),
+    0 22px 46px color-mix(in srgb, var(--plan-accent) 18%, transparent);
 }
 
 .prime-billing-plan-card.is-recommended {
-  border-color: color-mix(in srgb, var(--accent) 72%, var(--border));
+  border-color: color-mix(in srgb, var(--plan-accent) 72%, var(--glass-edge-strong));
   background:
-    radial-gradient(280px 180px at 100% 0%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 65%),
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface) 48%);
+    radial-gradient(280px 180px at 90% 0%, color-mix(in srgb, var(--plan-accent) 26%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--plan-accent) 11%, var(--glass-float)), var(--glass-panel) 54%);
   box-shadow:
-    0 20px 48px color-mix(in srgb, var(--accent) 14%, transparent),
-    inset 0 1px 0 color-mix(in srgb, var(--accent) 32%, transparent);
+    var(--glass-rim),
+    0 22px 48px color-mix(in srgb, var(--plan-accent) 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--plan-accent) 34%, transparent);
+}
+
+.prime-billing-plan-card .prime-billing-plan-highlight {
+  border-color: color-mix(in srgb, var(--plan-accent) 34%, var(--glass-edge));
+  background: color-mix(in srgb, var(--plan-accent) 12%, var(--glass-inset));
+}
+
+.prime-billing-plan-card .prime-billing-plan-highlight svg {
+  color: var(--plan-accent);
+}
+
+.prime-billing-plan-card .prime-billing-select-btn:not(.is-primary) {
+  border-color: color-mix(in srgb, var(--plan-accent) 36%, var(--glass-edge-strong));
+  background: color-mix(in srgb, var(--plan-accent) 12%, var(--glass-float));
+}
+
+.prime-billing-plan-card .prime-billing-select-btn:not(.is-primary):hover {
+  border-color: color-mix(in srgb, var(--plan-accent) 68%, transparent);
+  background: color-mix(in srgb, var(--plan-accent) 22%, var(--glass-float));
 }
 
 .prime-billing-plan-head {
@@ -888,24 +929,15 @@
   .prime-billing-container > .prime-billing-hero { animation: none; }
 }
 
-@media (min-width: 1060px) {
-  .prime-billing-container .prime-billing-grid { grid-template-columns: minmax(0, 1fr); }
-  .prime-billing-grid .prime-billing-plan-card {
-    display: grid;
-    grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.4fr) minmax(140px, 0.65fr);
-    align-items: center;
-    column-gap: clamp(18px, 3vw, 40px);
-    padding: 18px clamp(18px, 3vw, 34px);
+@media (min-width: 980px) {
+  .prime-billing-container .prime-billing-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
   }
   .prime-billing-grid .prime-billing-plan-card.is-recommended {
-    border-top-width: 1px;
-    border-inline-start: 4px solid var(--accent);
+    transform: translateY(-3px);
   }
-  .prime-billing-grid .prime-billing-plan-features {
-    margin: 0;
-    padding: 8px 0 8px clamp(14px, 2vw, 28px);
-    border: 0;
-    border-inline-start: 1px solid var(--glass-edge);
+  .prime-billing-grid .prime-billing-plan-card.is-recommended:hover {
+    transform: translateY(-6px);
   }
-  .prime-billing-grid .prime-billing-plan-card > button { margin: 0; }
 }

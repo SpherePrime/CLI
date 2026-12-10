@@ -31,7 +31,7 @@ export function panelGeometry(
   )
   const inspectorOpen = inspectorResizable && !inspectorCollapsed
   const inspector = inspectorOpen ? Math.max(280, Math.min(inspectorMax, inspectorWidth)) : 0
-  const sidebarCandidate = Math.max(210, Math.min(400, sidebarWidth))
+  const sidebarCandidate = Math.max(230, Math.min(420, sidebarWidth))
   const sidebarFits =
     width -
       railsWidth -

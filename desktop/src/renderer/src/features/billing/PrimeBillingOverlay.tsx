@@ -366,6 +366,7 @@ export function PrimeBillingOverlay({
                     return (
                       <article
                         key={plan.id}
+                        data-plan={plan.id.toLowerCase()}
                         className={`prime-billing-plan-card${plan.recommended ? ' is-recommended' : ''}${isCurrent ? ' is-current' : ''}`}
                       >
                         <div className="prime-billing-plan-head">
