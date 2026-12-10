@@ -129,7 +129,8 @@ pub fn install_main_webview_permissions(app: &tauri::AppHandle) {
     #[cfg(target_os = "linux")]
     {
         use webkit2gtk::{
-            glib::Cast, PermissionRequestExt, UserMediaPermissionRequest, WebViewExt,
+            glib::Cast, PermissionRequestExt, UserMediaPermissionRequest,
+            UserMediaPermissionRequestExt, WebViewExt,
         };
 
         if let Err(error) = webview.with_webview(|platform| {

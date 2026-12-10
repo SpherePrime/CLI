@@ -1,4 +1,6 @@
-use crate::error::{HostError, HostResult};
+#[cfg(windows)]
+use crate::error::HostError;
+use crate::error::HostResult;
 
 #[cfg(windows)]
 pub struct ProcessTree {

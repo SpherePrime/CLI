@@ -1,5 +1,7 @@
 use crate::error::HostResult;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(any(target_os = "windows", test))]
+use std::path::PathBuf;
 
 pub fn in_file_manager(target: &Path) -> HostResult<()> {
     #[cfg(target_os = "windows")]
