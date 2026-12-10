@@ -33,7 +33,13 @@ import {
   workbenchHeightBounds
 } from './workbenchHeight'
 
-export type WorkbenchView = 'terminal' | 'automations' | 'teams' | 'launch' | 'github' | 'windows'
+export type WorkbenchView =
+  | 'terminal'
+  | 'automations'
+  | 'teams'
+  | 'launch'
+  | 'github'
+  | 'windows'
 
 const minimumConversation = 120
 
@@ -54,9 +60,7 @@ export function WorkbenchDock({
 }) {
   const { t } = useI18n()
   const [height, setHeight] = useState(() =>
-    clampWorkbenchHeight(
-      w.preferences.workbenchHeight ?? defaultWorkbenchHeight(window.innerHeight)
-    )
+    clampWorkbenchHeight(w.preferences.workbenchHeight ?? defaultWorkbenchHeight(window.innerHeight))
   )
   const [availableHeight, setAvailableHeight] = useState(340)
   const [headerHost, setHeaderHost] = useState<HTMLDivElement | null>(null)
@@ -75,7 +79,9 @@ export function WorkbenchDock({
   }, [w.preferences.workbenchHeight])
   const persistHeight = useCallback(
     (next: number) => {
-      void w.savePreferences({ workbenchHeight: clampWorkbenchHeight(next) }).catch(w.errorHandler)
+      void w
+        .savePreferences({ workbenchHeight: clampWorkbenchHeight(next) })
+        .catch(w.errorHandler)
     },
     [w.savePreferences, w.errorHandler]
   )
@@ -223,9 +229,6 @@ export function WorkbenchDock({
         />
       )}
       <header className="workbench-navigation">
-        <div className="workbench-caption" aria-hidden="true">
-          <span>{t('Инструменты проекта')}</span>
-        </div>
         <nav className="workbench-tabs" role="tablist" aria-label={t('Инструменты проекта')}>
           {tabs.map(({ id, label, icon: Icon }) => (
             <button

@@ -514,13 +514,10 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     if (!el || el.hidden) return
     if (!el.value) {
       el.style.height = ''
-      el.style.overflowY = 'hidden'
       return
     }
     el.style.height = 'auto'
-    const nextHeight = el.scrollHeight
-    el.style.height = `${Math.min(260, nextHeight)}px`
-    el.style.overflowY = nextHeight > 260 ? 'auto' : 'hidden'
+    el.style.height = `${Math.min(220, el.scrollHeight)}px`
   }
   useLayoutEffect(() => {
     syncTextareaHeight()
@@ -618,13 +615,11 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             {attachments.map((item) => (
               <span key={item.id} className={item.preview ? 'attachment-image' : ''}>
                 {item.preview ? (
-                  <img src={item.preview} alt="" />
+                  <img src={item.preview} alt={item.name} />
                 ) : (
-                  <Paperclip size={12} aria-hidden="true" />
+                  <Paperclip size={12} />
                 )}
-                <span className="attachment-chip-name" title={item.name}>
-                  {item.name}
-                </span>
+                {item.name}
                 <button
                   className="icon small"
                   aria-label={t('Удалить вложение')}
@@ -814,9 +809,6 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
                 onClick={() => void submit()}
               >
                 {sending ? <LoaderCircle size={17} className="spin" /> : <ArrowUp size={18} />}
-                <span className="composer-send-label" aria-hidden="true">
-                  {t('Отправить')}
-                </span>
               </button>
             )}
           </div>

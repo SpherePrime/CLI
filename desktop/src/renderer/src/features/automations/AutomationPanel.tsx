@@ -99,7 +99,7 @@ function AutomationWorkspace({ root, api, subscribe, onError, onOpenRun }: Props
     }
   }
   return (
-    <div className="automation-panel automation-scheduler" aria-label={t('Автоматизации')}>
+    <div className="automation-panel" aria-label={t('Автоматизации')}>
       <header className="automation-header">
         <div>
           <Clock3 size={17} aria-hidden="true" />

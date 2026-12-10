@@ -42,9 +42,7 @@ function parseTooltip(raw: string): ParsedTooltip {
   let title = head
   let status: ParsedTooltip['status']
   const colonIdx = head.indexOf(':')
-  const isWindowsDrivePath = colonIdx === 1 && (head[2] === '\\' || head[2] === '/')
-  const isUrlScheme = colonIdx > 0 && head.slice(colonIdx + 1, colonIdx + 3) === '//'
-  if (colonIdx > 0 && colonIdx < head.length - 1 && !isWindowsDrivePath && !isUrlScheme) {
+  if (colonIdx > 0 && colonIdx < head.length - 1) {
     const left = head.slice(0, colonIdx).trim()
     const right = head.slice(colonIdx + 1).trim()
     const lower = right.toLowerCase()

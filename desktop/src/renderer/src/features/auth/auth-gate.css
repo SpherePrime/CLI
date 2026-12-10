@@ -49,6 +49,7 @@
 .auth-gate-orb {
   position: absolute;
   border-radius: 50%;
+  will-change: transform;
 }
 
 .auth-gate-orb-copper {
@@ -62,6 +63,7 @@
     color-mix(in srgb, var(--accent) 8%, transparent) 44%,
     transparent 72%
   );
+  animation: auth-orb-drift-a 20s ease-in-out infinite alternate;
 }
 
 .auth-gate-orb-slate {
@@ -75,6 +77,7 @@
     color-mix(in srgb, var(--accent) 6%, transparent) 46%,
     transparent 74%
   );
+  animation: auth-orb-drift-b 24s ease-in-out infinite alternate;
 }
 
 :root[data-theme='light'] .auth-gate-orb-copper {
@@ -139,6 +142,7 @@
     color-mix(in srgb, var(--accent-strong) 34%, transparent) 0%,
     transparent 72%
   );
+  animation: auth-aura-breathe 3.8s ease-in-out infinite;
 }
 
 .auth-gate-ring {
@@ -432,7 +436,7 @@
     transparent 100%
   );
   opacity: 0.72;
-  animation: auth-specular-sweep 6.4s var(--auth-ease) 1;
+  animation: auth-specular-sweep 6.4s var(--auth-ease) infinite;
 }
 
 .auth-gate-card.is-busy::before {
@@ -1594,17 +1598,4 @@
   .auth-gate-secondary:active:not(:disabled) {
     transform: none;
   }
-}
-
-.auth-gate .auth-gate-editorial {
-  padding: clamp(20px, 4vw, 46px);
-  border: 1px solid var(--glass-edge);
-  border-radius: 24px;
-  background: linear-gradient(140deg, var(--glow-soft), transparent 66%), var(--glass-panel);
-  box-shadow: var(--glass-rim);
-}
-.auth-gate .auth-gate-stage { width: min(1120px, 100%); }
-.auth-gate .auth-gate-card { border-top: 3px solid var(--accent); }
-@media (max-width: 760px) {
-  .auth-gate .auth-gate-editorial { padding: 20px; }
 }

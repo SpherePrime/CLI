@@ -1,6 +1,5 @@
 export const panelGutter = 8
 export const railWidth = 48
-export const navigationRailWidth = 48
 const minimumChat = 360
 const minimumChatWithInspector = 460
 
@@ -16,25 +15,22 @@ export function panelGeometry(
 ) {
   const editorSpace = editorVisible ? 300 + panelGutter : 0
   const compact = width < 1050
-  const leftRailWidth = compact ? railWidth : navigationRailWidth
-  const railsWidth =
-    (sidebarVisible ? leftRailWidth + panelGutter : 0) +
-    (inspectorVisible ? railWidth + panelGutter : 0)
+  const rails = (sidebarVisible ? 1 : 0) + (inspectorVisible ? 1 : 0)
   const sidebarResizable = sidebarVisible && !compact
   const inspectorResizable = inspectorVisible && !compact
   const inspectorMax = Math.max(
     280,
     width -
-      railsWidth -
+      rails * (railWidth + panelGutter) -
       panelGutter -
       (editorVisible ? 300 + editorSpace : minimumChatWithInspector)
   )
   const inspectorOpen = inspectorResizable && !inspectorCollapsed
   const inspector = inspectorOpen ? Math.max(280, Math.min(inspectorMax, inspectorWidth)) : 0
-  const sidebarCandidate = Math.max(230, Math.min(420, sidebarWidth))
+  const sidebarCandidate = Math.max(210, Math.min(400, sidebarWidth))
   const sidebarFits =
     width -
-      railsWidth -
+      rails * (railWidth + panelGutter) -
       sidebarCandidate -
       panelGutter -
       editorSpace -
@@ -42,16 +38,16 @@ export function panelGeometry(
     minimumChat
   const sidebarOpen = sidebarResizable && !sidebarCollapsed && sidebarFits
   const sidebar = sidebarOpen ? sidebarCandidate : 0
-  const rail = (base: number, open: boolean, resizable: boolean) =>
-    `${resizable && !open ? base : base + panelGutter}px`
+  const rail = (open: boolean, resizable: boolean) =>
+    `${resizable && !open ? railWidth : railWidth + panelGutter}px`
   const columns = [
-    sidebarVisible ? rail(leftRailWidth, sidebarOpen, sidebarResizable) : '',
+    sidebarVisible ? rail(sidebarOpen, sidebarResizable) : '',
     sidebarOpen ? `${sidebar}px` : '',
     sidebarResizable ? `${panelGutter}px` : '',
     'minmax(0, 1fr)',
     inspectorResizable ? `${panelGutter}px` : '',
     inspectorOpen ? `${inspector}px` : '',
-    inspectorVisible ? rail(railWidth, inspectorOpen, inspectorResizable) : ''
+    inspectorVisible ? rail(inspectorOpen, inspectorResizable) : ''
   ]
     .filter(Boolean)
     .join(' ')
@@ -67,7 +63,7 @@ export function panelGeometry(
     inspectorWithSidebarMax: Math.max(
       280,
       width -
-        railsWidth -
+        rails * (railWidth + panelGutter) -
         sidebarCandidate -
         panelGutter * 2 -
         minimumChat -
@@ -84,10 +80,9 @@ export function chatCenterShift(
   editorVisible: boolean
 ) {
   if (editorVisible) return 0
-  const side = (visible: boolean, panel: number, base: number) =>
-    visible ? base + panelGutter + (panel ? panel + panelGutter : 0) : 0
+  const side = (visible: boolean, panel: number) =>
+    visible ? railWidth + panelGutter + (panel ? panel + panelGutter : 0) : 0
   return Math.round(
-    (side(inspectorVisible, layout.inspector, railWidth) -
-      side(sidebarVisible, layout.sidebar, layout.compact ? railWidth : navigationRailWidth)) / 2
+    (side(inspectorVisible, layout.inspector) - side(sidebarVisible, layout.sidebar)) / 2
   )
 }

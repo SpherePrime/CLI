@@ -119,7 +119,7 @@ export function useWorkspace() {
     recent: [],
     pinned: [],
     drafts: {},
-    sidebarWidth: 280,
+    sidebarWidth: 256,
     inspectorWidth: 350,
     workbenchHeight: 340
   })

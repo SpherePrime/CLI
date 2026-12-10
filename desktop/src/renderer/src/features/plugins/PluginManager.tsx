@@ -3,8 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Mic, Puzzle, RefreshCw, Check, LoaderCircle } from 'lucide-react'
 import { Modal } from '../../components/Modal'
 import type { Workspace } from '../../app/useWorkspace'
-import './plugins.css'
-
 export function PluginManager({
   workspace: w,
   close
@@ -58,7 +56,7 @@ export function PluginManager({
     }
   }, [w.project?.id])
   return (
-    <Modal title={t('Плагины Prime')} close={close} className="plugins-modal">
+    <Modal title={t('Плагины Prime')} close={close}>
       <p className="muted">
         {t('Дополнительные возможности встроенного CLI. Плагины устанавливаются по вашему выбору.')}
       </p>

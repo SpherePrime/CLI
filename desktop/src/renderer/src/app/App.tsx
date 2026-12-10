@@ -1,6 +1,6 @@
 import { PanelBoundary } from '../components/PanelBoundary'
 import { CreateProjectDialog } from '../features/projects/CreateProjectDialog'
-import { chatCenterShift, navigationRailWidth, panelGeometry, panelGutter, railWidth } from './panelGeometry'
+import { chatCenterShift, panelGeometry, panelGutter, railWidth } from './panelGeometry'
 import { useLayoutWidth } from './useLayoutWidth'
 import { ProjectRail } from '../features/projects/ProjectRail'
 import { projectName as projectLabel } from '../features/projects/projectName'
@@ -8,7 +8,6 @@ import { useDocuments } from '../features/files/useDocuments'
 import { StartupScreen } from '../components/StartupScreen'
 import { UpdateScreen } from '../features/updates/UpdateScreen'
 import { Titlebar } from '../components/Titlebar'
-import { AmbientBackdrop } from '../components/AmbientBackdrop'
 import { AuthGate } from '../features/auth/AuthGate'
 import { I18nProvider, translate, useI18n } from '../i18n'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -574,7 +573,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   )
   return (
     <>
-      <AmbientBackdrop />
       {w.projectCreationOpen && <CreateProjectDialog workspace={navWorkspace} />}
       {pendingDesign && (
         <DesignHandoffDialog
@@ -609,7 +607,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
         className={`app-shell ${showSidebar ? '' : 'hide-sidebar'} ${showInspector ? '' : 'hide-inspector'} ${showEditor ? 'has-editor' : ''} ${focusMode ? 'focus-mode' : ''} ${isDesigner ? 'designer-mode' : ''} ${isCustomAgents ? 'custom-agents-mode' : ''} ${layout.compact ? 'compact-layout' : ''}`}
         style={
           {
-            '--navigation-rail-width': `${layout.compact ? railWidth : navigationRailWidth}px`,
             '--sidebar-width': widths.sidebar + 'px',
             '--editor-fraction': `${editorFraction}fr`,
             '--inspector-width': widths.inspector + 'px',
@@ -617,7 +614,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             '--layout-zoom': zoom,
             zoom,
             gridTemplateColumns: isCustomAgents
-              ? `${(layout.compact ? railWidth : navigationRailWidth) + panelGutter}px minmax(0, 1fr)`
+              ? `${railWidth + panelGutter}px minmax(0, 1fr)`
               : layout.columns +
                 (showEditor && !layout.compact
                   ? ` ${panelGutter}px minmax(0, var(--editor-fraction))`

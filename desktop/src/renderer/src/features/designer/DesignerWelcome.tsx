@@ -57,46 +57,40 @@ export function DesignerWelcome({
   ]
 
   return (
-    <section className="welcome designer-welcome" aria-labelledby="designer-welcome-title">
+    <section className="welcome designer-welcome">
       <div className="welcome-content">
-        <header className="designer-stage">
-          <div className="designer-stage-copy">
-            <div className="eyebrow">
-              <Palette size={14} aria-hidden="true" />
-              {t('СТУДИЯ ДИЗАЙНА')}
-            </div>
-            <h1 id="designer-welcome-title">
-              {t('От идеи до макета.')}
-              <br />
-              <em>{t('И сразу в код.')}</em>
-            </h1>
-            <p>{t('Продумывайте интерфейсы, визуальные системы и иллюстрации в отдельном пространстве.')}</p>
-            <div className="welcome-actions">
-              <button
-                className="primary open-project"
-                disabled={w.loading || w.info.runtime !== 'ready'}
-                onClick={() => void w.newDesignerChat()}
-              >
-                <Palette size={16} aria-hidden="true" />
-                {t('Новый дизайн')}
-              </button>
-              <button className="welcome-command" onClick={openCommands}>
-                {t('Быстрые действия')}
-                <kbd>{shortcutLabel(shortcuts.commands)}</kbd>
-              </button>
-            </div>
-          </div>
-          <div className="designer-stage-specimen" aria-hidden="true">
-            <svg viewBox="0 0 240 180" fill="none">
-              <path className="specimen-guides" d="M26 50H216M26 130H216M78 20V160M163 20V160M26 90H216M120 20V160" />
-              <path className="specimen-frame" d="M78 50H163V130H78Z" />
-              <path className="specimen-mark" d="M84 118L108 65M109 118L133 65M134 118L158 65" />
-              <path className="specimen-handles" d="M76 48h4v4h-4zM161 48h4v4h-4zM76 128h4v4h-4zM161 128h4v4h-4z" />
-              <path className="specimen-cursor" d="M173 113v24l7-7 9 2z" />
-            </svg>
-          </div>
-        </header>
-        <div className="starter-grid designer-templates">
+        <div className="welcome-wordmark designer-wordmark">
+          <Palette size={22} />
+        </div>
+        <div className="eyebrow">{t('СТУДИЯ ДИЗАЙНА')}</div>
+        <h1>
+          {t('От идеи до макета.')}
+          <br />
+          <em>{t('И сразу в код.')}</em>
+        </h1>
+        <p>
+          {t('Продумывайте интерфейсы, визуальные системы и иллюстрации в отдельном пространстве.')}{' '}
+          <span className="designer-welcome-note">
+            {t('Любая модель может обсуждать концепцию и генерировать изображения через')}{' '}
+            <code>generate_image</code>.{' '}
+            {t('Готовый вариант можно в один клик передать в проект.')}
+          </span>
+        </p>
+        <div className="welcome-actions">
+          <button
+            className="primary open-project"
+            disabled={w.loading || w.info.runtime !== 'ready'}
+            onClick={() => void w.newDesignerChat()}
+          >
+            <Palette size={16} />
+            {t('Новый дизайн')}
+          </button>
+          <button className="welcome-command" onClick={openCommands}>
+            {t('Быстрые действия')}
+            <kbd>{shortcutLabel(shortcuts.commands)}</kbd>
+          </button>
+        </div>
+        <div className="starter-grid">
           {starters.map((item, index) => (
             <button
               key={item.title}
@@ -106,11 +100,11 @@ export function DesignerWelcome({
               }
             >
               <span className="starter-icon">
-                <item.icon size={19} aria-hidden="true" />
+                <item.icon size={19} />
               </span>
               <strong>{item.title}</strong>
               <span>{item.description}</span>
-              <ArrowUpRight className="starter-arrow" size={15} aria-hidden="true" />
+              <ArrowUpRight className="starter-arrow" size={15} />
             </button>
           ))}
         </div>

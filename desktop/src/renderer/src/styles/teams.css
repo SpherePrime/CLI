@@ -31,7 +31,7 @@
 .team-task.is-starting .team-task-dot,
 .team-task.is-running .team-task-dot {
   background: var(--accent);
-  animation: team-pulse 1.4s ease-in-out 2;
+  animation: team-pulse 1.4s ease-in-out infinite;
 }
 .team-task.is-completed .team-task-dot {
   background: var(--green);
@@ -64,8 +64,6 @@
 }
 .team-task-actions {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 4px;
 }
 .team-panel .team-task-actions button {
@@ -78,7 +76,6 @@
 }
 .team-editor-task {
   position: relative;
-  min-width: 0;
   display: grid;
   gap: 6px;
   margin: 0;
@@ -103,41 +100,6 @@
     opacity: 0.35;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .team-task-dot {
-    animation: none;
-  }
-}
 [data-motion='reduced'] .team-task-dot {
   animation: none !important;
-}
-
-.team-panel > .automation-header {
-  padding: 18px 20px;
-  background: linear-gradient(120deg, var(--glow-soft), var(--glass-panel) 75%);
-}
-.team-panel > .automation-header h2 { font-size: 23px; }
-.team-panel .team-card {
-  padding: 0;
-  border-radius: 15px;
-  background: var(--glass-panel);
-  overflow: hidden;
-  animation: glass-rise 350ms var(--ease-out) backwards;
-}
-.team-panel .team-card > :is(.automation-rule-heading, .automation-rule-prompt, .team-tasks, .automation-actions) {
-  margin-inline: 15px;
-}
-.team-panel .team-card > .automation-rule-heading {
-  margin-inline: 0;
-  padding: 15px;
-  border-bottom: 1px solid var(--glass-edge);
-  background: linear-gradient(105deg, var(--glow-soft), transparent 75%);
-}
-.team-panel .team-card > .automation-actions { padding-bottom: 12px; }
-.team-panel .team-task { border-inline-start: 2px solid var(--glass-edge); }
-.team-panel .team-task.is-running { border-inline-start-color: var(--accent); }
-
-:root[data-motion="reduced"] .team-panel .team-card { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .team-panel .team-card { animation: none; }
 }

@@ -1,53 +1,3 @@
-.project-navigation-header {
-  display: grid;
-  gap: 12px;
-  margin: 4px 0 14px;
-  padding: 10px;
-  border: 1px solid var(--glass-edge-strong);
-  border-radius: 14px;
-  background: var(--glass-inset);
-  box-shadow: var(--glass-rim);
-}
-.sidebar .project-navigation-header .navigation-caption {
-  margin: 0;
-  gap: 4px;
-}
-.navigation-caption .project-navigation-title {
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.045em;
-}
-.project-navigation-title > svg {
-  flex-shrink: 0;
-  color: var(--secondary);
-}
-.sidebar .project-navigation-header .project-search-box {
-  margin: 0;
-  background: var(--glass-float);
-}
-.project-navigation-header .section-caption-actions {
-  gap: 2px;
-}
-.project-navigation-header .section-caption-actions .icon {
-  border-radius: 7px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) .project-navigation-header {
-    animation: glass-rise 240ms var(--ease-out) both;
-  }
-  :root:not([data-motion='reduced']) .project-navigation-title > svg,
-  :root:not([data-motion='reduced']) .project-symbol > svg {
-    transition: transform 200ms var(--ease-out);
-  }
-  :root:not([data-motion='reduced']) .project-navigation-header:focus-within .project-navigation-title > svg {
-    transform: translateX(2px);
-  }
-  :root:not([data-motion='reduced']) .project-heading:hover .project-symbol > svg {
-    transform: translateY(-2px);
-  }
-}
-
 .sidebar .navigation-caption {
   margin: 18px 4px 10px;
   letter-spacing: 1.1px;
@@ -87,17 +37,16 @@
 .sidebar .project-card {
   margin: 0;
   min-width: 0;
-  overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--surface) 44%, transparent);
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--surface) 36%, transparent);
 }
 .sidebar .project-card.active-group {
-  border-color: var(--glass-edge-strong);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 .sidebar .project-card:has(.project-heading:hover) {
-  border-color: var(--glass-edge-strong);
+  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
 }
 .sidebar .project-card:has(.project-item:focus-visible),
 .sidebar .session-row:has(.session-link:focus-visible) {
@@ -121,9 +70,9 @@
   background: color-mix(in srgb, var(--hover) 55%, transparent);
 }
 .sidebar .project-card .project-item {
-  padding: 7px 5px;
-  gap: 9px;
-  min-height: 46px;
+  padding: 5px 4px;
+  gap: 8px;
+  min-height: 42px;
   border-radius: 8px;
   overflow: hidden;
 }
@@ -132,9 +81,9 @@
   background: transparent;
 }
 .sidebar .project-card .project-symbol {
-  flex: 0 0 30px;
-  width: 30px;
-  height: 30px;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   border-radius: 8px;
@@ -144,8 +93,8 @@
   overflow: visible;
 }
 .sidebar .active-group .project-symbol {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
-  color: var(--text);
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 .project-connection {
   position: absolute;
@@ -215,7 +164,6 @@
   opacity: 1;
 }
 .project-chat-area {
-  min-width: 0;
   padding: 0 7px 8px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
@@ -234,31 +182,23 @@
   color: var(--secondary);
 }
 .project-chat-list {
-  min-width: 0;
-  max-width: 100%;
   border-left: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   margin-left: 10px;
   padding-left: 8px;
 }
 .sidebar .project-card .session-row {
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
   margin: 2px 0;
-  border-radius: 8px;
+  border-radius: 7px;
 }
 .sidebar .project-card .session-link {
-  padding: 9px 6px 9px 8px;
+  padding: 10px 5px 10px 7px;
   gap: 7px;
   min-height: 36px;
 }
 .sidebar .session-row.active::before {
-  left: 0;
-  width: 3px;
-  inset-block: 7px;
-  border-radius: 0 3px 3px 0;
+  left: -10px;
+  width: 2px;
+  inset-block: 10px;
 }
 .sidebar .session-row:not(.active):hover {
   background: color-mix(in srgb, var(--hover) 60%, transparent);

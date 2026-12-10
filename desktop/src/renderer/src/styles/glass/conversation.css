@@ -1,64 +1,31 @@
 .composer {
-  background: linear-gradient(160deg, rgba(28, 24, 27, 0.64), rgba(18, 16, 19, 0.72));
-  border-color: rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    var(--glass-shadow-float);
+  background: var(--glass-float);
+  border-color: var(--glass-edge-strong);
+  border-radius: 22px;
+  box-shadow: var(--glass-rim), var(--glass-shadow-float);
   backdrop-filter: var(--glass-blur-strong);
 }
-:root[data-theme='light'] .composer {
-  background: linear-gradient(155deg, var(--glass-float), var(--glass-solid));
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float);
-}
-.composer textarea::placeholder {
-  color: var(--secondary);
-}
 .composer:focus-within:not(.recording) {
-  border-color: color-mix(in srgb, var(--accent) 44%, rgba(255, 255, 255, 0.18));
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-edge));
   box-shadow:
-    inset 0 1px 0 rgba(255, 224, 200, 0.18),
+    var(--glass-rim),
     var(--glass-shadow-float),
-    0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+    0 0 0 4px var(--glow-soft),
+    0 0 40px var(--glow-soft);
 }
 .composer .send:not(.stop) {
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--accent-gradient);
   color: var(--on-accent);
   box-shadow:
     inset 0 1px #ffffff45,
-    0 6px 20px color-mix(in srgb, var(--accent) 34%, transparent);
-  transition: box-shadow 170ms ease, transform 170ms var(--ease-out), background 170ms ease;
-}
-.composer .send:not(:disabled) svg {
-  transition: transform 170ms var(--ease-out);
-}
-.composer .send:not(.stop):not(:disabled):hover svg {
-  transform: translateY(var(--send-icon-lift, -2px));
-}
-.composer .send:not(.stop):not(:disabled) {
-  animation: var(--chat-entry, chat-surface-in) 180ms var(--ease-out);
-}
-.composer .composer-toolbar {
-  position: relative;
-}
-.composer .composer-toolbar::before {
-  position: absolute;
-  inset: 0 12px auto;
-  height: 1px;
-  content: '';
-  background: linear-gradient(90deg, transparent, var(--glass-edge-strong) 18%, var(--glass-edge-strong) 82%, transparent);
-  pointer-events: none;
-}
-.composer .composer-toolbar :is(button, .context-meter):not(.send) {
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+    0 6px 18px var(--glow-soft);
 }
 .composer .send:not(.stop):hover:not(:disabled) {
   background: var(--accent-gradient);
   box-shadow:
-    inset 0 1px #ffffff48,
-    0 4px 14px var(--glow-soft);
+    inset 0 1px #ffffff55,
+    0 8px 24px var(--glow-accent);
   transform: translateY(-1px);
 }
 .composer .send:disabled {
@@ -72,7 +39,16 @@
   border-radius: 12px;
   background: var(--accent-gradient);
   color: var(--on-accent);
-  animation: var(--chat-entry, chat-surface-in) 180ms var(--ease-out);
+}
+.composer .send.stop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, #ffffff55 50%, transparent 70%);
+  transform: translateX(-100%);
+  will-change: transform;
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+  pointer-events: none;
 }
 .composer .permission-trigger,
 .composer .project-picker-trigger,
@@ -86,55 +62,31 @@
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
-.main-workspace .message.assistant:not(.summary-message) {
-  padding: 16px 20px;
-  border-radius: 20px;
-  background: rgba(24, 20, 23, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.11),
-    0 14px 36px rgba(0, 0, 0, 0.34);
-  backdrop-filter: blur(20px) saturate(135%);
-}
-:root[data-theme='light'] .main-workspace .message.assistant:not(.summary-message) {
-  background: rgba(255, 253, 249, 0.74);
-  border-color: rgba(65, 55, 43, 0.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.85),
-    0 10px 26px rgba(65, 55, 43, 0.08);
-}
-
 .message.user .message-body {
-  padding: 14px 18px;
   background: linear-gradient(
-    135deg,
-    rgba(134, 68, 44, 0.56) 0%,
-    rgba(80, 44, 36, 0.48) 100%
+    150deg,
+    color-mix(in srgb, var(--accent) 20%, var(--glass-float)),
+    color-mix(in srgb, var(--accent) 7%, var(--glass-float))
   );
-  border: 1px solid rgba(240, 148, 98, 0.34);
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--glass-edge));
   border-radius: 18px 18px 6px 18px;
   box-shadow:
-    inset 0 1px 0 rgba(255, 214, 184, 0.2),
-    0 14px 34px rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(22px) saturate(140%);
+    inset 0 1px #ffffff14,
+    0 8px 24px var(--glow-soft);
 }
 :root[data-theme='light'] .message.user .message-body {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--accent) 16%, rgba(255, 252, 248, 0.88)),
-    color-mix(in srgb, var(--accent) 7%, rgba(255, 252, 248, 0.82))
-  );
-  border-color: color-mix(in srgb, var(--accent) 32%, rgba(65, 55, 43, 0.14));
-  box-shadow: var(--glass-rim);
+  box-shadow:
+    inset 0 1px #ffffffb0,
+    0 8px 24px var(--glow-soft);
 }
 .prime-avatar {
-  background: var(--accent-gradient);
-  color: var(--on-accent);
-  border-color: rgba(255, 214, 184, 0.34);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent);
-}
-.prime-avatar svg {
-  color: #ffffff;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+  box-shadow: 0 4px 14px var(--glow-soft);
 }
 
 .markdown pre,
@@ -148,23 +100,9 @@
   box-shadow: inset 0 1px 3px #41372b0f;
 }
 .markdown :not(pre) > code {
-  padding: 1px 6px;
-  background: color-mix(in srgb, var(--accent) 11%, var(--glass-float));
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  border: 1px solid var(--glass-edge);
   border-radius: 6px;
-  color: color-mix(in srgb, var(--accent) 32%, var(--text));
-}
-.markdown strong {
-  color: var(--text);
-  font-weight: 620;
-}
-.markdown blockquote {
-  margin: 10px 0;
-  padding: 8px 14px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--accent) 55%, var(--border));
-  border-radius: 0 10px 10px 0;
-  background: color-mix(in srgb, var(--text) 3.5%, var(--glass-inset));
-  color: var(--secondary);
 }
 .markdown table {
   display: block;
@@ -177,7 +115,7 @@
   background: color-mix(in srgb, var(--text) 4%, transparent);
   font-weight: 600;
 }
-.tool-card > summary:is(:hover, :focus-visible) {
+.tool-card > summary:hover {
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .tool-card summary small {
@@ -185,10 +123,6 @@
 }
 .approval-card {
   border-radius: 14px;
-  line-height: 1.55;
-}
-.approval-card :is(p, code) {
-  overflow-wrap: anywhere;
 }
 .approval-card code {
   display: inline-block;
@@ -208,89 +142,36 @@
 }
 .working:not(.completed-working) .working-label {
   color: var(--secondary);
-  animation: var(--chat-entry, chat-surface-in) 220ms var(--ease-out);
-}
-
-.working .working-orb span {
-  animation-iteration-count: 2;
-}
-.composer-area .composer.drag-active {
-  border-color: var(--accent);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float), 0 0 0 2px var(--glow-soft);
+  will-change: opacity;
+  animation: pulse 1.8s ease-in-out infinite;
 }
 
 .prompt-queue,
 .approvals > section,
 .approval-card {
-  background: var(--glass-float);
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
-}
-
-.main-workspace .message.fresh,
-.main-workspace .history-status,
-.main-workspace .approval-card,
-.composer .attachment-chips > span {
-  animation: var(--chat-entry, chat-surface-in) 240ms var(--ease-out);
-}
-.main-workspace .message.user.fresh {
-  animation-name: var(--chat-user-entry, chat-user-in);
-}
-.approval-card .approval-actions {
   background: var(--glass-solid);
-}
-@keyframes chat-surface-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes chat-user-in {
-  from { opacity: 0; transform: translate(4px, 6px); }
-  to { opacity: 1; transform: none; }
-}
-:root[data-motion='reduced'] .main-workspace {
-  --chat-entry: none;
-  --chat-user-entry: none;
-  --send-icon-lift: 0px;
-}
-:root[data-motion='reduced'] .main-workspace .composer .send svg {
-  transition: none;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .main-workspace {
-    --chat-entry: none;
-    --chat-user-entry: none;
-    --send-icon-lift: 0px;
-  }
-  .main-workspace .composer .send svg {
-    transition: none;
-    transform: none;
-  }
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
+  box-shadow: var(--glass-rim), var(--glass-shadow);
 }
 
 .welcome-wordmark {
   background: var(--glass-solid);
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-edge));
+  box-shadow:
+    var(--glass-rim),
+    0 12px 36px var(--glow-soft);
 }
 .starter-grid button {
   background: var(--glass-solid);
   border-color: var(--glass-edge);
   box-shadow: var(--glass-rim);
 }
-.starter-grid button:not(:disabled):is(:hover, :focus-visible) {
-  border-color: var(--glass-edge-strong);
+.starter-grid button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--glass-edge));
   box-shadow:
     var(--glass-rim),
-    var(--glass-shadow);
-}
-.starter-grid button > strong {
-  color: var(--text);
-  font-weight: 600;
-}
-.starter-grid button > span:last-of-type {
-  line-height: 1.45;
+    var(--glass-shadow),
+    0 0 0 3px var(--glow-soft);
 }
 .starter-grid .starter-icon {
   background: linear-gradient(

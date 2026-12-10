@@ -48,7 +48,7 @@ export function ProjectRail({
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [reopenTick, setReopenTick] = useState(0)
-  const root = useRef<HTMLElement>(null)
+  const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const wasCompact = useRef(compact)
   const prevSelection = useRef({ projectId: w.project?.id, sessionId: w.session?.id })
@@ -146,7 +146,7 @@ export function ProjectRail({
     }
   }
   return (
-    <nav className="project-rail" ref={root} aria-label={t('Рабочее пространство')}>
+    <div className="project-rail" ref={root}>
       <button
         ref={trigger}
         className={`icon ${!customAgentsOpen && (open || (expanded && !isDesigner && !isPersonalChat)) ? 'active' : ''}`}
@@ -251,6 +251,6 @@ export function ProjectRail({
           {children}
         </div>
       )}
-    </nav>
+    </div>
   )
 }

@@ -102,11 +102,11 @@ export function SettingsDialog({
   return (
     <Modal title={t('Настройки')} close={close} wide className="settings-modal">
       <div className="settings-layout">
-        <nav aria-label={t('Настройки')}>
-          {tabs.map((item, index) => (
+        <nav>
+          {tabs.map((item) => (
             <button
               key={item.id}
-              className={`${tab === item.id ? 'active' : ''}${index === 3 || index === 10 ? ' settings-nav-divider' : ''}`.trim()}
+              className={tab === item.id ? 'active' : ''}
               aria-current={tab === item.id ? 'page' : undefined}
               onClick={() => {
                 setTab(item.id)
@@ -120,7 +120,7 @@ export function SettingsDialog({
             </button>
           ))}
         </nav>
-        <div className={`settings-body${tab === 'appearance' ? ' settings-appearance' : ''}`} key={tab}>
+        <div className="settings-body" key={tab}>
           {tab === 'account' && (
             <AccountCard
               account={w.account}
@@ -140,6 +140,25 @@ export function SettingsDialog({
             <>
               <h3>{t('Ваше рабочее пространство')}</h3>
               <p className="muted">{t('Оформление приложения сохраняется на этом устройстве.')}</p>
+              <section className="settings-card">
+                <div className="form-label">
+                  <span id={languageLabelId}>{t('Язык интерфейса')}</span>
+                  <Select
+                    label={t('Язык интерфейса')}
+                    labelledBy={languageLabelId}
+                    value={language}
+                    onChange={(value) => {
+                      void w
+                        .savePreferences({ language: value as 'ru' | 'en' })
+                        .catch(w.errorHandler)
+                    }}
+                    options={[
+                      { value: 'ru', label: t('Русский') },
+                      { value: 'en', label: t('Английский') }
+                    ]}
+                  />
+                </div>
+              </section>
               <section className="settings-card">
                 <div className="form-label" id={themeLabelId}>
                   {t('Цветовая тема')}
@@ -172,25 +191,6 @@ export function SettingsDialog({
                       {w.preferences.theme === theme.id && <Check size={13} />}
                     </button>
                   ))}
-                </div>
-              </section>
-              <section className="settings-card">
-                <div className="form-label">
-                  <span id={languageLabelId}>{t('Язык интерфейса')}</span>
-                  <Select
-                    label={t('Язык интерфейса')}
-                    labelledBy={languageLabelId}
-                    value={language}
-                    onChange={(value) => {
-                      void w
-                        .savePreferences({ language: value as 'ru' | 'en' })
-                        .catch(w.errorHandler)
-                    }}
-                    options={[
-                      { value: 'ru', label: t('Русский') },
-                      { value: 'en', label: t('Английский') }
-                    ]}
-                  />
                 </div>
               </section>
               <section className="settings-card settings-note">

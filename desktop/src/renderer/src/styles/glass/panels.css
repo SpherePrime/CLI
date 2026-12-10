@@ -1,24 +1,3 @@
-.titlebar {
-  margin: 8px 10px 2px;
-  border-radius: 18px;
-  background: linear-gradient(
-    96deg,
-    color-mix(in srgb, var(--accent) 16%, var(--glass-panel)) 0%,
-    var(--glass-panel) 24%,
-    var(--glass-panel) 100%
-  );
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
-}
-:root[data-theme='light'] .titlebar {
-  background: linear-gradient(
-    96deg,
-    color-mix(in srgb, var(--accent) 8%, var(--glass-panel)) 0%,
-    var(--glass-panel) 26%,
-    var(--glass-panel) 100%
-  );
-}
 .app-shell > .sidebar,
 .app-shell > .project-rail,
 .app-shell > .inspector-rail,
@@ -37,48 +16,17 @@
 .project-flyout {
   background: var(--glass-panel);
 }
-.app-shell > .main-workspace {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-:root[data-theme='light'] .app-shell > .main-workspace {
-  background: color-mix(in srgb, var(--glass-main) 68%, transparent);
-  border-color: var(--glass-edge);
-  box-shadow: var(--glass-rim);
-}
+.app-shell > .main-workspace,
 .app-shell > .file-editor,
 .app-shell > .editor-loading {
-  background: var(--glass-panel);
+  background: var(--glass-main);
   border-color: var(--glass-edge);
   box-shadow: var(--glass-rim), var(--glass-shadow);
-  backdrop-filter: var(--glass-blur);
 }
-.app-shell > :is(.project-rail, .inspector-rail) {
-  background: var(--glass-rail);
-}
-.app-shell > .project-rail {
-  width: var(--navigation-rail-width, 48px);
-}
-.app-shell .project-flyout {
-  left: calc(var(--navigation-rail-width, 48px) + 8px);
-}
-.project-rail > .icon:nth-child(2):not(:disabled) {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  color: var(--text);
-  box-shadow: var(--glass-rim);
-}
-.project-rail > .icon:nth-child(2):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-}
-.app-shell > .sidebar {
-  background: var(--glass-panel);
-}
-.sidebar .navigation-caption {
-  color: var(--secondary);
-}
-.sidebar .navigation-caption > svg {
-  color: var(--secondary);
+.app-shell > .main-workspace {
+  background:
+    radial-gradient(120% 60% at 50% -20%, var(--glow-soft), transparent 60%),
+    var(--glass-main);
 }
 
 .project-rail > .icon,
@@ -96,14 +44,13 @@
 .inspector-rail .inspector-tabs > button.active {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.05)),
-    color-mix(in srgb, var(--accent) 12%, transparent)
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    color-mix(in srgb, var(--accent) 10%, transparent)
   );
   color: var(--accent);
   box-shadow:
-    inset 0 1px 0 rgba(255, 210, 175, 0.24),
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, var(--glass-edge)),
-    0 6px 18px var(--glow-soft);
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent),
+    0 4px 16px var(--glow-soft);
 }
 .project-rail > .icon::before,
 .inspector-rail .inspector-tabs > button::before {
@@ -111,10 +58,11 @@
   position: absolute;
   top: 50%;
   width: 3px;
-  height: 16px;
-  margin-top: -8px;
+  height: 18px;
+  margin-top: -9px;
   border-radius: 3px;
-  background: var(--accent);
+  background: var(--accent-gradient);
+  box-shadow: 0 0 10px var(--glow-accent);
   opacity: 0;
   transform: scaleY(0.2);
   transition:
@@ -152,8 +100,8 @@
     box-shadow var(--medium) ease,
     background var(--medium) ease;
 }
-.topbar-search:is(:hover, :focus-visible) {
-  border-color: color-mix(in srgb, var(--accent) 36%, var(--glass-edge-strong));
+.topbar-search:hover {
+  border-color: var(--glass-edge-strong);
   box-shadow:
     var(--glass-rim),
     0 0 0 3px var(--glow-soft);
@@ -175,68 +123,27 @@
   transform: translateY(-1px);
 }
 .sidebar .project-card {
-  background: rgba(255, 255, 255, 0.035);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
   border-color: var(--glass-edge);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .sidebar .project-card.active-group {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--accent) 15%, rgba(24, 19, 20, 0.66)),
-    rgba(22, 18, 20, 0.56) 68%
-  );
-  border-color: color-mix(in srgb, var(--accent) 56%, rgba(255, 214, 184, 0.34));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 214, 184, 0.22),
-    0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent),
-    0 12px 30px color-mix(in srgb, var(--accent) 12%, rgba(0, 0, 0, 0.35));
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--glass-edge));
 }
-:root[data-theme='light'] .sidebar .project-card {
-  background: rgba(255, 255, 255, 0.45);
-}
-:root[data-theme='light'] .sidebar .project-card.active-group {
-  background: linear-gradient(
-    155deg,
-    color-mix(in srgb, var(--accent) 9%, rgba(255, 255, 255, 0.85)),
-    rgba(255, 255, 255, 0.72) 70%
-  );
-  border-color: color-mix(in srgb, var(--accent) 44%, rgba(65, 55, 43, 0.16));
-  box-shadow: var(--glass-rim);
-}
-.sidebar .session-row:not(.active):is(:hover, :focus-within) {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-}
-.sidebar .project-card:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 56%, var(--glass-edge-strong));
+.sidebar .session-row:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .sidebar .session-row.active {
   background: linear-gradient(
     90deg,
-    color-mix(in srgb, var(--accent) 26%, rgba(255, 255, 255, 0.04)),
-    color-mix(in srgb, var(--accent) 11%, transparent) 92%
+    color-mix(in srgb, var(--accent) 18%, transparent),
+    color-mix(in srgb, var(--accent) 5%, transparent)
   );
-  border-color: color-mix(in srgb, var(--accent) 44%, rgba(255, 214, 184, 0.16));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 224, 198, 0.16),
-    0 4px 14px color-mix(in srgb, var(--accent) 10%, transparent);
-}
-.sidebar .session-row.active .session-link {
-  color: var(--text);
-  font-weight: 650;
-}
-.sidebar .session-row.active .session-link > svg:first-child {
-  color: var(--accent);
-}
-.sidebar .project-card .project-symbol {
-  box-shadow: inset 0 1px var(--ui-highlight);
-}
-.topbar-search kbd {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-  border-color: var(--glass-edge-strong);
-  box-shadow: inset 0 -1px var(--glass-edge-strong);
+  border-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .sidebar .session-row.active::before {
-  background: var(--accent);
+  background: var(--accent-gradient);
+  box-shadow: 0 0 8px var(--glow-accent);
 }
 
 .inspector-header,
@@ -244,9 +151,8 @@
 .inspector-footer {
   border-color: var(--glass-edge);
 }
-.tree-file:not(.selected):is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text);
+.tree-file:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .tree-file.selected {
   background: color-mix(in srgb, var(--accent) 16%, transparent);

@@ -525,7 +525,6 @@ export const english: Record<string, string> = {
   'РАБОЧИЕ ПРОСТРАНСТВА': 'WORKSPACES',
   'ЧАТЫ И ПРОЕКТЫ': 'CHATS & PROJECTS',
   'ПРОЕКТЫ': 'PROJECTS',
-  'Проекты': 'Projects',
   'Новый проект': 'New project',
   'Поиск проектов': 'Search projects',
   'Название проекта…': 'Project name…',
