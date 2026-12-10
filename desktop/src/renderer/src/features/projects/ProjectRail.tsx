@@ -156,7 +156,6 @@ export function ProjectRail({
         onClick={() => void handleProjectsClick()}
       >
         <FolderOpen size={19} />
-        <span className="rail-label" aria-hidden="true">{t('Проекты')}</span>
       </button>
       <button
         className="icon"
@@ -176,7 +175,6 @@ export function ProjectRail({
         onClick={() => void w.openChat()}
       >
         <MessageSquare size={18} />
-        <span className="rail-label" aria-hidden="true">{t('Чаты')}</span>
       </button>
       <button
         className={`icon ${!customAgentsOpen && isDesigner ? 'active' : ''}`}
@@ -187,7 +185,6 @@ export function ProjectRail({
         onClick={() => void w.openDesigner()}
       >
         <Palette size={18} />
-        <span className="rail-label" aria-hidden="true">{t('Дизайнер')}</span>
       </button>
       <button
         className={`icon ${customAgentsOpen ? 'active' : ''}`}
@@ -198,7 +195,6 @@ export function ProjectRail({
         onClick={onCustomAgents}
       >
         <Bot size={18} />
-        <span className="rail-label" aria-hidden="true">{t('Агенты')}</span>
       </button>
       <button
         className="icon"

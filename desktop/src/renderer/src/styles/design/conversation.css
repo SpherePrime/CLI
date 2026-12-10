@@ -12,10 +12,10 @@
   overflow: hidden;
   padding: clamp(18px, 4cqw, 32px);
   margin-bottom: 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  border: 1px solid var(--glass-edge-strong);
   border-radius: 20px;
   background: linear-gradient(125deg, var(--glass-solid) 30%, var(--glass-float));
-  box-shadow: var(--glass-rim), 0 10px 24px var(--glow-soft);
+  box-shadow: var(--glass-rim);
   animation: 320ms var(--ease-out) both;
   animation-name: var(--welcome-entry);
 }
@@ -24,7 +24,7 @@
   z-index: -1;
   inset: 0;
   overflow: hidden;
-  background: radial-gradient(ellipse at 98% 20%, var(--glow-accent), transparent 56%);
+  background: radial-gradient(ellipse at 98% 20%, var(--glow-soft), transparent 56%);
   pointer-events: none;
 }
 .welcome-imprint span {
@@ -34,9 +34,9 @@
   width: 21%;
   min-width: 62px;
   height: 165%;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border: 1px solid var(--glass-edge);
   border-radius: 22px;
-  background: linear-gradient(170deg, var(--glow-soft), transparent 66%);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--text) 4%, transparent), transparent 66%);
   transform: translateX(var(--imprint-shift, 0px)) skewX(-24deg);
   animation: 450ms var(--ease-out) backwards;
   animation-name: var(--welcome-imprint-entry);
@@ -301,11 +301,13 @@
   align-self: center;
 }
 .conversation-inner {
-  padding-block: 36px 56px;
+  max-width: min(760px, 100%);
+  padding-block: 32px 48px;
 }
 .message-body {
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.68;
 }
 .message-author strong {
   font-weight: 600;
@@ -341,10 +343,11 @@
     inset 0 1px var(--ui-highlight);
 }
 .composer textarea {
-  min-height: 54px;
-  padding: 16px 18px 12px;
-  font-size: 14px;
-  line-height: 1.65;
+  min-height: 44px;
+  max-height: 260px;
+  padding: 15px 18px 8px;
+  font-size: 15px;
+  line-height: 1.55;
 }
 .composer-toolbar {
   padding: 6px 10px 10px;
@@ -465,60 +468,39 @@
 }
 .main-workspace .message.assistant:not(.summary-message) .message-author {
   gap: 9px;
-  margin-block-end: 8px;
-}
-.main-workspace .message.assistant:not(.summary-message) .message-author::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, var(--glass-edge-strong), transparent);
+  margin-block-end: 6px;
 }
 .main-workspace .message.assistant:not(.summary-message) .message-body {
-  margin-inline-start: 11px;
-  padding: 3px 2px 6px 19px;
-  border-inline-start: 1px solid color-mix(in srgb, var(--accent) 23%, var(--border));
+  margin-inline-start: 0;
+  padding: 2px 0 4px;
+  border-inline-start: 0;
 }
 .main-workspace .message.user .message-body {
-  max-width: min(660px, calc(100% - 25px));
-  margin-inline-start: 25px;
+  max-width: min(640px, calc(100% - 24px));
+  margin-inline-start: 24px;
 }
 .composer-area .composer textarea:not([hidden]) {
   display: block;
-  width: calc(100% - 20px);
-  margin: 9px 10px 0;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  background: var(--glass-inset);
-}
-.composer-area .composer textarea:not([hidden]):focus {
-  border-color: color-mix(in srgb, var(--accent) 25%, var(--glass-edge));
+  width: 100%;
+  margin: 0;
+  padding: 15px 18px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .composer-area .composer .composer-toolbar::before {
   display: none;
 }
 .composer-area .composer .composer-toolbar {
-  padding: 7px 10px 9px;
+  padding: 6px 12px 10px;
 }
 .composer-area .composer .send {
+  width: 34px;
   min-width: 34px;
+  padding-inline: 0;
 }
 .composer-send-label {
   display: none;
-}
-@container composer (min-width: 430px) {
-  .composer-area .composer .send:not(.stop) {
-    width: auto;
-    min-width: 105px;
-    padding-inline: 10px;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 650;
-    white-space: nowrap;
-  }
-  .composer-send-label {
-    display: inline;
-  }
 }
 @container conversation (min-width: 720px) {
   .atelier-welcome .welcome-content {

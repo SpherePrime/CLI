@@ -5,7 +5,7 @@
   padding: 10px;
   border: 1px solid var(--glass-edge-strong);
   border-radius: 14px;
-  background: linear-gradient(140deg, var(--glow-soft), transparent 82%), var(--glass-inset);
+  background: var(--glass-inset);
   box-shadow: var(--glass-rim);
 }
 .sidebar .project-navigation-header .navigation-caption {
@@ -20,7 +20,7 @@
 }
 .project-navigation-title > svg {
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--secondary);
 }
 .sidebar .project-navigation-header .project-search-box {
   margin: 0;
@@ -92,11 +92,11 @@
   background: color-mix(in srgb, var(--surface) 36%, transparent);
 }
 .sidebar .project-card.active-group {
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-color: var(--glass-edge-strong);
   background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 .sidebar .project-card:has(.project-heading:hover) {
-  border-color: color-mix(in srgb, var(--accent) 65%, var(--border));
+  border-color: var(--glass-edge-strong);
 }
 .sidebar .project-card:has(.project-item:focus-visible),
 .sidebar .session-row:has(.session-link:focus-visible) {
@@ -143,8 +143,8 @@
   overflow: visible;
 }
 .sidebar .active-group .project-symbol {
-  background: var(--accent-bg);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--text);
 }
 .project-connection {
   position: absolute;

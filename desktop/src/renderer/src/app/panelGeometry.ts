@@ -1,6 +1,6 @@
 export const panelGutter = 8
 export const railWidth = 48
-export const navigationRailWidth = 72
+export const navigationRailWidth = 48
 const minimumChat = 360
 const minimumChatWithInspector = 460
 

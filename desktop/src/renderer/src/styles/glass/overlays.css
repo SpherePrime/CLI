@@ -77,8 +77,7 @@
 }
 
 dialog.modal {
-  background:
-    radial-gradient(ellipse at 16% -16%, var(--glow-soft), transparent 60%), var(--glass-solid);
+  background: var(--glass-solid);
   border-color: var(--glass-edge-strong);
   box-shadow: var(--glass-rim), var(--glass-shadow-float);
 }
@@ -114,7 +113,7 @@ dialog.modal[open]::backdrop {
 }
 
 dialog.command-palette {
-  background: linear-gradient(155deg, var(--glow-soft), transparent 40%), var(--glass-solid);
+  background: var(--glass-solid);
 }
 .command-palette .command-search {
   margin: 0 12px 4px;
