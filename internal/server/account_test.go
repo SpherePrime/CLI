@@ -44,6 +44,8 @@ func TestAccountEndpointsFlowAndTokenRedaction(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"user": map[string]string{"email": "server@sphereprime.ru"},
 			})
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",
@@ -106,6 +108,10 @@ func TestAccountRestore503PreservesSessionViaHTTP(t *testing.T) {
 	t.Parallel()
 
 	failUpstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		if strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/") {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",
@@ -177,6 +183,8 @@ func TestAccountLimitsEndpoints(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"user": map[string]string{"email": "limits@sphereprime.ru"},
 			})
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",
@@ -271,6 +279,8 @@ func TestAccountLimitsUnavailableUpstreamDoesNotCrash(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/auth/me":
 			_ = json.NewEncoder(w).Encode(map[string]any{"user": map[string]string{"email": "u@sphereprime.ru"}})
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",
@@ -315,6 +325,8 @@ func TestAccountLimitsRefreshPreservesCachedOnTransientError(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/auth/me":
 			_ = json.NewEncoder(w).Encode(map[string]any{"user": map[string]string{"email": "keep@sphereprime.ru"}})
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",

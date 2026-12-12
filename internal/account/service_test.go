@@ -214,8 +214,23 @@ func TestRestoreServerErrorAndRedirectPreserveToken(t *testing.T) {
 func TestStartLoginSuccessFlow(t *testing.T) {
 	t.Parallel()
 
+	var registered atomic.Value
 	var polls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			var body map[string]string
+			if r.Method != http.MethodPost || r.Header.Get("Content-Type") != "application/json" || r.Header.Get("X-Prime-Device") != currentDevice() || json.NewDecoder(r.Body).Decode(&body) != nil || len(body) != 1 || body["app_hash"] == "" {
+				t.Error("invalid desktop-start request")
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			registered.Store(body["app_hash"])
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		if registered.Load() != strings.TrimPrefix(r.URL.Path, "/api/auth/desktop-auth/") {
+			t.Error("polling unregistered hash")
+		}
 		require.True(t, strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/desktop_"))
 		if polls.Add(1) == 1 {
 			_ = json.NewEncoder(w).Encode(map[string]string{"status": "pending"})
@@ -237,6 +252,7 @@ func TestStartLoginSuccessFlow(t *testing.T) {
 		WithPollInterval(5*time.Millisecond),
 		WithMaxAttempts(20),
 		WithOpenBrowser(func(u string) error {
+			require.Equal(t, registered.Load(), strings.TrimPrefix(u, srv.URL+"/auth/google?app_hash="))
 			openedURL = u
 			return nil
 		}),
@@ -270,6 +286,10 @@ func TestStartLoginBrowserFailureKeepsPolling(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"status": "success",
 			"token":  "tok_headless",
@@ -309,6 +329,10 @@ func TestStartLogin5xxAndTimeout(t *testing.T) {
 		t.Parallel()
 
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/auth/desktop-start" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
 			w.WriteHeader(http.StatusBadGateway)
 		}))
 		defer srv.Close()
@@ -338,6 +362,10 @@ func TestStartLogin5xxAndTimeout(t *testing.T) {
 		t.Parallel()
 
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == "/api/auth/desktop-start" {
+				w.WriteHeader(http.StatusOK)
+				return
+			}
 			_ = json.NewEncoder(w).Encode(map[string]string{"status": "pending"})
 		}))
 		defer srv.Close()
@@ -372,6 +400,10 @@ func TestCancelOrLogoutAndFlowSuperseding(t *testing.T) {
 	allowSecond := atomic.Bool{}
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		hash := strings.TrimPrefix(r.URL.Path, "/api/auth/desktop-auth/")
 		mu.Lock()
 		first := ""
@@ -446,6 +478,10 @@ func TestCrossInstanceDiskSync(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		switch {
 		case r.URL.Path == "/api/auth/me":
 			require.Equal(t, "Bearer tok_shared", r.Header.Get("Authorization"))
@@ -512,6 +548,10 @@ func TestTokenAndStateRedaction(t *testing.T) {
 
 	const rawToken = "tok_secret_account_value"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/auth/desktop-start" {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
 		switch {
 		case r.URL.Path == "/api/auth/me":
 			_ = json.NewEncoder(w).Encode(map[string]any{

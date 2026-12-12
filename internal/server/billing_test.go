@@ -24,6 +24,8 @@ func TestAccountBillingLifecycle(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/auth/me":
 			_ = json.NewEncoder(w).Encode(map[string]any{"user": map[string]string{"email": "billing@sphereprime.ru"}})
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",

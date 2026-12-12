@@ -94,6 +94,8 @@ func TestModelCapabilitiesIncludesPrimeAISubscriptionMetadata(t *testing.T) {
 	var polled atomic.Bool
 	authSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			polled.Store(true)
 			_ = json.NewEncoder(w).Encode(map[string]any{

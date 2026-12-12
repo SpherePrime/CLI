@@ -38,6 +38,8 @@ func TestLoginAndLogoutPrimeAccountFlow(t *testing.T) {
 				return
 			}
 			w.WriteHeader(http.StatusUnauthorized)
+		case r.URL.Path == "/api/auth/desktop-start":
+			w.WriteHeader(http.StatusOK)
 		case strings.HasPrefix(r.URL.Path, "/api/auth/desktop-auth/"):
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status": "success",

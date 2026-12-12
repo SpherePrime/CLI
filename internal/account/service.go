@@ -86,6 +86,8 @@ func WithMaxAttempts(n int) Option {
 }
 
 type Service struct {
+	device       string
+	denied       bool
 	mu           sync.Mutex
 	fileMu       sync.Mutex
 	restoreMu    sync.Mutex
@@ -119,6 +121,7 @@ func NewService(opts ...Option) *Service {
 		IdleConnTimeout:       30 * time.Second,
 	}
 	svc := &Service{
+		device:       currentDevice(),
 		baseURL:      baseURL,
 		openBrowser:  browser.OpenURL,
 		pollInterval: defaultPollInterval,
@@ -149,39 +152,34 @@ func (s *Service) Token() string {
 	if s == nil {
 		return ""
 	}
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
 	s.mu.Lock()
-	token := s.token
-	storagePath := s.storagePath
-	closed := s.closed
-	s.mu.Unlock()
-	if closed {
+	defer s.mu.Unlock()
+	if s.closed || s.denied || s.device == "" {
 		return ""
 	}
-	if storagePath != "" {
-		s.fileMu.Lock()
-		diskToken, err := loadToken(storagePath)
-		s.fileMu.Unlock()
-		if err == nil {
-			if diskToken != "" {
-				s.mu.Lock()
-				if !s.closed && s.token != diskToken {
-					s.token = diskToken
-				}
-				s.mu.Unlock()
-				return diskToken
-			}
-			return ""
-		}
-		if os.IsNotExist(err) {
-			s.mu.Lock()
-			if !s.closed {
-				s.token = ""
-			}
-			s.mu.Unlock()
-			return ""
+	if s.storagePath != "" {
+		diskToken, err := loadToken(s.storagePath)
+		if err == nil || os.IsNotExist(err) {
+			s.token = diskToken
 		}
 	}
-	return token
+	return s.token
+}
+
+func (s *Service) denySession(flow uint64, message string) State {
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed && s.flow == flow {
+		s.denied = deleteToken(s.storagePath) != nil
+		s.token = ""
+		s.checkedToken = ""
+		s.state = State{Error: message}
+	}
+	return s.state
 }
 
 func (s *Service) Restore(ctx context.Context) State {
@@ -193,7 +191,7 @@ func (s *Service) Restore(ctx context.Context) State {
 	defer s.restoreMu.Unlock()
 
 	s.mu.Lock()
-	if s.closed || s.state.Waiting {
+	if s.closed || s.state.Waiting || s.denied {
 		snapshot := s.state
 		s.mu.Unlock()
 		return snapshot
@@ -265,6 +263,9 @@ func (s *Service) Restore(ctx context.Context) State {
 	s.state.NetworkError = false
 	s.mu.Unlock()
 
+	if s.device == "" {
+		return s.denySession(flow, errDeviceUnavailable)
+	}
 	email, statusCode, reqErr := s.fetchMeWithRetry(ctx, baseURL, token)
 
 	if isTransientSessionCheckFailure(statusCode, reqErr) {
@@ -288,53 +289,39 @@ func (s *Service) Restore(ctx context.Context) State {
 	}
 
 	if statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden {
-		s.fileMu.Lock()
-		s.mu.Lock()
-		if !s.closed && s.flow == flow {
-			_ = deleteToken(storagePath)
-			s.token = ""
-			s.checkedToken = ""
-			s.state = State{
-				SignedIn:         false,
-				Offline:          false,
-				Checking:         false,
-				HasStoredSession: false,
-				Error:            errSessionExpired,
-			}
+		message := errSessionExpired
+		if errors.Is(reqErr, deviceConflict) {
+			message = errDeviceConflict
 		}
-		snapshot := s.state
-		s.mu.Unlock()
-		s.fileMu.Unlock()
-		return snapshot
+		return s.denySession(flow, message)
 	}
 
 	if email == "" {
 		email = acc.Email
 	}
+	s.fileMu.Lock()
+	defer s.fileMu.Unlock()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || s.flow != flow {
+		return s.state
+	}
 	if storagePath != "" && (email != acc.Email || acc.Offline) {
-		s.fileMu.Lock()
 		_ = saveStoredAccount(storagePath, storedAccount{
 			Token:   token,
 			Email:   email,
 			Offline: false,
 		})
-		s.fileMu.Unlock()
 	}
-
-	s.mu.Lock()
-	if !s.closed && s.flow == flow {
-		s.token = token
-		s.checkedToken = token
-		s.state = State{
-			SignedIn:         true,
-			Offline:          false,
-			Email:            email,
-			HasStoredSession: true,
-		}
+	s.token = token
+	s.checkedToken = token
+	s.state = State{
+		SignedIn:         true,
+		Offline:          false,
+		Email:            email,
+		HasStoredSession: true,
 	}
-	snapshot := s.state
-	s.mu.Unlock()
-	return snapshot
+	return s.state
 }
 
 func (s *Service) State(ctx context.Context) State {
@@ -348,7 +335,7 @@ func (s *Service) State(ctx context.Context) State {
 	checkedToken := s.checkedToken
 	storagePath := s.storagePath
 	flow := s.flow
-	closed := s.closed
+	closed := s.closed || s.denied
 	s.mu.Unlock()
 
 	if closed {
@@ -436,15 +423,50 @@ func (s *Service) StartLogin(ctx context.Context) (State, error) {
 	if s.pollCancel != nil {
 		s.pollCancel()
 	}
+	if s.device == "" {
+		s.mu.Unlock()
+		pollCancel()
+		return s.denySession(flow, errDeviceUnavailable), errors.New(errDeviceUnavailable)
+	}
 	s.pollCancel = pollCancel
 	s.token = ""
 	s.checkedToken = ""
 	loginURL := s.baseURL + "/auth/google?app_hash=" + hash
-	s.state = State{
-		Waiting:  true,
-		Checking: false,
-		LoginURL: loginURL,
+	s.state = State{Waiting: true}
+	s.mu.Unlock()
+
+	if ctx == nil {
+		ctx = context.Background()
 	}
+	startCtx, cancelStart := context.WithCancel(ctx)
+	stop := context.AfterFunc(pollCtx, cancelStart)
+	startErr := s.registerDesktopLogin(startCtx, hash)
+	stop()
+	cancelStart()
+	if errors.Is(startErr, deviceConflict) {
+		pollCancel()
+		return s.denySession(flow, errDeviceConflict), startErr
+	}
+
+	s.mu.Lock()
+	if s.closed || s.flow != flow {
+		snapshot := s.state
+		s.mu.Unlock()
+		pollCancel()
+		return snapshot, context.Canceled
+	}
+	if startErr != nil || ctx.Err() != nil {
+		if startErr == nil {
+			startErr = errDesktopStart
+		}
+		s.state = State{Error: startErr.Error()}
+		s.pollCancel = nil
+		snapshot := s.state
+		s.mu.Unlock()
+		pollCancel()
+		return snapshot, startErr
+	}
+	s.state.LoginURL = loginURL
 	openBrowser := s.openBrowser
 	s.mu.Unlock()
 
@@ -479,7 +501,7 @@ func (s *Service) StartLogin(ctx context.Context) (State, error) {
 
 func (s *Service) EnableOfflineMode(ctx context.Context) State {
 	s.mu.Lock()
-	if s.closed {
+	if s.closed || s.denied || s.device == "" {
 		snapshot := s.state
 		s.mu.Unlock()
 		return snapshot
@@ -602,6 +624,7 @@ func (s *Service) poll(ctx context.Context, hash string, flow uint64) {
 			return
 		}
 		req.Header.Set("Cache-Control", "no-store")
+		req.Header.Set("X-Prime-Device", s.device)
 
 		resp, err := s.httpClient.Do(req)
 		if err != nil {
@@ -623,8 +646,17 @@ func (s *Service) poll(ctx context.Context, hash string, flow uint64) {
 			return
 		}
 
+		if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized {
+			message := errSessionExpired
+			if isDeviceConflict(resp) {
+				message = errDeviceConflict
+			}
+			resp.Body.Close()
+			s.denySession(flow, message)
+			return
+		}
 		var payload desktopAuthResponse
-		_ = json.NewDecoder(resp.Body).Decode(&payload)
+		err = json.NewDecoder(resp.Body).Decode(&payload)
 		_ = resp.Body.Close()
 
 		s.mu.Lock()
@@ -634,7 +666,7 @@ func (s *Service) poll(ctx context.Context, hash string, flow uint64) {
 			return
 		}
 
-		if payload.Status == "success" && payload.Token != "" {
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 && err == nil && payload.Status == "success" && payload.Token != "" {
 			email := payload.User.Email
 			if email == "" {
 				email = payload.Email
@@ -658,6 +690,7 @@ func (s *Service) poll(ctx context.Context, hash string, flow uint64) {
 				s.fileMu.Unlock()
 				return
 			}
+			s.denied = false
 			s.token = payload.Token
 			s.checkedToken = payload.Token
 			s.state = State{
@@ -685,15 +718,13 @@ func (s *Service) setPollError(flow uint64, message string) {
 }
 
 func isTransientSessionCheckFailure(statusCode int, reqErr error) bool {
+	if statusCode == http.StatusForbidden || statusCode == http.StatusUnauthorized {
+		return false
+	}
 	if reqErr != nil {
 		return true
 	}
-	if statusCode >= 500 || (statusCode >= 300 && statusCode < 400) {
-		return true
-	}
-	return statusCode != http.StatusUnauthorized &&
-		statusCode != http.StatusForbidden &&
-		(statusCode < 200 || statusCode >= 300)
+	return statusCode < 200 || statusCode >= 300
 }
 
 func formatSessionCheckError(statusCode int, reqErr error) string {
@@ -739,12 +770,16 @@ func (s *Service) fetchMe(ctx context.Context, baseURL, token string) (string, i
 		return "", 0, err
 	}
 	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("X-Prime-Device", s.device)
 
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		return "", 0, err
 	}
 	defer resp.Body.Close()
+	if isDeviceConflict(resp) {
+		return "", resp.StatusCode, deviceConflict
+	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return "", resp.StatusCode, nil
@@ -775,4 +810,13 @@ type desktopAuthResponse struct {
 		Email string `json:"email"`
 	} `json:"user"`
 	Email string `json:"email"`
+}
+
+var deviceConflict = errors.New(errDeviceConflict)
+
+func isDeviceConflict(resp *http.Response) bool {
+	var body struct {
+		Code string `json:"code"`
+	}
+	return resp.StatusCode == http.StatusForbidden && json.NewDecoder(resp.Body).Decode(&body) == nil && body.Code == "DEVICE_ACCOUNT_CONFLICT"
 }
