@@ -20,7 +20,10 @@ func TestPrimeDesignerIsBuiltin(t *testing.T) {
 	}
 	require.NotNil(t, designer)
 	require.Equal(t, "prime://skills/prime-designer/SKILL.md", designer.SkillFilePath)
-	require.Contains(t, designer.Description, "дизайн")
+	require.Contains(t, designer.Description, "websites")
+	for _, language := range []string{"html", "css", "js"} {
+		require.Contains(t, designer.Instructions, "```"+language)
+	}
 	require.NotContains(t, designer.Instructions, "references/")
 	require.True(t, BuiltinHasResources("prime-designer"))
 	require.False(t, BuiltinHasResources("prime-config"))
