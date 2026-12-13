@@ -66,6 +66,11 @@ func MaterializeBuiltin(name, root string) (string, error) {
 	if current, err := os.ReadFile(filepath.Join(target, materializedStampFile)); err == nil && string(current) == stamp {
 		return target, nil
 	}
+	if name == "prime-designer" {
+		if err := os.RemoveAll(filepath.Join(target, "references")); err != nil {
+			return "", fmt.Errorf("clean stale designer references: %w", err)
+		}
+	}
 	for _, stale := range []string{
 		filepath.Join(target, "assets", "references"),
 		filepath.Join(target, "assets", "examples"),

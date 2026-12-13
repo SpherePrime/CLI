@@ -524,8 +524,8 @@ func TestReadBuiltinFile(t *testing.T) {
 				fsPath:      "builtin/prime-designer/SKILL.md",
 			},
 			{
-				builtinPath: "prime://skills/prime-designer/references/quality-gate.md",
-				fsPath:      "builtin/prime-designer/references/quality-gate.md",
+				builtinPath: "prime://skills/prime-designer/assets/themes/ocean-depths.md",
+				fsPath:      "builtin/prime-designer/assets/themes/ocean-depths.md",
 			},
 		} {
 			raw, err := skills.BuiltinFS().ReadFile(tc.fsPath)
@@ -591,7 +591,7 @@ func TestReadBuiltinSkillGivesDiskDirectoryForResources(t *testing.T) {
 	require.Contains(t, resp.Content, "<skill_directory>"+filepath.ToSlash(directory)+"</skill_directory>")
 	require.FileExists(t, filepath.Join(directory, "scripts", "audit.mjs"))
 
-	resp, err = readBuiltinFile(ViewParams{FilePath: "prime://skills/prime-designer/references/quality-gate.md"}, nil)
+	resp, err = readBuiltinFile(ViewParams{FilePath: "prime://skills/prime-designer/assets/themes/ocean-depths.md"}, nil)
 	require.NoError(t, err)
 	require.False(t, resp.IsError)
 	require.NotContains(t, resp.Content, "<skill_directory>")

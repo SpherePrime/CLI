@@ -21,7 +21,7 @@ func TestPrimeDesignerIsBuiltin(t *testing.T) {
 	require.NotNil(t, designer)
 	require.Equal(t, "prime://skills/prime-designer/SKILL.md", designer.SkillFilePath)
 	require.Contains(t, designer.Description, "дизайн")
-	require.Contains(t, designer.Instructions, "<skill_directory>")
+	require.NotContains(t, designer.Instructions, "references/")
 	require.True(t, BuiltinHasResources("prime-designer"))
 	require.False(t, BuiltinHasResources("prime-config"))
 }
@@ -42,6 +42,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	t.Parallel()
 
 	for _, removed := range []string{
+		"builtin/prime-designer/references/quality-gate.md",
 		"builtin/prime-designer/assets/references/README.md",
 		"builtin/prime-designer/assets/examples/theme-showcase.pdf",
 	} {
@@ -54,7 +55,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(root, "prime-designer"), directory)
 
-	for _, relative := range []string{"SKILL.md", "scripts/audit.mjs", "scripts/package.json", "references/quality-gate.md", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
+	for _, relative := range []string{"SKILL.md", "scripts/audit.mjs", "scripts/package.json", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
 		embedded, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
 		require.NoError(t, err, relative)
 		onDisk, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(relative)))
@@ -70,6 +71,8 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "changed", string(unchanged))
 
+	oldGuides := filepath.Join(directory, "references")
+	require.NoError(t, os.MkdirAll(oldGuides, 0o755))
 	staleReferences := filepath.Join(directory, "assets", "references")
 	require.NoError(t, os.MkdirAll(filepath.Join(staleReferences, "apex"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(staleReferences, "README.md"), []byte("stale"), 0o644))
@@ -89,6 +92,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, embedded, refreshed)
 
+	require.NoDirExists(t, oldGuides)
 	_, err = os.Stat(staleReferences)
 	require.ErrorIs(t, err, os.ErrNotExist)
 	_, err = os.Stat(staleExamples)
@@ -169,4 +173,3 @@ func TestPrimeGameDevBuiltinHiddenAndMaterializes(t *testing.T) {
 		require.Equal(t, embedded, onDisk, relative)
 	}
 }
-
