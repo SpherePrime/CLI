@@ -123,8 +123,6 @@ export function App() {
       )}
       <UpdateScreen
         ready={w.account.signedIn && !w.account.offline && runtimeReady}
-        busy={w.busy || Boolean(w.info.automationCounts?.activeCount)}
-        terminals={w.info.terminalCount || 0}
       />
     </I18nProvider>
   )

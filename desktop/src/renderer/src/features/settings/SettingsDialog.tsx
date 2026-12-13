@@ -19,7 +19,6 @@ import {
   Sun,
   Moon,
   Download,
-  RefreshCw,
   AudioLines,
   Keyboard,
   KeyRound,
@@ -32,7 +31,6 @@ import { AccountCard } from '../auth/AccountCard'
 import { Modal } from '../../components/Modal'
 import type { Workspace } from '../../app/useWorkspace'
 import type { UpdateStatus } from '../../../../shared/updates'
-import { flushDrafts } from '../../host/flushDrafts'
 
 export function SettingsDialog({
   workspace: w,
@@ -50,7 +48,6 @@ export function SettingsDialog({
   }, [initial])
   const [updateStatus, setUpdateStatus] = useState('')
   const [updatePayload, setUpdatePayload] = useState<UpdateStatus | null>(null)
-  const [installingUpdate, setInstallingUpdate] = useState(false)
   const languageLabelId = useId()
   const themeLabelId = useId()
   useEffect(() => {
@@ -59,7 +56,7 @@ export function SettingsDialog({
       if (!alive) return
       setUpdatePayload(value)
       if (value.state === 'downloaded') {
-        setUpdateStatus(t('Новая версия загружена. Перезапустите Prime, чтобы установить её.'))
+        setUpdateStatus(t('Обновление готово'))
       } else if (value.state === 'downloading') {
         const pct = Math.round(value.percent || 0)
         setUpdateStatus(`${t('Загружаем обновление')} (${pct}%)`)
@@ -276,29 +273,7 @@ export function SettingsDialog({
                 <dt>{t('Соединение')}</dt>
                 <dd>{w.info.host === 'tauri' ? 'Rust / Go · in-process' : 'Windows named pipe'}</dd>
               </dl>
-              {updatePayload?.state === 'downloaded' ? (
-                <button
-                  className="primary"
-                  disabled={installingUpdate}
-                  onClick={async () => {
-                    setInstallingUpdate(true)
-                    try {
-                      await flushDrafts()
-                      const force = w.busy || Boolean(w.info.automationCounts?.activeCount) || (w.info.terminalCount || 0) > 0
-                      await window.prime.update('install', force)
-                    } catch (error) {
-                      w.errorHandler(error)
-                    } finally {
-                      setInstallingUpdate(false)
-                    }
-                  }}
-                >
-                  <RefreshCw size={15} />{' '}
-                  {w.busy || Boolean(w.info.automationCounts?.activeCount) || (w.info.terminalCount || 0) > 0
-                    ? t('Остановить задачи и перезапустить')
-                    : t('Перезапустить')}
-                </button>
-              ) : (
+              {updatePayload?.state !== 'downloaded' && updatePayload?.state !== 'installing' && (
                 <button
                   onClick={async () => {
                     try {
@@ -309,7 +284,7 @@ export function SettingsDialog({
                           (result.state === 'current'
                             ? t('Установлена актуальная версия')
                             : result.state === 'downloaded'
-                              ? t('Новая версия загружена. Перезапустите Prime, чтобы установить её.')
+                              ? t('Обновление готово')
                               : t('Обновление: {value0}', { value0: result.version || result.state }))
                       )
                     } catch (error) {

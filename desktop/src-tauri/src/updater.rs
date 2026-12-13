@@ -49,10 +49,11 @@ pub fn handle(
 ) -> HostResult<Value> {
     match action {
         "check" => check(app, state),
+        "readiness" => Ok(json!(readiness(state)?)),
         "install" => install(app, state, force),
         _ => Err(HostError::new(
             "INVALID_ARGUMENT",
-            "Update action must be check or install",
+            "Update action must be check, readiness or install",
         )),
     }
 }
@@ -183,14 +184,15 @@ fn install(app: &tauri::AppHandle, state: &AppState, force: bool) -> HostResult<
         ));
     }
     if force {
+        require_saved(state.editor_dirty.load(Ordering::Acquire))?;
         stop_active_teams(state)?;
         cancel_active_automations(app, state)?;
         close_remote_workspaces(app, state)?;
         cancel_local_chats(state)?;
         state.terminals.close_all()?;
-        wait_local_chats_idle(state, std::time::Duration::from_secs(5))?;
+        wait_chats_idle(state, std::time::Duration::from_secs(5))?;
     }
-    require_idle(state)?;
+    readiness(state)?.require_idle()?;
     let (release, bytes) = DOWNLOADED.lock().unwrap().take().unwrap();
     let version = release.version.clone();
     status(app, json!({"state":"installing","version":version}));
@@ -253,37 +255,45 @@ fn close_remote_workspaces(app: &tauri::AppHandle, state: &AppState) -> HostResu
     Ok(())
 }
 
-fn has_busy_local_chats(state: &AppState) -> HostResult<bool> {
-    let engine = state.require_engine()?;
-    let projects = state
-        .projects
-        .lock()
-        .unwrap()
-        .values()
-        .cloned()
-        .collect::<Vec<_>>();
-    for project in projects {
-        let Some(id) = project["id"].as_str() else {
-            continue;
-        };
-        if crate::remote::workspace_profile(state, id).is_some() {
-            continue;
-        }
-        let sessions = engine.request("GET", &format!("/v1/workspaces/{id}/sessions"), None)?;
-        if sessions
+fn workspaces_busy(
+    ids: &[String],
+    mut get: impl FnMut(&str) -> HostResult<Value>,
+) -> HostResult<bool> {
+    for id in ids {
+        let sessions = get(&format!("/v1/workspaces/{id}/sessions"))?;
+        let sessions = sessions
             .as_array()
-            .is_some_and(|items| items.iter().any(|session| session["is_busy"] == true))
-        {
+            .ok_or_else(|| HostError::new("UPDATE_BUSY", "Cannot verify session status"))?;
+        if sessions.iter().any(|session| session["is_busy"] != false) {
+            return Ok(true);
+        }
+        let agent = get(&format!("/v1/workspaces/{id}/agent"))?;
+        if agent["is_busy"] != false {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-fn wait_local_chats_idle(state: &AppState, timeout: std::time::Duration) -> HostResult<()> {
+fn has_busy_chats(state: &AppState) -> HostResult<bool> {
+    let ids = state
+        .projects
+        .lock()
+        .unwrap()
+        .keys()
+        .cloned()
+        .collect::<Vec<_>>();
+    if ids.is_empty() {
+        return Ok(false);
+    }
+    let engine = state.require_engine()?;
+    workspaces_busy(&ids, |path| engine.request("GET", path, None))
+}
+
+fn wait_chats_idle(state: &AppState, timeout: std::time::Duration) -> HostResult<()> {
     let deadline = std::time::Instant::now() + timeout;
     loop {
-        if !has_busy_local_chats(state)? || std::time::Instant::now() >= deadline {
+        if !has_busy_chats(state)? || std::time::Instant::now() >= deadline {
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -323,75 +333,104 @@ fn cancel_local_chats(state: &AppState) -> HostResult<()> {
     Ok(())
 }
 
-fn require_idle(state: &AppState) -> HostResult<()> {
-    if state.editor_dirty.load(Ordering::Acquire) {
+#[derive(serde::Serialize)]
+struct Readiness {
+    busy: bool,
+    dirty: bool,
+    terminals: usize,
+}
+
+fn readiness(state: &AppState) -> HostResult<Readiness> {
+    let busy = state.teams.active_count() > 0
+        || state.automations.counts()["activeCount"]
+            .as_u64()
+            .unwrap_or(0)
+            > 0
+        || has_busy_chats(state)?;
+    Ok(Readiness {
+        busy,
+        dirty: state.editor_dirty.load(Ordering::Acquire),
+        terminals: state.terminals.count() + state.remotes.terminals.count(),
+    })
+}
+
+fn require_saved(dirty: bool) -> HostResult<()> {
+    if dirty {
         return Err(HostError::new("UPDATE_BUSY", "Save files before updating"));
-    }
-    if state.terminals.count() > 0 {
-        return Err(HostError::new(
-            "UPDATE_BUSY",
-            "Close local terminals before updating",
-        ));
-    }
-    if state.remotes.terminals.count() > 0 {
-        return Err(HostError::new(
-            "UPDATE_BUSY",
-            "Close remote terminals before updating",
-        ));
-    }
-    if state.teams.active_count() > 0 {
-        return Err(HostError::new(
-            "UPDATE_BUSY",
-            "Stop active agent teams before updating",
-        ));
-    }
-    if state.automations.counts()["activeCount"]
-        .as_u64()
-        .unwrap_or(0)
-        > 0
-    {
-        return Err(HostError::new(
-            "UPDATE_BUSY",
-            "Stop active automations before updating",
-        ));
-    }
-    let engine = state.require_engine()?;
-    let projects = state
-        .projects
-        .lock()
-        .unwrap()
-        .values()
-        .cloned()
-        .collect::<Vec<_>>();
-    for project in projects {
-        let Some(id) = project["id"].as_str() else {
-            continue;
-        };
-        let sessions = if crate::remote::workspace_profile(state, id).is_some() {
-            return Err(HostError::new(
-                "UPDATE_BUSY",
-                "Close remote projects before updating",
-            ));
-        } else {
-            engine.request("GET", &format!("/v1/workspaces/{id}/sessions"), None)?
-        };
-        if sessions
-            .as_array()
-            .is_some_and(|items| items.iter().any(|session| session["is_busy"] == true))
-        {
-            return Err(HostError::new(
-                "UPDATE_BUSY",
-                "Finish active chats before updating",
-            ));
-        }
     }
     Ok(())
 }
 
+impl Readiness {
+    fn require_idle(&self) -> HostResult<()> {
+        require_saved(self.dirty)?;
+        if self.busy {
+            return Err(HostError::new(
+                "UPDATE_BUSY",
+                "Finish active agents before updating",
+            ));
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{error_payload, UpdateGuard, UPDATE_IN_PROGRESS};
+    use super::{
+        error_payload, require_saved, workspaces_busy, Readiness, UpdateGuard, UPDATE_IN_PROGRESS,
+    };
+    use serde_json::json;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn readiness_checks_sessions_and_coordinators_across_projects() {
+        let ids = ["local".to_owned(), "remote".to_owned()];
+        for busy_path in [
+            "",
+            "local/sessions",
+            "local/agent",
+            "remote/sessions",
+            "remote/agent",
+        ] {
+            let busy = workspaces_busy(&ids, |path| {
+                let active = path == format!("/v1/workspaces/{busy_path}");
+                if path.ends_with("/sessions") {
+                    Ok(json!([{"is_busy":false},{"is_busy":active}]))
+                } else {
+                    Ok(json!({"is_busy":active}))
+                }
+            })
+            .unwrap();
+            assert_eq!(busy, !busy_path.is_empty(), "{busy_path}");
+        }
+    }
+
+    #[test]
+    fn unknown_workspace_activity_is_not_idle() {
+        let ids = ["remote".to_owned()];
+        assert!(workspaces_busy(&ids, |_| Ok(json!(null))).is_err());
+        assert!(workspaces_busy(&ids, |_| Ok(json!([]))).unwrap());
+    }
+
+    #[test]
+    fn terminals_are_informational_but_busy_and_dirty_block_install() {
+        let mut status = Readiness {
+            busy: false,
+            dirty: false,
+            terminals: 3,
+        };
+        assert_eq!(
+            json!(status),
+            json!({"busy":false,"dirty":false,"terminals":3})
+        );
+        status.require_idle().unwrap();
+        status.busy = true;
+        assert_eq!(status.require_idle().unwrap_err().code, "UPDATE_BUSY");
+        status.busy = false;
+        status.dirty = true;
+        assert_eq!(status.require_idle().unwrap_err().code, "UPDATE_BUSY");
+        assert_eq!(require_saved(true).unwrap_err().code, "UPDATE_BUSY");
+    }
 
     #[test]
     fn error_payload_preserves_version_when_present() {
@@ -409,7 +448,10 @@ mod tests {
     fn update_guard_releases_flag_on_drop_and_panic() {
         let guard = UpdateGuard::acquire("busy").unwrap();
         assert!(UPDATE_IN_PROGRESS.load(Ordering::Acquire));
-        assert_eq!(UpdateGuard::acquire("busy").unwrap_err().code, "UPDATE_BUSY");
+        assert_eq!(
+            UpdateGuard::acquire("busy").unwrap_err().code,
+            "UPDATE_BUSY"
+        );
         drop(guard);
         assert!(!UPDATE_IN_PROGRESS.load(Ordering::Acquire));
 

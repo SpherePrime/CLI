@@ -1680,7 +1680,8 @@ export function installPreviewHost() {
     async browserView() {
       return browserState
     },
-    async update() {
+    async update(action) {
+      if (action === 'readiness') return { busy: false, dirty: false, terminals: 0 }
       return { state: 'current', version: '0.4.105' }
     },
     account,
