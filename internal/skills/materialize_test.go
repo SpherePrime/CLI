@@ -4,6 +4,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
@@ -21,8 +22,24 @@ func TestPrimeDesignerIsBuiltin(t *testing.T) {
 	require.NotNil(t, designer)
 	require.Equal(t, "prime://skills/prime-designer/SKILL.md", designer.SkillFilePath)
 	require.Contains(t, designer.Description, "websites")
+	require.Less(t, len(designer.Instructions), 2400)
+	require.NotContains(t, designer.Instructions, "```")
+	guides, err := fs.Glob(builtinFS, "builtin/prime-designer/guides/*.md")
+	require.NoError(t, err)
+	require.NotEmpty(t, guides)
+	require.Equal(t, len(guides), strings.Count(designer.Instructions, "guides/"))
+	for _, guide := range guides {
+		require.Contains(t, designer.Instructions, strings.TrimPrefix(guide, "builtin/prime-designer/"))
+		body, err := builtinFS.ReadFile(guide)
+		require.NoError(t, err)
+		title, _, _ := strings.Cut(string(body), "\n")
+		require.NotContains(t, designer.Instructions, strings.TrimSpace(title))
+		require.NotContains(t, ToPromptXML([]*Skill{designer}), strings.TrimSpace(title))
+	}
+	example, err := builtinFS.ReadFile("builtin/prime-designer/guides/example.md")
+	require.NoError(t, err)
 	for _, language := range []string{"html", "css", "js"} {
-		require.Contains(t, designer.Instructions, "```"+language)
+		require.Contains(t, string(example), "```"+language)
 	}
 	require.NotContains(t, designer.Instructions, "references/")
 	require.True(t, BuiltinHasResources("prime-designer"))
@@ -58,7 +75,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(root, "prime-designer"), directory)
 
-	for _, relative := range []string{"SKILL.md", "scripts/audit.mjs", "scripts/package.json", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
+	for _, relative := range []string{"SKILL.md", "guides/apps.md", "guides/web.md", "scripts/audit.mjs", "scripts/package.json", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
 		embedded, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
 		require.NoError(t, err, relative)
 		onDisk, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(relative)))
@@ -74,6 +91,8 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "changed", string(unchanged))
 
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "SKILL.md"), []byte("old guide"), 0o644))
+	require.NoError(t, os.RemoveAll(filepath.Join(directory, "guides")))
 	oldGuides := filepath.Join(directory, "references")
 	require.NoError(t, os.MkdirAll(oldGuides, 0o755))
 	staleReferences := filepath.Join(directory, "assets", "references")
@@ -95,6 +114,13 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, embedded, refreshed)
 
+	for _, relative := range []string{"SKILL.md", "guides/apps.md", "guides/web.md"} {
+		want, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
+		require.NoError(t, err)
+		got, err := os.ReadFile(filepath.Join(directory, relative))
+		require.NoError(t, err)
+		require.Equal(t, want, got)
+	}
 	require.NoDirExists(t, oldGuides)
 	_, err = os.Stat(staleReferences)
 	require.ErrorIs(t, err, os.ErrNotExist)
