@@ -524,6 +524,14 @@ func TestReadBuiltinFile(t *testing.T) {
 				fsPath:      "builtin/prime-designer/SKILL.md",
 			},
 			{
+				builtinPath: "prime://skills/prime-3d/SKILL.md",
+				fsPath:      "builtin/prime-3d/SKILL.md",
+			},
+			{
+				builtinPath: "prime://skills/prime-3d/guides/blender.md",
+				fsPath:      "builtin/prime-3d/guides/blender.md",
+			},
+			{
 				builtinPath: "prime://skills/prime-designer/guides/apps.md",
 				fsPath:      "builtin/prime-designer/guides/apps.md",
 			},

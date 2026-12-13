@@ -8,9 +8,14 @@ import (
 )
 
 func TestDesignSkillLocation(t *testing.T) {
-	designer := &skills.Skill{Name: "prime-designer", SkillFilePath: "prime://skills/prime-designer/SKILL.md"}
-	require.Equal(t, designer.SkillFilePath, designSkillLocation([]*skills.Skill{{Name: "jq"}, designer}))
-	require.Empty(t, designSkillLocation([]*skills.Skill{{Name: "jq"}}))
-	hidden := &skills.Skill{Name: "prime-designer", SkillFilePath: "x", DisableModelInvocation: true}
-	require.Empty(t, designSkillLocation([]*skills.Skill{hidden}))
+	for _, name := range []string{"prime-designer", "prime-3d"} {
+		t.Run(name, func(t *testing.T) {
+			skill := &skills.Skill{Name: name, SkillFilePath: "prime://skills/" + name + "/SKILL.md"}
+			available := []*skills.Skill{{Name: "jq"}, skill}
+			require.Equal(t, skill.SkillFilePath, skillLocation(available, name))
+			require.Empty(t, skillLocation(available[:1], name))
+			skill.DisableModelInvocation = true
+			require.Empty(t, skillLocation(available, name))
+		})
+	}
 }

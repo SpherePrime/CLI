@@ -2,11 +2,9 @@ package prompt
 
 import "github.com/SpherePrime/CLI/internal/skills"
 
-const designSkillName = "prime-designer"
-
-func designSkillLocation(available []*skills.Skill) string {
+func skillLocation(available []*skills.Skill, name string) string {
 	for _, skill := range available {
-		if skill.Name == designSkillName && !skill.DisableModelInvocation {
+		if skill.Name == name && !skill.DisableModelInvocation {
 			return skill.SkillFilePath
 		}
 	}
