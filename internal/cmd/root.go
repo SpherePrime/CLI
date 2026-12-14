@@ -60,7 +60,6 @@ func init() {
 	rootCmd.Flags().BoolP("help", "h", false, "Help")
 	rootCmd.Flags().BoolP("yolo", "y", false, "Automatically accept all permissions (dangerous mode)")
 	rootCmd.Flags().Bool("auto", false, "Start immediately in YOLO mode (alias for --yolo with no extra confirmation)")
-	rootCmd.PersistentFlags().Bool("offline", false, "Work offline without requiring internet or Prime account sign-in")
 	rootCmd.PersistentFlags().Bool("gamedev", false, "Enable GameDev mode requiring automated playthrough test bots for game tasks")
 	rootCmd.PersistentFlags().Bool("strict-verify", false, "Enable Strict Verify mode requiring an independent review agent until approved")
 	rootCmd.PersistentFlags().StringSlice("channels", nil, "MCP servers to enable as channels (repeatable), e.g. --channels server:webhook")
@@ -141,11 +140,7 @@ prime --continue
 		event.AppInitialized()
 
 		com := common.DefaultCommon(ws)
-		offlineMode, _ := cmd.Flags().GetBool("offline")
 		acctSvc := account.NewService()
-		if offlineMode {
-			acctSvc.EnableOfflineMode(cmd.Context())
-		}
 		model := ui.NewWithAccountService(com, sessionID, continueLast, acctSvc)
 		defer model.CloseAccountService()
 

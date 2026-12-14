@@ -8,9 +8,8 @@ import (
 )
 
 type storedAccount struct {
-	Token   string `json:"token,omitempty"`
-	Email   string `json:"email,omitempty"`
-	Offline bool   `json:"offline,omitempty"`
+	Token string `json:"token,omitempty"`
+	Email string `json:"email,omitempty"`
 }
 
 func marshalStoredAccount(acc storedAccount) ([]byte, error) {

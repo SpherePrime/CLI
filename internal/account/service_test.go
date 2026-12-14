@@ -684,27 +684,16 @@ func TestRestoreClearsStaleErrorWhileChecking(t *testing.T) {
 	require.Equal(t, "fresh@example.com", final.Email)
 }
 
-func TestEnableOfflineModePersistsWithoutToken(t *testing.T) {
+func TestLegacyOfflineAccountFileDeniesWorkspaceAccess(t *testing.T) {
 	t.Parallel()
 
 	path := filepath.Join(t.TempDir(), "prime-account.bin")
+	require.NoError(t, os.WriteFile(path, []byte(`{"offline":true}`), 0o600))
 	svc := NewService(WithStoragePath(path))
 	defer svc.Close()
 
-	st := svc.EnableOfflineMode(context.Background())
-	require.False(t, st.SignedIn)
-	require.True(t, st.Offline)
-	require.True(t, st.CanAccessWorkspace())
-	require.Empty(t, st.Error)
-
-	svcReloaded := NewService(WithStoragePath(path))
-	defer svcReloaded.Close()
-
-	restored := svcReloaded.Restore(context.Background())
+	restored := svc.Restore(context.Background())
 	require.False(t, restored.SignedIn)
-	require.True(t, restored.Offline)
-	require.True(t, restored.CanAccessWorkspace())
-
-	svcReloaded.CancelOrLogout(context.Background())
-	require.False(t, svcReloaded.State(context.Background()).Offline)
+	require.False(t, restored.CanAccessWorkspace())
+	require.False(t, svc.State(context.Background()).CanAccessWorkspace())
 }

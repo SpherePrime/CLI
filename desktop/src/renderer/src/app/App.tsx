@@ -93,7 +93,7 @@ export function App() {
     if (ready || failed) setStarted(true)
   }, [ready, failed])
   const runtimeReady = w.info.runtime === 'ready'
-  const canEnterWorkspace = w.accountLoaded && Boolean(w.account.signedIn || w.account.offline)
+  const canEnterWorkspace = w.accountLoaded && w.account.signedIn
   const showAuthGate = runtimeReady && w.accountLoaded && !canEnterWorkspace
   return (
     <I18nProvider language={w.preferences.language}>
@@ -110,7 +110,6 @@ export function App() {
             onLogin={w.loginAccount}
             onCancelLogin={() => w.logoutAccount().catch(() => {})}
             onRetryRestore={w.retryAccountRestore}
-            onContinueOffline={w.enterOfflineMode}
           />
         </>
       ) : (

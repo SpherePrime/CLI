@@ -13,5 +13,5 @@ type State struct {
 }
 
 func (s State) CanAccessWorkspace() bool {
-	return s.SignedIn || s.Offline
+	return s.SignedIn
 }

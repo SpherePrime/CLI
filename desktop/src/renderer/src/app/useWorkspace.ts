@@ -580,7 +580,7 @@ export function useWorkspace() {
         setInfo(value)
         if (value.runtime === 'ready') {
           const verified = await restoreAccount()
-          if (verified.signedIn || verified.offline) await restore()
+          if (verified.signedIn) await restore()
         }
       })
       .catch(errorHandler)
@@ -704,7 +704,7 @@ export function useWorkspace() {
           setObservedBusy(null)
           void restoreAccount()
             .then((verified) => {
-              if (verified.signedIn || verified.offline) return restore()
+              if (verified.signedIn) return restore()
             })
             .catch(errorHandler)
         }
@@ -1984,12 +1984,12 @@ export function useWorkspace() {
     void refreshLight().catch(errorHandler)
   }
   useEffect(() => {
-    if (info.runtime !== 'ready' || !accountLoaded || !(account.signedIn || account.offline) || startupReady)
+    if (info.runtime !== 'ready' || !accountLoaded || !account.signedIn || startupReady)
       return
     void restoreWorkspaceRef.current?.().catch(errorHandler)
-  }, [info.runtime, accountLoaded, account.signedIn, account.offline, startupReady, errorHandler])
+  }, [info.runtime, accountLoaded, account.signedIn, startupReady, errorHandler])
   useEffect(() => {
-    if (info.runtime !== 'ready' || !accountLoaded || account.signedIn || account.offline) return
+    if (info.runtime !== 'ready' || !accountLoaded || account.signedIn) return
     let active = true
     let inFlight = false
     const poll = () => {
@@ -2010,7 +2010,7 @@ export function useWorkspace() {
       active = false
       clearInterval(timer)
     }
-  }, [info.runtime, accountLoaded, account.signedIn, account.offline])
+  }, [info.runtime, accountLoaded, account.signedIn])
   const loginAccount = useCallback(async () => {
     setAccount((current) => ({ ...current, checking: true, error: '', networkError: false }))
     try {
@@ -2096,12 +2096,6 @@ export function useWorkspace() {
     setAccountLoaded(true)
     return next
   }, [])
-  const enterOfflineMode = useCallback(async () => {
-    const next = await window.prime.account('offline')
-    setAccount(next)
-    setAccountLoaded(true)
-    return next
-  }, [])
   const retryAccountRestore = useCallback(async () => {
     setAccount((current) => ({ ...current, checking: true, error: '' }))
     try {
@@ -2172,7 +2166,6 @@ export function useWorkspace() {
     refreshPrimeLimits,
     loginAccount,
     logoutAccount,
-    enterOfflineMode,
     retryAccountRestore,
     retrying: Boolean(retryNotice && retryNotice.sessionId === session?.id),
     agentContext: agentContext.context,

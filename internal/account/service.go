@@ -224,11 +224,7 @@ func (s *Service) Restore(ctx context.Context) State {
 		if !s.closed && s.flow == flow && !s.state.Waiting {
 			s.token = ""
 			s.checkedToken = ""
-			if s.state.Offline && !s.state.HasStoredSession {
-				s.state = State{Offline: true}
-			} else {
-				s.state = State{SignedIn: false}
-			}
+			s.state = State{SignedIn: false}
 		}
 		snapshot := s.state
 		s.mu.Unlock()
@@ -237,14 +233,14 @@ func (s *Service) Restore(ctx context.Context) State {
 
 	token := acc.Token
 	if token == "" {
+		s.fileMu.Lock()
+		_ = deleteToken(storagePath)
+		s.fileMu.Unlock()
 		s.mu.Lock()
 		if !s.closed && s.flow == flow && !s.state.Waiting {
 			s.token = ""
 			s.checkedToken = ""
-			s.state = State{
-				SignedIn: false,
-				Offline:  acc.Offline,
-			}
+			s.state = State{SignedIn: false}
 		}
 		snapshot := s.state
 		s.mu.Unlock()
@@ -306,11 +302,10 @@ func (s *Service) Restore(ctx context.Context) State {
 	if s.closed || s.flow != flow {
 		return s.state
 	}
-	if storagePath != "" && (email != acc.Email || acc.Offline) {
+	if storagePath != "" && email != acc.Email {
 		_ = saveStoredAccount(storagePath, storedAccount{
-			Token:   token,
-			Email:   email,
-			Offline: false,
+			Token: token,
+			Email: email,
 		})
 	}
 	s.token = token
@@ -351,10 +346,7 @@ func (s *Service) State(ctx context.Context) State {
 			if !s.closed && s.flow == flow && s.state.SignedIn {
 				s.token = ""
 				s.checkedToken = ""
-				s.state = State{
-					SignedIn: false,
-					Offline:  err == nil && acc.Offline,
-				}
+				s.state = State{SignedIn: false}
 			}
 			snapshot = s.state
 			s.mu.Unlock()
@@ -376,18 +368,7 @@ func (s *Service) State(ctx context.Context) State {
 			}
 			return snapshot
 		}
-		if err == nil && acc.Offline && !snapshot.Offline {
-			s.mu.Lock()
-			if !s.closed && s.flow == flow && !s.state.SignedIn && !s.state.Waiting && !s.state.Checking {
-				s.state.Offline = true
-				s.state.Error = ""
-				s.state.NetworkError = false
-			}
-			snapshot = s.state
-			s.mu.Unlock()
-			return snapshot
-		}
-		if os.IsNotExist(err) && (snapshot.HasStoredSession || snapshot.Offline) {
+		if os.IsNotExist(err) && snapshot.HasStoredSession {
 			s.mu.Lock()
 			if !s.closed && s.flow == flow && !s.state.SignedIn && !s.state.Waiting && !s.state.Checking {
 				s.token = ""
@@ -497,62 +478,6 @@ func (s *Service) StartLogin(ctx context.Context) (State, error) {
 	s.mu.Unlock()
 
 	return snapshot, nil
-}
-
-func (s *Service) EnableOfflineMode(ctx context.Context) State {
-	s.mu.Lock()
-	if s.closed || s.denied || s.device == "" {
-		snapshot := s.state
-		s.mu.Unlock()
-		return snapshot
-	}
-	s.flow++
-	flow := s.flow
-	if s.pollCancel != nil {
-		s.pollCancel()
-		s.pollCancel = nil
-	}
-	storagePath := s.storagePath
-	token := s.token
-	email := s.state.Email
-	s.state = State{
-		SignedIn:         token != "",
-		Offline:          true,
-		Email:            email,
-		HasStoredSession: token != "",
-	}
-	snapshot := s.state
-	s.mu.Unlock()
-
-	if storagePath != "" {
-		s.fileMu.Lock()
-		if existing, err := loadStoredAccount(storagePath); err == nil {
-			if existing.Token != "" {
-				token = existing.Token
-			}
-			if existing.Email != "" {
-				email = existing.Email
-			}
-		}
-		_ = saveStoredAccount(storagePath, storedAccount{
-			Token:   token,
-			Email:   email,
-			Offline: true,
-		})
-		s.mu.Lock()
-		if !s.closed && s.flow == flow {
-			s.token = token
-			s.state.SignedIn = token != ""
-			s.state.HasStoredSession = token != ""
-			s.state.Email = email
-			s.state.Offline = true
-			snapshot = s.state
-		}
-		s.mu.Unlock()
-		s.fileMu.Unlock()
-	}
-
-	return snapshot
 }
 
 func (s *Service) CancelOrLogout(ctx context.Context) State {
@@ -680,9 +605,8 @@ func (s *Service) poll(ctx context.Context, hash string, flow uint64) {
 				return
 			}
 			if err := saveStoredAccount(storagePath, storedAccount{
-				Token:   payload.Token,
-				Email:   email,
-				Offline: false,
+				Token: payload.Token,
+				Email: email,
 			}); err != nil {
 				s.state.Error = fmt.Sprintf("Не удалось сохранить сессию: %v", err)
 				s.state.Waiting = false

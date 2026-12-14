@@ -493,7 +493,7 @@ export function installPreviewHost() {
     throw new Error('Unknown billing action')
   }
 
-  function account(action: 'status' | 'restore' | 'login' | 'logout' | 'offline'): Promise<AccountState>
+  function account(action: 'status' | 'restore' | 'login' | 'logout'): Promise<AccountState>
   function account(action: 'limits' | 'refreshLimits'): Promise<PrimeAILimits>
   function account(action: AccountAction): Promise<AccountState | PrimeAILimits>
   async function account(action: AccountAction): Promise<AccountState | PrimeAILimits> {
@@ -501,20 +501,6 @@ export function installPreviewHost() {
       return previewUpgradedLimits ?? buildPreviewLimits()
     }
     if (action === 'status') return { ...accountState }
-    if (action === 'offline') {
-      clearPreviewLoginTimer()
-      previewNetworkError = false
-      accountState = {
-        ...accountState,
-        offline: true,
-        waiting: false,
-        checking: false,
-        loginUrl: '',
-        error: '',
-        networkError: false
-      }
-      return { ...accountState }
-    }
     if (action === 'restore') {
       if (previewNetworkError) {
         accountState = {

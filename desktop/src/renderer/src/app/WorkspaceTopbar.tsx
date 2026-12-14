@@ -185,9 +185,9 @@ export function WorkspaceTopbar({
           }
         >
           <UserRound size={14} aria-hidden="true" />
-          {(w.account.email || (!w.account.signedIn && w.account.offline)) && (
+          {w.account.email && (
             <span className="topbar-account-email">
-              {w.account.email || t('Оффлайн')}
+              {w.account.email}
             </span>
           )}
         </button>

@@ -4,7 +4,6 @@ export type AccountAction =
   | 'restore'
   | 'login'
   | 'logout'
-  | 'offline'
   | 'limits'
   | 'refreshLimits'
 export interface PrimeAILimitWindow {
@@ -385,7 +384,7 @@ export interface DesktopApi {
   browserView(sessionId?: string | null, inspectorOpen?: boolean): Promise<BrowserState>
   browserPreview?(): Promise<string>
   update(action: 'check' | 'readiness' | 'install', force?: boolean): Promise<Json>
-  account(action: 'status' | 'restore' | 'login' | 'logout' | 'offline'): Promise<AccountState>
+  account(action: 'status' | 'restore' | 'login' | 'logout'): Promise<AccountState>
   account(action: 'limits' | 'refreshLimits'): Promise<PrimeAILimits>
   account(action: AccountAction): Promise<AccountState | PrimeAILimits>
   billing(request: { action: 'plans' }): Promise<import('./billing').BillingPlansResponse>

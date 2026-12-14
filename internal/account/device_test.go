@@ -31,7 +31,7 @@ func TestDeviceConflict(t *testing.T) {
 	for _, endpoint := range []string{"me", "desktop-auth/"} {
 		t.Run(endpoint, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), accountFileName)
-			require.NoError(t, saveStoredAccount(path, storedAccount{Token: "previous", Offline: true}))
+			require.NoError(t, saveStoredAccount(path, storedAccount{Token: "previous"}))
 			var calls atomic.Int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if endpoint == "desktop-auth/" && r.URL.Path == "/api/auth/desktop-start" {
@@ -70,7 +70,7 @@ func TestDeviceConflict(t *testing.T) {
 
 func TestMissingDeviceFailsClosed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), accountFileName)
-	require.NoError(t, saveStoredAccount(path, storedAccount{Token: "previous", Offline: true}))
+	require.NoError(t, saveStoredAccount(path, storedAccount{Token: "previous"}))
 	svc := NewService(WithStoragePath(path), WithOpenBrowser(func(string) error { t.Fatal("unexpected browser"); return nil }))
 	defer svc.Close()
 	svc.device = ""
