@@ -346,7 +346,7 @@ export function PrimeBillingOverlay({
                   </button>
                 </div>
               ) : data && data.plans.length > 0 ? (
-                <div className="prime-billing-grid">
+                <div className="prime-billing-grid" data-count={data.plans.length}>
                   {data.plans.map((plan) => {
                     const isCurrent = plan.id.toLowerCase() === currentPlanId
                     const m5 = resolveWindowMultiplier(

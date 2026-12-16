@@ -136,7 +136,7 @@
 }
 
 .prime-billing-container {
-  max-width: 1020px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -276,9 +276,31 @@
 
 .prime-billing-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(276px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
   align-items: stretch;
+}
+
+.prime-billing-grid[data-count='4'] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1120px) {
+  .prime-billing-grid[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    gap: 18px;
+  }
+}
+
+@media (max-width: 620px) {
+  .prime-billing-grid,
+  .prime-billing-grid[data-count='4'] {
+    grid-template-columns: 1fr;
+  }
 }
 
 .prime-billing-plan-card {
@@ -286,7 +308,8 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px;
+  min-width: 0;
+  padding: 22px;
   border-radius: 18px;
   border: 1px solid var(--border);
   background: linear-gradient(
@@ -338,6 +361,8 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .prime-billing-plan-head h3 {
@@ -363,6 +388,7 @@
   font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 .prime-billing-plan-badge.is-accent {
@@ -386,7 +412,7 @@
 }
 
 .prime-billing-plan-price strong {
-  font-size: 38px;
+  font-size: clamp(30px, 2.5vw, 38px);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -455,6 +481,7 @@
   font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .prime-billing-select-btn {
