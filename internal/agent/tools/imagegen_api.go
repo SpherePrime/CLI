@@ -18,6 +18,21 @@ import (
 
 const imageAPIMaxErrorLength = 500
 
+type imageAPIStatusError struct {
+	statusCode int
+	message    string
+}
+
+func (e *imageAPIStatusError) Error() string {
+	return fmt.Sprintf("image API error HTTP %d: %s", e.statusCode, e.message)
+}
+
+func (e *imageAPIStatusError) isModelFallbackEligible() bool {
+	return e.statusCode == http.StatusBadRequest ||
+		e.statusCode == http.StatusNotFound ||
+		e.statusCode == http.StatusUnprocessableEntity
+}
+
 type imageAPIRequest struct {
 	Model          string `json:"model"`
 	Prompt         string `json:"prompt"`
@@ -156,7 +171,10 @@ func generateImages(ctx context.Context, client *http.Client, baseURL, apiKey st
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("image API error HTTP %d: %s", resp.StatusCode, readErrorMessage(string(raw)))
+		return nil, &imageAPIStatusError{
+			statusCode: resp.StatusCode,
+			message:    readErrorMessage(string(raw)),
+		}
 	}
 
 	var payload imageAPIResponse

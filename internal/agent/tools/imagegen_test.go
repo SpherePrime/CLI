@@ -30,9 +30,9 @@ func imageGenTestServer(t *testing.T, handler http.HandlerFunc) *httptest.Server
 	return server
 }
 
-func imageGenProvider(serverURL string) ProviderImageModelFunc {
-	return func() (config.ProviderImageModel, bool) {
-		return config.ProviderImageModel{ProviderID: "test", BaseURL: serverURL, APIKey: "test-key", Model: "test-model"}, true
+func imageGenProvider(serverURL string) ProviderImageModelsFunc {
+	return func() []config.ProviderImageModel {
+		return []config.ProviderImageModel{{ProviderID: "test", BaseURL: serverURL, APIKey: "test-key", Model: "test-model"}}
 	}
 }
 
@@ -253,10 +253,10 @@ func TestImageGenToolUsesProviderImageModel(t *testing.T) {
 			"data": []map[string]string{{"b64_json": base64.StdEncoding.EncodeToString([]byte(testPNGMagic + "relay"))}},
 		}))
 	})
-	providerModel := func() (config.ProviderImageModel, bool) {
-		return config.ProviderImageModel{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "relay-key", Model: "antigravity/gemini-3.1-flash-image"}, true
+	providerModels := func() []config.ProviderImageModel {
+		return []config.ProviderImageModel{{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "relay-key", Model: "antigravity/gemini-3.1-flash-image"}}
 	}
-	tool := NewImageGenTool(&mockPermissionService{}, workingDir, config.IdentityResolver(), nil, providerModel)
+	tool := NewImageGenTool(&mockPermissionService{}, workingDir, config.IdentityResolver(), nil, providerModels)
 
 	resp, err := runImageGen(t, tool, ImageGenParams{Prompt: "a hero banner of a mountain at dawn", Size: "1536x1024"})
 	require.NoError(t, err)
@@ -271,7 +271,7 @@ func TestImageGenToolUsesProviderImageModel(t *testing.T) {
 func TestImageGenToolWithoutProviderImageModelSuggestsSettings(t *testing.T) {
 	t.Parallel()
 
-	tool := NewImageGenTool(nil, t.TempDir(), config.IdentityResolver(), nil, func() (config.ProviderImageModel, bool) { return config.ProviderImageModel{}, false })
+	tool := NewImageGenTool(nil, t.TempDir(), config.IdentityResolver(), nil, func() []config.ProviderImageModel { return nil })
 	resp, err := runImageGen(t, tool, ImageGenParams{Prompt: "a cat"})
 	require.NoError(t, err)
 	require.True(t, resp.IsError)
@@ -302,10 +302,10 @@ func TestImageGenToolEditsSourceImages(t *testing.T) {
 			"data": []map[string]string{{"b64_json": base64.StdEncoding.EncodeToString([]byte(testPNGMagic + "blue"))}},
 		}))
 	})
-	providerModel := func() (config.ProviderImageModel, bool) {
-		return config.ProviderImageModel{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "k", Model: "antigravity/gemini-3.1-flash-image"}, true
+	providerModels := func() []config.ProviderImageModel {
+		return []config.ProviderImageModel{{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "k", Model: "antigravity/gemini-3.1-flash-image"}}
 	}
-	tool := NewImageGenTool(&mockPermissionService{}, workingDir, config.IdentityResolver(), nil, providerModel)
+	tool := NewImageGenTool(&mockPermissionService{}, workingDir, config.IdentityResolver(), nil, providerModels)
 
 	resp, err := runImageGen(t, tool, ImageGenParams{Prompt: "make the cube blue, keep everything else", SourceImages: []string{"assets/cube.png"}, OutputDir: "assets", FilenamePrefix: "cube-blue"})
 	require.NoError(t, err)
@@ -338,4 +338,40 @@ func TestImageGenToolRejectsBadSourceImages(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, resp.IsError)
 	require.Contains(t, resp.Content, "up to 4")
+}
+
+func TestImageGenToolFallsBackToNextImageModelOnBadRequest(t *testing.T) {
+	t.Parallel()
+
+	workingDir := t.TempDir()
+	var tried []string
+	server := imageGenTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		model, _ := body["model"].(string)
+		tried = append(tried, model)
+		if model != "antigravity/gemini-3.1-flash-image" {
+			w.WriteHeader(http.StatusBadRequest)
+			require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
+				"error": map[string]string{"message": "Генерация изображений доступна для моделей antigravity/"},
+			}))
+			return
+		}
+		require.NoError(t, json.NewEncoder(w).Encode(map[string]any{
+			"data": []map[string]string{{"b64_json": base64.StdEncoding.EncodeToString([]byte(testPNGMagic + "ok"))}},
+		}))
+	})
+	providerModels := func() []config.ProviderImageModel {
+		return []config.ProviderImageModel{
+			{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "k", Model: "openai/agnes-image-2.1-flash"},
+			{ProviderID: "relay", BaseURL: server.URL + "/v1", APIKey: "k", Model: "antigravity/gemini-3.1-flash-image"},
+		}
+	}
+	tool := NewImageGenTool(&mockPermissionService{}, workingDir, config.IdentityResolver(), nil, providerModels)
+
+	resp, err := runImageGen(t, tool, ImageGenParams{Prompt: "a cat"})
+	require.NoError(t, err)
+	require.False(t, resp.IsError, resp.Content)
+	require.Equal(t, []string{"openai/agnes-image-2.1-flash", "antigravity/gemini-3.1-flash-image"}, tried)
+	require.Len(t, resp.Images, 1)
 }

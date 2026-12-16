@@ -3,6 +3,7 @@ package tools
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -68,33 +69,35 @@ func imageGenNotConfiguredResponse() fantasy.ToolResponse {
 	return fantasy.NewTextErrorResponse(message)
 }
 
-// ProviderImageModelFunc returns the image model of a connected provider.
-type ProviderImageModelFunc func() (config.ProviderImageModel, bool)
+type ProviderImageModelsFunc func() []config.ProviderImageModel
 
-// imageTarget is the endpoint, key and model one generate_image call uses.
 type imageTarget struct {
 	baseURL string
 	apiKey  string
 	model   string
 }
 
-func resolveImageTarget(resolver config.VariableResolver, providerModel ProviderImageModelFunc) (imageTarget, bool, error) {
-	if providerModel == nil {
-		return imageTarget{}, false, nil
+func resolveImageTargets(resolver config.VariableResolver, providerModels ProviderImageModelsFunc) ([]imageTarget, error) {
+	if providerModels == nil {
+		return nil, nil
 	}
-	found, ok := providerModel()
-	if !ok {
-		return imageTarget{}, false, nil
+	found := providerModels()
+	if len(found) == 0 {
+		return nil, nil
 	}
-	key := strings.TrimSpace(found.APIKey)
-	if key != "" && resolver != nil {
-		resolved, err := resolver.ResolveValue(key)
-		if err != nil {
-			return imageTarget{}, false, fmt.Errorf("failed to resolve the API key of provider %s: %w", found.ProviderID, err)
+	targets := make([]imageTarget, 0, len(found))
+	for _, candidate := range found {
+		key := strings.TrimSpace(candidate.APIKey)
+		if key != "" && resolver != nil {
+			resolved, err := resolver.ResolveValue(key)
+			if err != nil {
+				return nil, fmt.Errorf("failed to resolve the API key of provider %s: %w", candidate.ProviderID, err)
+			}
+			key = strings.TrimSpace(resolved)
 		}
-		key = strings.TrimSpace(resolved)
+		targets = append(targets, imageTarget{baseURL: candidate.BaseURL, apiKey: key, model: candidate.Model})
 	}
-	return imageTarget{baseURL: found.BaseURL, apiKey: key, model: found.Model}, true, nil
+	return targets, nil
 }
 
 func NewImageGenTool(
@@ -102,7 +105,7 @@ func NewImageGenTool(
 	workingDir string,
 	resolver config.VariableResolver,
 	client *http.Client,
-	providerModel ProviderImageModelFunc,
+	providerModels ProviderImageModelsFunc,
 ) fantasy.AgentTool {
 	if client == nil {
 		client = &http.Client{}
@@ -115,11 +118,11 @@ func NewImageGenTool(
 				return fantasy.NewTextErrorResponse("prompt is required"), nil
 			}
 
-			target, configured, err := resolveImageTarget(resolver, providerModel)
+			targets, err := resolveImageTargets(resolver, providerModels)
 			if err != nil {
 				return fantasy.NewTextErrorResponse(err.Error()), nil
 			}
-			if !configured {
+			if len(targets) == 0 {
 				return imageGenNotConfiguredResponse(), nil
 			}
 
@@ -170,16 +173,29 @@ func NewImageGenTool(
 				return fantasy.NewTextErrorResponse(err.Error()), nil
 			}
 
-			request := imageAPIRequest{
-				Model:          target.model,
-				Prompt:         params.Prompt,
-				N:              count,
-				Size:           strings.TrimSpace(params.Size),
+			var (
+				images []generatedImage
+				genErr error
+			)
+			for i, target := range targets {
+				request := imageAPIRequest{
+					Model:  target.model,
+					Prompt: params.Prompt,
+					N:      count,
+					Size:   strings.TrimSpace(params.Size),
+				}
+				images, genErr = generateImages(ctx, client, target.baseURL, target.apiKey, request, sources, imageGenTimeout)
+				if genErr == nil {
+					break
+				}
+				var statusErr *imageAPIStatusError
+				if i+1 < len(targets) && errors.As(genErr, &statusErr) && statusErr.isModelFallbackEligible() {
+					continue
+				}
+				break
 			}
-
-			images, err := generateImages(ctx, client, target.baseURL, target.apiKey, request, sources, imageGenTimeout)
-			if err != nil {
-				return fantasy.NewTextErrorResponse("Failed to generate images: " + err.Error()), nil
+			if genErr != nil {
+				return fantasy.NewTextErrorResponse("Failed to generate images: " + genErr.Error()), nil
 			}
 
 			paths, err := saveImages(images, outputDir, filenamePrefix)

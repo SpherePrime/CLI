@@ -49,3 +49,28 @@ func TestProviderImageModelPrefersTheChatProvider(t *testing.T) {
 	_, ok = none.ProviderImageModel()
 	require.False(t, ok)
 }
+
+func TestProviderImageModelsPrioritizesAntigravityAndExplicitImageOutput(t *testing.T) {
+	t.Parallel()
+	cfg := &Config{
+		Providers: csync.NewMapFrom(map[string]ProviderConfig{
+			"relay": {
+				Type:    catwalk.TypeOpenAICompat,
+				BaseURL: "https://relay.example/v1",
+				APIKey:  "relay-key",
+				Models: []catwalk.Model{
+					{ID: "openai/agnes-image-2.1-flash"},
+					{ID: "openai/agnes-image-2.0-flash"},
+					{ID: "antigravity/gemini-3.1-flash-image"},
+					{ID: "custom-painter", Options: catwalk.ModelOptions{ProviderOptions: map[string]any{"image_output": true}}},
+				},
+			},
+		}),
+	}
+	models := cfg.ProviderImageModels()
+	require.Len(t, models, 4)
+	require.Equal(t, "custom-painter", models[0].Model)
+	require.Equal(t, "antigravity/gemini-3.1-flash-image", models[1].Model)
+	require.Equal(t, "openai/agnes-image-2.1-flash", models[2].Model)
+	require.Equal(t, "openai/agnes-image-2.0-flash", models[3].Model)
+}
