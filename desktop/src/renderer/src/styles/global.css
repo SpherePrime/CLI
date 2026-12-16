@@ -1602,15 +1602,18 @@ dialog.image-lightbox.gallery {
   overscroll-behavior: contain;
 }
 .approval-actions {
-  position: sticky;
-  bottom: -4px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   justify-content: flex-end;
   margin-top: 12px;
   padding-top: 8px;
-  background: var(--surface);
+  background: transparent;
+}
+.approval-card .approval-actions {
+  position: sticky;
+  bottom: -4px;
+  background: transparent;
 }
 .approval-actions button {
   font-size: 11px;

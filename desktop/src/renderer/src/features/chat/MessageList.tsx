@@ -339,8 +339,9 @@ export function MessageList({
         aria-label={t('История чата')}
         onWheel={(event) => {
           if (event.deltaY === 0) return
+          if (event.deltaY < 0) takeControl(true)
           if (isNestedScrollWheel(event.target, event.currentTarget, event.deltaY)) return
-          takeControl(event.deltaY < 0)
+          if (event.deltaY > 0) takeControl(false)
           paging.onEdge(event.deltaY > 0)
         }}
         onPointerDown={(event) => {
