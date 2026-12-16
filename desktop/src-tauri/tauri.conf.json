@@ -22,7 +22,8 @@
         "minHeight": 420,
         "decorations": false,
         "backgroundColor": "#111318",
-        "dragDropEnabled": false
+        "dragDropEnabled": false,
+        "additionalBrowserArgs": "--js-flags=--max-old-space-size=4096"
       }
     ],
     "security": {

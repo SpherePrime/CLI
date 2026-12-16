@@ -38,14 +38,21 @@ pub fn install_main_webview_permissions(app: &tauri::AppHandle) {
 
     #[cfg(target_os = "windows")]
     {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::time::{SystemTime, UNIX_EPOCH};
         use webview2_com::{
             Microsoft::Web::WebView2::Win32::{
                 ICoreWebView2PermissionRequestedEventArgs2,
                 ICoreWebView2PermissionRequestedEventArgs3, ICoreWebView2Profile4,
                 ICoreWebView2_13, COREWEBVIEW2_PERMISSION_KIND,
                 COREWEBVIEW2_PERMISSION_KIND_MICROPHONE, COREWEBVIEW2_PERMISSION_STATE_ALLOW,
+                COREWEBVIEW2_PROCESS_FAILED_KIND,
+                COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
+                COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+                COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
             },
-            take_pwstr, PermissionRequestedEventHandler, SetPermissionStateCompletedHandler,
+            take_pwstr, PermissionRequestedEventHandler, ProcessFailedEventHandler,
+            SetPermissionStateCompletedHandler,
         };
         use windows::core::{Interface, HSTRING, PWSTR};
 
@@ -84,6 +91,41 @@ pub fn install_main_webview_permissions(app: &tauri::AppHandle) {
                     }));
                     let mut token = 0;
                     browser.add_PermissionRequested(&handler, &mut token)?;
+
+                    let last_reload_ms = AtomicU64::new(0);
+                    let process_failed_handler =
+                        ProcessFailedEventHandler::create(Box::new(move |sender, args| {
+                            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                            if let Some(args) = args {
+                                let _ = args.ProcessFailedKind(&mut kind);
+                            }
+                            crate::logging::error(&format!(
+                                "Main webview process failed (kind={})",
+                                kind.0
+                            ));
+                            let recoverable = kind
+                                == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                                || kind
+                                    == COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED
+                                || kind
+                                    == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE;
+                            if recoverable {
+                                let now_ms = SystemTime::now()
+                                    .duration_since(UNIX_EPOCH)
+                                    .map(|d| d.as_millis() as u64)
+                                    .unwrap_or(0);
+                                let prev = last_reload_ms.load(Ordering::Relaxed);
+                                if now_ms.saturating_sub(prev) > 5000 {
+                                    last_reload_ms.store(now_ms, Ordering::Relaxed);
+                                    if let Some(webview) = sender {
+                                        let _ = webview.Reload();
+                                    }
+                                }
+                            }
+                            Ok(())
+                        }));
+                    let mut failed_token = 0;
+                    browser.add_ProcessFailed(&process_failed_handler, &mut failed_token)?;
 
                     if let Ok(browser13) = browser.cast::<ICoreWebView2_13>() {
                         if let Ok(profile) = browser13.Profile() {
