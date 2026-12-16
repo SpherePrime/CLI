@@ -2,6 +2,8 @@ import { isPrimeAIAutomaticModel, type ModelCapability } from './useModelCapabil
 
 export type ModelReference = { provider: string; model: string }
 
+export type ModelSortMode = 'default' | 'name' | 'provider' | 'context'
+
 export type ModelGroup = {
   id: string
   kind: 'recent' | 'favorites' | 'provider'
@@ -42,11 +44,30 @@ export function isBuiltinPrimeProvider(providerId: string | undefined, providerT
   return providerId === PRIMEAI_PROVIDER_ID || providerType === PRIMEAI_PROVIDER_ID
 }
 
+function compareModelName(a: ModelCapability, b: ModelCapability) {
+  return (a.name || a.model_id).localeCompare(b.name || b.model_id, undefined, { sensitivity: 'base' })
+}
+
+function sortModels(models: ModelCapability[], sort: ModelSortMode) {
+  if (sort === 'default') return models
+  const sorted = [...models]
+  if (sort === 'name' || sort === 'provider') {
+    sorted.sort(compareModelName)
+  } else if (sort === 'context') {
+    sorted.sort((a, b) => {
+      const diff = (b.context_window ?? 0) - (a.context_window ?? 0)
+      return diff !== 0 ? diff : compareModelName(a, b)
+    })
+  }
+  return sorted
+}
+
 export function buildModelGroups(
   models: ModelCapability[],
   recent: ModelReference[] | undefined,
   favorites: ModelReference[] | undefined,
-  query: string
+  query: string,
+  sort: ModelSortMode = 'default'
 ): ModelGroup[] {
   const search = query.trim().toLowerCase()
   const available = new Map<string, ModelCapability>()
@@ -98,10 +119,26 @@ export function buildModelGroups(
 
   const groups: ModelGroup[] = []
   const favoritesGroup = buildReferenceGroup('favorites', favorites, 100)
-  if (favoritesGroup) groups.push(favoritesGroup)
-  if (primeProvider) groups.push(primeProvider)
+  if (favoritesGroup) {
+    favoritesGroup.models = sortModels(favoritesGroup.models, sort)
+    groups.push(favoritesGroup)
+  }
+  if (primeProvider) {
+    primeProvider.models = sortModels(primeProvider.models, sort)
+    groups.push(primeProvider)
+  }
   const recentGroup = buildReferenceGroup('recent', recent, 8)
-  if (recentGroup) groups.push(recentGroup)
-  groups.push(...otherProviders)
+  if (recentGroup) {
+    recentGroup.models = sortModels(recentGroup.models, sort)
+    groups.push(recentGroup)
+  }
+  const sortedProviders =
+    sort === 'provider'
+      ? [...otherProviders].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
+      : otherProviders
+  for (const group of sortedProviders) {
+    group.models = sortModels(group.models, sort)
+  }
+  groups.push(...sortedProviders)
   return groups
 }

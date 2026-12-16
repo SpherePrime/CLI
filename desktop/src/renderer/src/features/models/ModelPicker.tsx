@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from 'react'
-import { ArrowLeft, Clock3, GitBranch, Search, Plus, Sparkles, Star, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowUpDown, Clock3, GitBranch, Search, Plus, Sparkles, Star, Zap } from 'lucide-react'
 import { Popover } from '../../components/Popover'
 import { useI18n } from '../../i18n'
 import type { Workspace } from '../../app/useWorkspace'
@@ -10,7 +10,8 @@ import {
   buildModelGroups,
   modelIdentity,
   recordRecentModel,
-  toggleFavoriteModel
+  toggleFavoriteModel,
+  type ModelSortMode
 } from './modelPreferences'
 import { OrchestratorSettings } from './OrchestratorSettings'
 import {
@@ -22,6 +23,21 @@ import {
 } from './orchestrator'
 
 export type ModelPickerTab = 'large' | 'small' | 'orchestrator'
+
+const SORT_STORAGE_KEY = 'prime.modelPicker.sort'
+const SORT_ORDER: ModelSortMode[] = ['default', 'name', 'provider', 'context']
+
+function readStoredSort(): ModelSortMode {
+  try {
+    const raw = window.localStorage.getItem(SORT_STORAGE_KEY)
+    if (raw && SORT_ORDER.includes(raw as ModelSortMode)) {
+      return raw as ModelSortMode
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'default'
+}
 
 export function ModelPicker({
   workspace: w,
@@ -39,12 +55,14 @@ export function ModelPicker({
   const { t } = useI18n()
   const { models, loading, error: loadError } = useModelCapabilities(w)
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<ModelSortMode>(readStoredSort)
   const [kind, setKind] = useState<ModelPickerTab>(initialTab)
   const [pickingRole, setPickingRole] = useState<OrchestratorRole | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setError] = useState('')
   const error = saveError || loadError
   const search = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const sessionId = realSessionId(w.session)
   const rawSessionModel =
     kind === 'large' && sessionId
@@ -80,7 +98,7 @@ export function ModelPicker({
       : sessionModel ?? configModel
   const favorites = w.preferences.favoriteModels || []
   const favoriteIdentities = new Set(favorites.map(modelIdentity))
-  const groups = buildModelGroups(models, w.preferences.recentModels, favorites, query)
+  const groups = buildModelGroups(models, w.preferences.recentModels, favorites, query, sort)
   const normalizedQuery = query.trim().toLowerCase()
   const showDefaultOption =
     kind === 'orchestrator' &&
@@ -104,6 +122,25 @@ export function ModelPicker({
     setKind(next)
     setPickingRole(null)
     setError('')
+    if (listRef.current) listRef.current.scrollTop = 0
+  }
+
+  const cycleSort = () => {
+    const next = SORT_ORDER[(SORT_ORDER.indexOf(sort) + 1) % SORT_ORDER.length]
+    setSort(next)
+    try {
+      window.localStorage.setItem(SORT_STORAGE_KEY, next)
+    } catch {
+      // ignore storage errors
+    }
+    if (listRef.current) listRef.current.scrollTop = 0
+  }
+
+  const sortLabels: Record<ModelSortMode, string> = {
+    default: t('По умолч.'),
+    name: t('Имя'),
+    provider: t('Провайдер'),
+    context: t('Контекст')
   }
 
   return (
@@ -188,31 +225,44 @@ export function ModelPicker({
 
       {showModelList ? (
         <>
-          <label className="search-field model-search">
-            <Search size={15} />
-            <input
-              ref={search}
-              autoFocus
-              aria-label={t('Найти модель или провайдера')}
-              placeholder={t('Найти модель или провайдера')}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowDown') {
-                  event.preventDefault()
-                  document
-                    .querySelector<HTMLElement>('.model-picker-list [role=option]:not(:disabled)')
-                    ?.focus()
-                }
-              }}
-            />
-          </label>
+          <div className="model-picker-toolbar">
+            <label className="search-field model-search">
+              <Search size={15} />
+              <input
+                ref={search}
+                autoFocus
+                aria-label={t('Найти модель или провайдера')}
+                placeholder={t('Найти модель или провайдера')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    document
+                      .querySelector<HTMLElement>('.model-picker-list [role=option]:not(:disabled)')
+                      ?.focus()
+                  }
+                }}
+              />
+            </label>
+            <button
+              type="button"
+              className={`model-picker-sort${sort !== 'default' ? ' is-active' : ''}`}
+              onClick={cycleSort}
+              title={t('Сортировка: {mode}', { mode: sortLabels[sort] })}
+              aria-label={t('Сортировка: {mode}', { mode: sortLabels[sort] })}
+            >
+              <ArrowUpDown size={13} />
+              <span>{sortLabels[sort]}</span>
+            </button>
+          </div>
           {error && (
             <p className="error-text picker-note" role="alert">
               {error}
             </p>
           )}
           <div
+            ref={listRef}
             className="model-picker-list"
             role="listbox"
             aria-label={t('Модели')}
