@@ -200,8 +200,11 @@ func (t *runVerifyTracker) nextGatePrompt(strictVerify bool, reasoningMode strin
 	}
 
 	if isEnhancedVerificationReasoning(reasoningMode) {
-		if t.hasFreshLocalCheck() || attempt >= enhancedVerifyMaxAttempts {
+		if t.hasFreshApprovedReview() || t.hasFreshLocalCheck() || attempt >= enhancedVerifyMaxAttempts {
 			return "", false
+		}
+		if canDelegate {
+			return "Verification gate: files were modified after your last check. Hand off to an independent review subagent (`agent=\"review\"`) or run a fresh verification pass matched to the target surface, fix any issues found, and confirm clean results after the final edit.", true
 		}
 		return "Verification gate: files were modified after your last clean check. Run a fresh verification pass matched to the target surface (build, lint, tests, live execution, or interactive browser/app clicks for UI logic, plus targeted screenshots only if visuals changed), fix any issues found, and confirm clean results after the final edit.", true
 	}

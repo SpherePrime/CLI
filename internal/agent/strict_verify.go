@@ -54,8 +54,16 @@ func enhancedVerificationPromptBlock(agentID string) string {
 <verification_protocol>
 Enhanced verification is active for high reasoning levels:
 - Respect narrow operational requests: if the user only asked to build and return a path, run a command, or answer a question without changing code, execute it and return immediately (fix only if the requested command fails).
-- Fresh evidence after the final edit: rerun affected builds, lint, tests, and real-surface checks after your final edit (desktop widths for PC-only apps — do not test mobile phone widths unless the app targets phones; interactive browser/app checks for UI logic-only changes without mandatory screenshots; unzoomed overview first when visuals change).
+- When handing off non-trivial changes to an independent review subagent (` + "`agent=\"review\"`" + `), do NOT run duplicate full-surface, test-suite, or browser verification yourself — let the independent reviewer perform the full verification (including clicking every button and control).
+- If verifying directly without a review subagent, collect fresh evidence after your final edit: rerun affected builds, lint, tests, and real-surface checks (desktop widths for PC-only apps — do not test mobile phone widths unless the app targets phones; interactive browser/app checks for UI logic-only changes without mandatory screenshots; unzoomed overview first when visuals change).
 - Zero half-finished work: no TODO/FIXME stubs, silenced errors, or fake fallbacks; inspect your full diff for regressions and edge cases and fix root causes before finishing.
+</verification_protocol>`
+	case config.AgentReview:
+		return `
+
+<verification_protocol>
+Enhanced verification is active for high reasoning levels:
+- Test EVERY button, toggle, tab, link, form, menu, and overlay live on the real surface and inspect every edge case, console/network error, and visual defect thoroughly.
 </verification_protocol>`
 	default:
 		return ""
@@ -74,6 +82,7 @@ Strict Verify mode is ENABLED (mandatory quality gate).
    - Pure questions, read-only research, or narrow operational requests with 0 code edits (such as "just build and give me the path") require NO extra verification and NO review agent — execute and return immediately unless the command fails.
    - Trivial single-file edits (1 file, <= 10 changed lines, no new files) only require a fresh local verification pass.
 2. Mandatory independent review for all non-trivial changes:
+   - Do NOT run duplicate full-surface, test-suite, or browser verification yourself when handing off to the reviewer — let the independent review subagent (` + "`agent=\"review\"`" + `) perform the complete verification (including clicking every button and control).
    - Hand the finished work to an independent review subagent (` + "`agent=\"review\"`" + `) with fresh context (REVIEW DEPTH: strict), giving the exact user requirements, changed files, and target surface.
    - Do NOT accept non-trivial work without ` + "`VERDICT: APPROVED`" + ` obtained AFTER your final edit (0 critical/major defects, scores >= 9/10).
    - On ` + "`CHANGES_REQUIRED`" + `, fix root causes (no TODOs/stubs/silenced errors) and re-submit until ` + "`VERDICT: APPROVED`" + ` (stop early only on a genuine blocker or repeated stall and report remaining defects honestly).
@@ -92,7 +101,7 @@ Strict Verify mode is ENABLED (direct mode without delegation).
 <strict_verification>
 Strict Verify mode is ENABLED:
 - Deliver production-ready, fully finished work with zero TODO/FIXME stubs, placeholders, mock fallbacks, or silenced errors. Run a ruthless self-critique before handing off: never stop at a bare/sloppy first draft — if any part looks rough or half-baked, refine it yourself first.
-- Run fresh verification AFTER your final edit matched to the target surface and review your full diff for edge cases and regressions before handing off for strict independent review.
+- Do NOT waste time running duplicate full-surface, test-suite, or browser verification yourself before handing off — the independent review agent will verify the build, tests, and every button/control.
 </strict_verification>`
 	case config.AgentReview:
 		return `
@@ -100,6 +109,7 @@ Strict Verify mode is ENABLED:
 <strict_verification>
 Strict Verify mode is ENABLED (` + "`REVIEW DEPTH: strict`" + `):
 - Approve ONLY with zero critical defects, zero major defects, no noticeable minor defects, no half-baked or bare-minimum shortcuts, no leftover TODO/FIXME stubs or silenced errors, and every score >= 9/10 backed by fresh evidence collected AFTER the author's last edit.
+- Exercise EVERY button, toggle, tab, link, form, menu, and overlay on the real target surface — never skip controls or rely on partial spot-checks.
 - Match checks to the target surface: skip mobile phone widths (320/375 px) for desktop/PC-only apps; verify real clicks/inputs/console for UI logic-only changes without redundant screenshots; for visual changes inspect unzoomed overview screenshots first and use zoom ONLY when a small detail or suspected defect genuinely needs closer inspection.
 </strict_verification>`
 	case config.AgentPlan:
