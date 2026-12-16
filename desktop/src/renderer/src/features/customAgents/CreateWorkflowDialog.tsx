@@ -7,6 +7,7 @@ import type {
 } from '../../../../shared/customAgents'
 import { Modal } from '../../components/Modal'
 import { useI18n } from '../../i18n'
+import './customAgents.css'
 
 export function CreateWorkflowDialog({
   workflow,

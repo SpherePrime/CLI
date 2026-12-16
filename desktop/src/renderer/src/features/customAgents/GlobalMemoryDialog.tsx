@@ -4,6 +4,7 @@ import type { GlobalMemoryDoc } from '../../../../shared/customAgents'
 import { Modal } from '../../components/Modal'
 import { PanelLoadingState } from '../../components/LoadingState'
 import { useI18n } from '../../i18n'
+import './customAgents.css'
 
 type MemoryTab = 'memory' | 'user' | 'soul'
 

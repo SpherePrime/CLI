@@ -12,6 +12,7 @@ import { Select } from '../../components/Select'
 import { useI18n } from '../../i18n'
 import { AGENT_PRESETS, type AgentPreset } from './presentation'
 import type { PendingWorkflowLink } from './WorkflowCanvas'
+import './customAgents.css'
 
 export function CreateAgentDialog({
   agents,

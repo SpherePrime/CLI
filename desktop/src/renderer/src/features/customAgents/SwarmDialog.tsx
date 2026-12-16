@@ -8,6 +8,7 @@ import type {
 import { Modal } from '../../components/Modal'
 import { useI18n } from '../../i18n'
 import { agentRoleLabel, runStatusMeta } from './presentation'
+import './customAgents.css'
 
 export function SwarmDialog({
   agents,
