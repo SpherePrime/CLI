@@ -80,8 +80,9 @@ export function ModelPickerRow({
   const planText =
     model.plan_label ||
     (isLocked && model.allowed_tariffs?.length ? model.allowed_tariffs.join(', ') : '')
-  const badgeLabel =
-    model.plan_label || (isLocked && model.allowed_tariffs?.length ? model.allowed_tariffs[0] : '')
+  const badgeLabel = isLocked
+    ? model.plan_label || (model.allowed_tariffs?.length ? model.allowed_tariffs[0] : '')
+    : ''
   const lockTitle = planText
     ? t('Доступно в подписке: {plan}', { plan: planText })
     : t('Модель недоступна на текущем тарифе')
@@ -98,10 +99,10 @@ export function ModelPickerRow({
         aria-selected={active}
         aria-disabled={disabled || isLocked ? 'true' : undefined}
         aria-description={isLocked ? lockTitle : undefined}
-        disabled={disabled || isLocked}
+        disabled={disabled}
         title={isLocked ? lockTitle : undefined}
         onClick={() => {
-          if (!disabled && !isLocked) select()
+          if (!disabled) select()
         }}
       >
         <PickerIndicator active={active} />

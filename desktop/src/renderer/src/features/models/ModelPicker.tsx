@@ -374,7 +374,11 @@ export function ModelPicker({
                           }
                         }}
                         select={async () => {
-                          if (model.locked) return
+                          if (model.locked) {
+                            close()
+                            window.dispatchEvent(new CustomEvent('prime:open-billing'))
+                            return
+                          }
                           setSaving(true)
                           setError('')
                           try {
