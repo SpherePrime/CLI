@@ -1708,15 +1708,19 @@ func (c *coordinator) SubAgent(name string) (SessionAgent, error) {
 	}
 
 	c.subAgentMu.Lock()
-	defer c.subAgentMu.Unlock()
 	if agent, ok := c.subAgents[name]; ok {
 		cachedCfg := agent.Model().ModelCfg
 		target, hasTarget := subAgentTargetModel(cfg, agentCfg)
 		if cachedCfg.Provider == "" || cachedCfg.Model == "" || !hasTarget || sameSelectedModel(cachedCfg, target) {
+			c.subAgentMu.Unlock()
+			if err := c.readyWg.Wait(); err != nil {
+				return nil, err
+			}
 			return agent, nil
 		}
 		delete(c.subAgents, name)
 	}
+	c.subAgentMu.Unlock()
 
 	prompt, err := subAgentPrompt(name, prompt.WithWorkingDir(c.cfg.WorkingDir()))
 	if err != nil {
@@ -1726,10 +1730,15 @@ func (c *coordinator) SubAgent(name string) (SessionAgent, error) {
 	if err != nil {
 		return nil, err
 	}
+	c.subAgentMu.Lock()
 	if c.subAgents == nil {
 		c.subAgents = make(map[string]SessionAgent)
 	}
 	c.subAgents[name] = agent
+	c.subAgentMu.Unlock()
+	if err := c.readyWg.Wait(); err != nil {
+		return nil, err
+	}
 	return agent, nil
 }
 
