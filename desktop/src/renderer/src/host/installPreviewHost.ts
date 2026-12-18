@@ -15,8 +15,10 @@ import type {
   Preferences,
   PrimeAILimits,
   Project,
+  QueuedPrompt,
   Session
 } from '../../../shared/contracts'
+import { visibleMessageText } from '../../../shared/messages'
 import { notifyWarning } from '../features/notifications/notifications'
 import {
   createClosedProjectSessions,
@@ -177,6 +179,26 @@ export function installPreviewHost() {
   const customRunTimers = new Map<string, ReturnType<typeof setTimeout>[]>()
 
   const search = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
+  const previewQueue: QueuedPrompt[] = []
+  if (search?.get('queue') === '1') {
+    previewAttachments.set('preview-layout', {
+      id: 'preview-layout',
+      name: 'layout.png',
+      size: atob(previewDesignPngBase64).length,
+      mimeType: 'image/png',
+      base64: previewDesignPngBase64,
+      preview: 'data:image/png;base64,' + previewDesignPngBase64
+    })
+    previewQueue.push(
+      { id: 'preview-1', prompt: 'Проверь светлую тему', attachments: 0 },
+      {
+        id: 'preview-2',
+        prompt: 'Сверь макет со скриншотом\n\n<working-context>\nTask goal:\nPreview layout\n</working-context>',
+        attachments: 1
+      },
+      { id: 'preview-3', prompt: 'Запусти тесты', attachments: 0 }
+    )
+  }
   const authMode = search?.get('auth') || ''
   const limitsMode = search?.get('limits') || ''
   let storedAuth = ''
@@ -1367,7 +1389,41 @@ export function installPreviewHost() {
         ]
       if (operation === 'commands') return []
       if (operation === 'jobs') return jobs
-      if (operation === 'queue') return []
+      if (
+        operation === 'queue' ||
+        operation === 'clearQueue' ||
+        operation === 'runQueuedNow' ||
+        operation === 'editQueuedPrompt'
+      ) {
+        const entries = workspaceId === 'ws-prime' && args?.sessionId === 'sess-1' ? previewQueue : []
+        if (operation === 'queue')
+          return entries.map((item) => ({ ...item, prompt: visibleMessageText(item.prompt, 'user') }))
+        if (operation === 'clearQueue') {
+          entries.length = 0
+          return null
+        }
+        const item = entries.find((entry) => entry.id === args?.id)
+        if (!item || item.steering) throw new Error('queued prompt is no longer available')
+        if (operation === 'editQueuedPrompt') {
+          const prompt = visibleMessageText(args?.prompt || '', 'user')
+          if (!prompt.trim()) throw new Error('queued prompt text is required')
+          item.prompt = prompt + item.prompt.slice(visibleMessageText(item.prompt, 'user').length)
+        } else {
+          item.steering = true
+          entries.unshift(...entries.splice(entries.indexOf(item), 1))
+          setTimeout(() => {
+            const index = entries.indexOf(item)
+            if (index < 0) return
+            entries.splice(index, 1)
+            void api.call(workspaceId, 'send', {
+              sessionId: args?.sessionId,
+              prompt: item.prompt,
+              attachmentIds: item.attachments ? ['preview-layout'] : []
+            })
+          }, 1200)
+        }
+        return null
+      }
       if (operation === 'channelMessages') return []
       if (operation === 'getSkip') return { skip: false }
       if (operation === 'stt') {

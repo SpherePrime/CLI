@@ -201,6 +201,22 @@ func TestProviderSaveUnknownWorkspaceReturns404(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, rec.Code)
 }
 
+func TestEditQueuedPromptRejectsInvalidInput(t *testing.T) {
+	t.Parallel()
+	c, wsID := buildContractController(t, &memorySessions{items: map[string]session.Session{}}, &memoryHistory{})
+	for _, body := range []string{`{`, `{"prompt":"abc"}`, `{"id":"a"}`, `{"id":"a","prompt":"  "}`} {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/v1/workspaces/"+wsID+"/agent/sessions/s1/prompts/edit", bytes.NewBufferString(body))
+		req.SetPathValue("id", wsID)
+		req.SetPathValue("sid", "s1")
+		rec := httptest.NewRecorder()
+		c.handleEditQueuedPrompt(rec, req)
+		require.Equal(t, http.StatusBadRequest, rec.Code)
+		var errResp proto.Error
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &errResp))
+		require.NotEmpty(t, errResp.Message)
+	}
+}
+
 func TestRunQueuedNowUsesJSONErrorFormat(t *testing.T) {
 	t.Parallel()
 	c, wsID := buildContractController(t, &memorySessions{items: map[string]session.Session{}}, &memoryHistory{})

@@ -528,8 +528,16 @@ func (c *controllerV1) endpoints() []apigen.Endpoint {
 			PathParam("sid", "Session ID").
 			Handle(c.handleQueueEntries),
 
+		apigen.Post("/v1/workspaces/{id}/agent/sessions/{sid}/prompts/edit").
+			Summary("Edit a queued prompt without replacing its attachments").
+			Tags("agent").
+			PathParam("id", "Workspace ID").
+			PathParam("sid", "Session ID").
+			Fails(400, 404, 409, 500).
+			Handle(c.handleEditQueuedPrompt),
+
 		apigen.Post("/v1/workspaces/{id}/agent/sessions/{sid}/prompts/run-now").
-			Summary("Interrupt the active turn and run a selected queued prompt").
+			Summary("Add a selected queued prompt to the active turn at the next step").
 			Tags("agent").
 			PathParam("id", "Workspace ID").
 			PathParam("sid", "Session ID").

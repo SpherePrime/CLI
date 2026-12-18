@@ -223,6 +223,7 @@ export type Operation =
   | 'mode'
   | 'queue'
   | 'clearQueue'
+  | 'editQueuedPrompt'
   | 'runQueuedNow'
   | 'summarize'
   | 'shell'

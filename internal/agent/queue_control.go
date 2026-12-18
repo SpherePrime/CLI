@@ -3,6 +3,8 @@ package agent
 import (
 	"context"
 	"errors"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/SpherePrime/CLI/vendordeps/google/uuid"
@@ -10,6 +12,15 @@ import (
 
 var ErrQueuedPromptMissing = errors.New("queued prompt is no longer available")
 var ErrQueueControlUnsupported = errors.New("agent does not support queue control")
+
+var workingContextTail = regexp.MustCompile(`(?s)\n\n<working-context>\n(?:Task goal:|Constraints:|Acceptance criteria:|Source:).*\n</working-context>$`)
+
+func splitQueuedPrompt(prompt string) (string, string) {
+	if start := workingContextTail.FindStringIndex(prompt); start != nil {
+		return prompt[:start[0]], prompt[start[0]:]
+	}
+	return prompt, ""
+}
 
 type QueuedPrompt struct {
 	ID          string `json:"id"`
@@ -20,6 +31,7 @@ type QueuedPrompt struct {
 
 type QueueController interface {
 	QueueEntries(string) []QueuedPrompt
+	EditQueuedPrompt(string, string, string) error
 	RunQueuedNow(context.Context, string, string) (<-chan struct{}, error)
 }
 
@@ -37,12 +49,42 @@ func (a *sessionAgent) QueueEntries(sessionID string) []QueuedPrompt {
 		if calls[i].queueID == "" {
 			calls[i].queueID = uuid.NewString()
 		}
-		entries = append(entries, QueuedPrompt{ID: calls[i].queueID, Prompt: calls[i].Prompt, Attachments: len(calls[i].Attachments), Steering: calls[i].steering})
+		visible, _ := splitQueuedPrompt(calls[i].Prompt)
+		entries = append(entries, QueuedPrompt{ID: calls[i].queueID, Prompt: visible, Attachments: len(calls[i].Attachments), Steering: calls[i].steering})
 	}
 	if len(calls) > 0 {
 		a.messageQueue.Set(sessionID, calls)
 	}
 	return entries
+}
+
+func (a *sessionAgent) EditQueuedPrompt(sessionID, id, prompt string) error {
+	visible, _ := splitQueuedPrompt(prompt)
+	if strings.TrimSpace(visible) == "" {
+		return ErrEmptyPrompt
+	}
+	mu := a.sessionMu(sessionID)
+	mu.Lock()
+	defer mu.Unlock()
+	calls, _ := a.messageQueue.Get(sessionID)
+	for i, call := range calls {
+		if id != "" && call.queueID == id && !call.HiddenUserMessage && !call.steering {
+			updated := append([]SessionAgentCall(nil), calls...)
+			_, contextTail := splitQueuedPrompt(call.Prompt)
+			updated[i].Prompt = visible + contextTail
+			a.messageQueue.Set(sessionID, updated)
+			return nil
+		}
+	}
+	return ErrQueuedPromptMissing
+}
+
+func (c *coordinator) EditQueuedPrompt(sessionID, id, prompt string) error {
+	control, ok := c.currentAgent().(QueueController)
+	if !ok {
+		return ErrQueueControlUnsupported
+	}
+	return control.EditQueuedPrompt(sessionID, id, prompt)
 }
 
 func (a *sessionAgent) RunQueuedNow(ctx context.Context, sessionID, id string) (<-chan struct{}, error) {
@@ -51,7 +93,7 @@ func (a *sessionAgent) RunQueuedNow(ctx context.Context, sessionID, id string) (
 	calls, _ := a.messageQueue.Get(sessionID)
 	index := -1
 	for i := range calls {
-		if calls[i].queueID == id && id != "" && !calls[i].HiddenUserMessage {
+		if calls[i].queueID == id && id != "" && !calls[i].HiddenUserMessage && !calls[i].steering {
 			index = i
 			break
 		}

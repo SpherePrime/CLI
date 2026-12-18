@@ -298,27 +298,31 @@ export function useWorkspace() {
     }
   }, [])
   const queueFetches = useRef(new Map<string, Promise<void>>())
-  const refreshQueue = useCallback(async () => {
+  const refreshQueue = useCallback(async (afterMutation = false) => {
     const { project, session } = current.current
     if (!project || !session || isPendingSessionId(session.id)) return
     const key = `${project.id}:${session.id}`
     const existing = queueFetches.current.get(key)
-    if (existing) return existing
-    const request = (async () => {
+    if (existing && !afterMutation) return existing
+    const request = Promise.resolve().then(async () => {
       try {
         const entries = await window.prime.call(project.id, 'queue', { sessionId: session.id })
-        if (current.current.project?.id === project.id && current.current.session?.id === session.id)
+        if (
+          queueFetches.current.get(key) === request &&
+          current.current.project?.id === project.id &&
+          current.current.session?.id === session.id
+        )
           setQueue(Array.isArray(entries) ? entries : [])
       } catch (error) {
         if (isMissingWorkspaceError(error)) recoverWorkspaceRef.current(project, error)
         throw error
       }
-    })()
+    })
     queueFetches.current.set(key, request)
     try {
       await request
     } finally {
-      queueFetches.current.delete(key)
+      if (queueFetches.current.get(key) === request) queueFetches.current.delete(key)
     }
   }, [])
   const loadWorkspace = useCallback(

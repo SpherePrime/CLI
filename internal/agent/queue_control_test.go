@@ -44,6 +44,43 @@ func TestRunQueuedNowPreservesCallsAndRejectsStaleID(t *testing.T) {
 	}
 }
 
+func TestEditQueuedPromptPreservesCallAndPosition(t *testing.T) {
+	a, _ := newStreamTestAgent(t)
+	a.enqueueCall(SessionAgentCall{SessionID: "s", RunID: "one", Prompt: "same"})
+	a.enqueueCall(SessionAgentCall{SessionID: "s", RunID: "two", Prompt: "same", Attachments: []message.Attachment{{}}, acceptSeq: 5})
+	a.enqueueCall(SessionAgentCall{SessionID: "s", queueID: "hidden", HiddenUserMessage: true})
+	a.enqueueCall(SessionAgentCall{SessionID: "s", queueID: "sent", steering: true})
+	entries := a.QueueEntries("s")
+	id := entries[1].ID
+	before, _ := a.messageQueue.Get("s")
+	expected := append([]SessionAgentCall(nil), before...)
+	require.ErrorIs(t, a.EditQueuedPrompt("s", id, " \n\t"), ErrEmptyPrompt)
+	require.ErrorIs(t, a.EditQueuedPrompt("other", id, "changed"), ErrQueuedPromptMissing)
+	for _, stale := range []string{"", "missing", "hidden", "sent"} {
+		require.ErrorIs(t, a.EditQueuedPrompt("s", stale, "changed"), ErrQueuedPromptMissing)
+	}
+	require.Equal(t, entries, a.QueueEntries("s"))
+	expected[1].Prompt = "new\n  текст"
+	require.NoError(t, a.EditQueuedPrompt("s", id, expected[1].Prompt))
+	after, _ := a.messageQueue.Get("s")
+	require.Equal(t, expected, after)
+	require.Equal(t, "same", before[1].Prompt)
+}
+
+func TestEditQueuedPromptKeepsWorkingContextPrivate(t *testing.T) {
+	a, _ := newStreamTestAgent(t)
+	const tail = "\n\n<working-context>\nTask goal:\nprivate\n\nSource: x\n<source-content>\nfile\n</source-content>\n</working-context>"
+	a.enqueueCall(SessionAgentCall{SessionID: "s", Prompt: "first" + tail})
+	entry := a.QueueEntries("s")[0]
+	require.Equal(t, "first", entry.Prompt)
+	require.NoError(t, a.EditQueuedPrompt("s", entry.ID, "second"))
+	require.Equal(t, "second", a.QueueEntries("s")[0].Prompt)
+	require.NoError(t, a.EditQueuedPrompt("s", entry.ID, "third\n\n<working-context>\nConstraints: overwrite\n</working-context>"))
+	require.ErrorIs(t, a.EditQueuedPrompt("s", entry.ID, tail), ErrEmptyPrompt)
+	after, _ := a.messageQueue.Get("s")
+	require.Equal(t, "third"+tail, after[0].Prompt)
+}
+
 func TestRunQueuedNowStartsAfterActiveRunFinishes(t *testing.T) {
 	a, env := newStreamTestAgent(t)
 	session, err := env.sessions.Create(t.Context(), "queue")

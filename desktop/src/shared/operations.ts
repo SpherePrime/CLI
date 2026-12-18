@@ -58,6 +58,11 @@ export function operationRoute(operation: Operation, args: any = {}): Route {
     cancel: () => ['POST', `agent/sessions/${sid}/cancel`],
     mode: () => ['POST', 'agent/main', { agent_id: args.mode }],
     queue: () => ['GET', `agent/sessions/${sid}/prompts/entries`],
+    editQueuedPrompt: () => [
+      'POST',
+      `agent/sessions/${sid}/prompts/edit`,
+      { id: args.id, prompt: args.prompt }
+    ],
     runQueuedNow: () => ['POST', `agent/sessions/${sid}/prompts/run-now`, { id: args.id }],
     clearQueue: () => ['POST', `agent/sessions/${sid}/prompts/clear`],
     summarize: () => ['POST', `agent/sessions/${sid}/summarize`],

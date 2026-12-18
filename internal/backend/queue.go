@@ -18,6 +18,22 @@ func (b *Backend) QueueEntries(workspaceID, sessionID string) ([]agent.QueuedPro
 	return control.QueueEntries(sessionID), nil
 }
 
+func (b *Backend) EditQueuedPrompt(workspaceID, sessionID, id, prompt string) error {
+	ws, err := b.GetWorkspace(workspaceID)
+	if err != nil {
+		return err
+	}
+	coord := ws.Coordinator()
+	if coord == nil {
+		return ErrAgentNotInitialized
+	}
+	control, ok := coord.(agent.QueueController)
+	if !ok {
+		return agent.ErrQueueControlUnsupported
+	}
+	return control.EditQueuedPrompt(sessionID, id, prompt)
+}
+
 func (b *Backend) RunQueuedNow(workspaceID, sessionID, id string) error {
 	ws, err := b.GetWorkspace(workspaceID)
 	if err != nil {

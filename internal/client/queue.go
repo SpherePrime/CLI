@@ -16,17 +16,25 @@ func (c *Client) QueueEntries(ctx context.Context, workspaceID, sessionID string
 }
 
 func (c *Client) RunQueuedNow(ctx context.Context, workspaceID, sessionID, id string) error {
-	encoded, err := json.Marshal(map[string]string{"id": id})
+	return c.queueAction(ctx, workspaceID, sessionID, "run-now", map[string]string{"id": id}, http.StatusAccepted)
+}
+
+func (c *Client) EditQueuedPrompt(ctx context.Context, workspaceID, sessionID, id, prompt string) error {
+	return c.queueAction(ctx, workspaceID, sessionID, "edit", map[string]string{"id": id, "prompt": prompt}, http.StatusNoContent)
+}
+
+func (c *Client) queueAction(ctx context.Context, workspaceID, sessionID, action string, body map[string]string, status int) error {
+	encoded, err := json.Marshal(body)
 	if err != nil {
 		return err
 	}
-	response, err := c.post(ctx, "/workspaces/"+url.PathEscape(workspaceID)+"/agent/sessions/"+url.PathEscape(sessionID)+"/prompts/run-now", nil, bytes.NewReader(encoded), http.Header{"Content-Type": []string{"application/json"}})
+	response, err := c.post(ctx, "/workspaces/"+url.PathEscape(workspaceID)+"/agent/sessions/"+url.PathEscape(sessionID)+"/prompts/"+action, nil, bytes.NewReader(encoded), http.Header{"Content-Type": []string{"application/json"}})
 	if err != nil {
 		return err
 	}
 	defer response.Body.Close()
-	if response.StatusCode != http.StatusAccepted {
-		return fmt.Errorf("run queued prompt: status %d", response.StatusCode)
+	if response.StatusCode != status {
+		return fmt.Errorf("queued prompt %s: status %d", action, response.StatusCode)
 	}
 	return nil
 }

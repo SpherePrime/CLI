@@ -23,6 +23,7 @@ type QueueEntry struct {
 	ID          string `json:"id"`
 	Prompt      string `json:"prompt"`
 	Attachments int    `json:"attachments"`
+	Steering    bool   `json:"steering"`
 }
 
 type RunRecord struct {

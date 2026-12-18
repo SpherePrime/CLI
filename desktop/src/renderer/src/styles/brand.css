@@ -1385,6 +1385,29 @@ input[type='number'] {
   margin-top: 6px;
   color: var(--muted);
 }
+.queue-prompt textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  max-height: 130px;
+  padding: 6px 8px;
+  line-height: 1.5;
+}
+.prompt-queue li .icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+.queue-send-now > span {
+  display: grid;
+  white-space: nowrap;
+}
+.queue-send-now > span > span {
+  grid-area: 1 / 1;
+}
+.queue-send-now [aria-hidden='true']:not(svg) {
+  visibility: hidden;
+}
 .queue-send-now {
   display: flex;
   align-items: center;
