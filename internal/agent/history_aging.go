@@ -37,6 +37,10 @@ func defaultHistoryAgingPolicy() historyAgingPolicy {
 	return historyAgingPolicy{KeepTurns: agingKeepTurns, TurnBatch: agingTurnBatch, KeepMedia: agingKeepMedia, MediaBatch: agingMediaBatch}
 }
 
+func runtimeHistoryAgingPolicy() historyAgingPolicy {
+	return historyAgingPolicy{KeepTurns: 48, TurnBatch: 16, KeepMedia: 10, MediaBatch: 10}
+}
+
 type agedCall struct {
 	Name  string
 	Input string

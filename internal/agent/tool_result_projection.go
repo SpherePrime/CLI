@@ -44,7 +44,7 @@ func (a *sessionAgent) toolScope(sessionID string) string {
 
 func projectToolMessages(ctx context.Context, scope string, store toolArtifactStore, messages []fantasy.Message) []fantasy.Message {
 	calls := agedCalls(messages)
-	projected := ageToolHistory(ctx, scope, store, cloneFantasyMessages(messages), defaultHistoryAgingPolicy())
+	projected := ageToolHistory(ctx, scope, store, cloneFantasyMessages(messages), runtimeHistoryAgingPolicy())
 	for i := range projected {
 		for j, part := range projected[i].Content {
 			result, ok := part.(fantasy.ToolResultPart)
