@@ -1,0 +1,74 @@
+.limit-notice {
+  margin-bottom: 10px;
+  padding: 15px 16px;
+  border: 1px solid color-mix(in srgb, var(--accent) 23%, var(--border));
+  border-radius: 16px;
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--accent) 7%, var(--surface)),
+    var(--surface) 80%
+  );
+  color: var(--text);
+  font-size: 13px;
+}
+.limit-notice header,
+.limit-actions,
+.limit-actions button,
+.limit-countdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.limit-notice header > svg,
+.limit-actions button:not(.limit-resume) svg:first-child {
+  color: var(--accent);
+}
+.limit-notice strong {
+  flex: 1 1 175px;
+  font-weight: 600;
+}
+.limit-notice p,
+.limit-countdown {
+  color: var(--secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.limit-notice p {
+  margin: 6px 0 0;
+}
+.limit-actions {
+  margin-top: 13px;
+}
+.limit-actions button {
+  justify-content: center;
+  min-height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--raised);
+  padding: 7px 12px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: inset 0 1px var(--ui-highlight);
+  transition:
+    filter 120ms,
+    transform 120ms;
+}
+.limit-actions button.limit-resume,
+.limit-actions button.limit-resume:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: transparent;
+}
+.limit-actions button:not(:disabled):hover {
+  filter: brightness(1.09);
+  transform: translateY(-1px);
+}
+.limit-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.limit-actions button:not(:disabled):active {
+  transform: translateY(0);
+}

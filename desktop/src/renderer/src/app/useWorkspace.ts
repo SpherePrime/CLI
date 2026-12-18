@@ -26,6 +26,8 @@ import {
 import { recordRecentModel } from '../features/models/modelPreferences'
 import { resolveGameDevEnabled } from '../features/chat/gamedev'
 import { resolveStrictVerifyEnabled } from '../features/chat/strictVerify'
+import { useLimitResume } from '../features/chat/useLimitResume'
+import { isPrimeLimitError } from '../features/chat/limitResume'
 import { useChatPermissions } from '../features/chat/useChatPermissions'
 import { watchProjectSessions } from '../features/projects/projectSessionEvents'
 import { useMessageHistory } from '../features/chat/useMessageHistory'
@@ -710,8 +712,11 @@ export function useWorkspace() {
         }
         return
       }
-      if (event.workspaceId !== current.current.project?.id) return
       const payload = event.payload?.data
+      if (event.type === 'run_complete' && !payload?.cancelled && payload?.session_id && isPrimeLimitError(payload.error || '')) {
+        limitResume.pause(payload.session_id)
+      }
+      if (event.workspaceId !== current.current.project?.id) return
       if (
         [
           'permission_request',
@@ -801,14 +806,7 @@ export function useWorkspace() {
             busy: false
           })
           if (payload.error && !payload.cancelled && !/context canceled/i.test(payload.error)) {
-            if (/PLUGIN_LIMIT_EXCEEDED|TARIFF_LIMIT_EXCEEDED|limit exceeded|limit reached/i.test(payload.error)) {
-              void refreshPrimeLimits(false)
-              window.dispatchEvent(
-                new CustomEvent('prime:open-billing', { detail: { reason: 'exhausted' } })
-              )
-            } else {
-              setError(payload.error)
-            }
+            if (!isPrimeLimitError(payload.error)) setError(payload.error)
           }
         }
         void refreshLight()
@@ -818,8 +816,10 @@ export function useWorkspace() {
         return
       }
       if (event.type === 'agent_event') {
-        if (payload?.type === 'error' && !/context canceled/i.test(payload.error || ''))
-          setError(payload.error || translate(language.current, 'Ошибка агента'))
+        if (payload?.type === 'error' && !/context canceled/i.test(payload.error || '')) {
+          if (payload.session_id && isPrimeLimitError(payload.error || '')) limitResume.pause(payload.session_id)
+          else setError(payload.error || translate(language.current, 'Ошибка агента'))
+        }
         void refreshLight()
       }
       if (event.type === 'permission_request') {
@@ -1515,6 +1515,7 @@ export function useWorkspace() {
           sessionId: selected.id,
           text: options.goal
         })
+      limitResume.clear(selected.id)
       const runId = crypto.randomUUID()
       await chatPermissions.prepareSession(targetProject.id, selected.id, chatPermissions.skip)
       if (
@@ -1604,7 +1605,8 @@ export function useWorkspace() {
         setBusy(false)
         setObservedBusy(null)
       }
-      errorHandler(error)
+      if (selected && isPrimeLimitError(String(error))) limitResume.pause(selected.id)
+      else errorHandler(error)
       void refreshLight().catch(() => {})
       return false
     } finally {
@@ -2151,6 +2153,17 @@ export function useWorkspace() {
       pendingShell.projectId === project?.id &&
       (!session || session.id === pendingShell.sessionId)
     )
+  const limitResume = useLimitResume(
+    account,
+    projects,
+    project,
+    realSessionIdForOrch,
+    primeLimits,
+    preferences,
+    refreshPrimeLimits,
+    errorHandler,
+    setProjects
+  )
   const prevBusyRef = useRef(isWorkspaceBusy)
   useEffect(() => {
     const wasBusy = prevBusyRef.current
@@ -2163,6 +2176,7 @@ export function useWorkspace() {
     account,
     accountLoaded,
     primeLimits,
+    limitResume,
     refreshPrimeLimits,
     loginAccount,
     logoutAccount,

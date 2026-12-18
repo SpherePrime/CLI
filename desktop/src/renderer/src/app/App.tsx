@@ -47,7 +47,6 @@ import {
   PrimeBillingOverlay,
   type BillingOverlayReason
 } from '../features/billing/PrimeBillingOverlay'
-import { getExhaustedResetKey } from '../features/auth/primeLimitsFormat'
 import { extractDesignFromMessage, type DesignPayload } from '../features/designer/designHandoff'
 import { OrchestratorView } from '../features/orchestrator/OrchestratorView'
 import { ChatOrchestratorModal } from '../features/chat/ChatOrchestratorModal'
@@ -137,7 +136,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   const [modal, setModal] = useState('')
   const [settingsTab, setSettingsTab] = useState('appearance')
   const [billingOverlay, setBillingOverlay] = useState<BillingOverlayReason | null>(null)
-  const [dismissedExhaustedKey, setDismissedExhaustedKey] = useState('')
   const openBillingModal = useCallback(() => setBillingOverlay('manual'), [])
   useEffect(() => {
     const openSettings = (event: Event) => {
@@ -156,18 +154,6 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
       window.removeEventListener('prime:open-billing', openBilling)
     }
   }, [])
-  const exhaustedKey =
-    w.account.signedIn && !w.account.offline ? getExhaustedResetKey(w.primeLimits) : ''
-  useEffect(() => {
-    if (!exhaustedKey) {
-      if (dismissedExhaustedKey) setDismissedExhaustedKey('')
-      if (billingOverlay === 'exhausted') setBillingOverlay(null)
-      return
-    }
-    if (exhaustedKey !== dismissedExhaustedKey && !billingOverlay) {
-      setBillingOverlay('exhausted')
-    }
-  }, [exhaustedKey, dismissedExhaustedKey, billingOverlay])
   const [collapsed, setCollapsedState] = useState({ sidebar: true, inspector: true })
   const [inspector, setInspector] = useState(true)
   const [focusMode, setFocusMode] = useState(false)
@@ -847,12 +833,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           open={billingOverlay !== null}
           reason={billingOverlay ?? 'manual'}
           limits={w.primeLimits}
-          onClose={() => {
-            if (billingOverlay === 'exhausted' && exhaustedKey) {
-              setDismissedExhaustedKey(exhaustedKey)
-            }
-            setBillingOverlay(null)
-          }}
+          onClose={() => setBillingOverlay(null)}
           onLimitsUpdated={async () => {
             await w.refreshPrimeLimits(true)
           }}

@@ -5,6 +5,7 @@ import {
 } from '../../../../shared/keybindings'
 import { getShortcuts, useShortcuts } from '../shortcuts/shortcutStore'
 import { PermissionMenu } from './PermissionMenu'
+import { LimitNotice } from './LimitNotice'
 import { QueuePanel } from './QueuePanel'
 import { ModelControl } from '../models/ModelControl'
 import { VoiceWave } from './VoiceWave'
@@ -81,6 +82,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   const composerRoot = useRef<HTMLDivElement>(null)
   const mode = w.preferences.agentMode === 'plan' ? 'plan' : 'general'
   const projectReady = w.project?.connection === 'ready'
+  const exhausted = w.account.signedIn && !w.account.offline && isLimitExhausted(w.primeLimits) && usesBuiltinPrimeModel(w)
   const {
     suggestions,
     suggestionIndex,
@@ -317,13 +319,10 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       message = onlyImages ? t('Посмотри на изображение.') : t('Посмотри на вложение.')
     }
     if (!message.trim()) return
-    if (
-      w.account.signedIn &&
-      !w.account.offline &&
-      isLimitExhausted(w.primeLimits) &&
-      usesBuiltinPrimeModel(w)
-    ) {
-      window.dispatchEvent(new CustomEvent('prime:open-billing', { detail: { reason: 'exhausted' } }))
+    if (exhausted) {
+      if (recording) setText(message)
+      void w.refreshPrimeLimits(true)
+      composerRoot.current?.querySelector<HTMLButtonElement>('.limit-notice button:not(:disabled)')?.focus()
       return
     }
     const submittedText = message
@@ -574,6 +573,9 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             clearSuggestions()
           }}
         />
+      )}
+      {(exhausted || w.limitResume.paused || w.limitResume.waiting) && (
+        <LimitNotice workspace={w} hasDraft={hasDraft} />
       )}
       <QueuePanel key={key} workspace={w} />
       {!isDesigner && (

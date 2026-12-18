@@ -21,7 +21,7 @@ export function getLimitLevel(usedPercent: number | undefined): LimitLevel {
 }
 
 export function isUnlimitedLimitWindow(window?: PrimeAILimitWindow): boolean {
-  return Boolean(window && window.limitTokens <= 0)
+  return Boolean(window && window.limitTokens <= 0 && window.limitRequests <= 0)
 }
 
 export function getHighestLimitPercent(limits: PrimeAILimits): number {
@@ -46,25 +46,16 @@ export function getLowestRemainingPercent(limits: PrimeAILimits): number {
   return candidates.length ? Math.min(...candidates) : 100
 }
 
-export function isLimitExhausted(limits: PrimeAILimits | null | undefined): boolean {
-  if (!limits?.available) return false
-  const limitedWindows = [limits.fiveHour, limits.weekly].filter(
-    (item): item is PrimeAILimitWindow => Boolean(item) && !isUnlimitedLimitWindow(item)
-  )
-  if (!limitedWindows.length) return false
-  return limitedWindows.some((item) => getRemainingLimitPercent(item.percent) <= 0)
+export function blockedWindows(limits: PrimeAILimits | null | undefined) {
+  const windows = ['fiveHour', 'weekly'] as const
+  return windows.filter((name) => {
+    const item = limits?.[name]
+    return limits?.available && item && !isUnlimitedLimitWindow(item) && getRemainingLimitPercent(item.percent) <= 0
+  })
 }
 
-export function getExhaustedResetKey(limits: PrimeAILimits | null | undefined): string {
-  if (!isLimitExhausted(limits)) return ''
-  const parts: string[] = [limits?.planName || '']
-  if (limits?.fiveHour && !isUnlimitedLimitWindow(limits.fiveHour) && getRemainingLimitPercent(limits.fiveHour.percent) <= 0) {
-    parts.push(`5h:${limits.fiveHour.resetAt || Math.floor((limits.fiveHour.resetInSeconds || 0) / 300)}`)
-  }
-  if (limits?.weekly && !isUnlimitedLimitWindow(limits.weekly) && getRemainingLimitPercent(limits.weekly.percent) <= 0) {
-    parts.push(`7d:${limits.weekly.resetAt || Math.floor((limits.weekly.resetInSeconds || 0) / 3600)}`)
-  }
-  return parts.join('|')
+export function isLimitExhausted(limits: PrimeAILimits | null | undefined): boolean {
+  return blockedWindows(limits).length > 0
 }
 
 export function getMaxLimitsLevel(limits: PrimeAILimits): LimitLevel {
