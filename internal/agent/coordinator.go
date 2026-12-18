@@ -2112,6 +2112,7 @@ func (c *coordinator) refreshApiKeyTemplate(ctx context.Context, providerCfg con
 
 // subAgentParams holds the parameters for running a sub-agent.
 type subAgentParams struct {
+	inbox          *workerInbox
 	Agent          SessionAgent
 	SessionID      string
 	AgentMessageID string

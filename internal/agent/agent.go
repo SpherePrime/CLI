@@ -77,6 +77,7 @@ var (
 
 type SessionAgentCall struct {
 	ModelOverride *Model
+	inbox         *workerInbox
 	queueID       string
 	steering      bool
 	steeringCalls []SessionAgentCall
@@ -711,6 +712,10 @@ func ValidateCall(call SessionAgentCall) error {
 }
 
 func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *fantasy.AgentResult, retErr error) {
+	if call.inbox != nil && len(call.inbox.initial) > 0 && !call.HiddenUserMessage {
+		call.Prompt = call.inbox.initial[0]
+		call.inbox.initial = call.inbox.initial[1:]
+	}
 	earlySteering := call.steeringCalls
 	steeringCancelled := false
 	defer func() {
@@ -1072,6 +1077,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		}
 	}
 
+	var workerMessages []stepInsertion
 	result, err = agent.Stream(genCtx, fantasy.AgentStreamCall{
 		Prompt:            message.PromptWithTextAttachments(call.Prompt, call.Attachments),
 		Files:             files,
@@ -1089,6 +1095,12 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			prepared.Messages = slices.Clone(options.Messages)
 			for i := range prepared.Messages {
 				prepared.Messages[i].ProviderOptions = nil
+			}
+
+			if call.inbox != nil {
+				if err = a.deliverWorkerMessages(callContext, &call, &workerMessages, len(prepared.Messages)); err != nil {
+					return callContext, prepared, err
+				}
 			}
 
 			// Drain queued follow-up prompts for this step. Calls covered
@@ -1115,7 +1127,15 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 				if createErr != nil {
 					return callContext, prepared, createErr
 				}
-				prepared.Messages = append(prepared.Messages, filterAIMessageParts(userMessage.ToAIMessage(), largeModel.CatwalkCfg.SupportsImages)...)
+				parts := filterAIMessageParts(userMessage.ToAIMessage(), largeModel.CatwalkCfg.SupportsImages)
+				if queued.HiddenUserMessage && strings.HasPrefix(queued.Prompt, workerReportPrefix) {
+					workerMessages = append(workerMessages, stepInsertion{position: len(options.Messages), messages: parts})
+				} else {
+					prepared.Messages = append(prepared.Messages, parts...)
+				}
+			}
+			for _, insertion := range slices.Backward(workerMessages) {
+				prepared.Messages = slices.Insert(prepared.Messages, insertion.position, insertion.messages...)
 			}
 			if orch != nil && hasNewSteering {
 				orch.onSteeringMessage()

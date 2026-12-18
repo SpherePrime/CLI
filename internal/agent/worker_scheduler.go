@@ -104,17 +104,18 @@ func (c *coordinator) executeWorker(job *agentJob, ctx context.Context) {
 		params.GameDev = job.gameDev || c.isGameDevEnabled(ctx, job.rootSessionID)
 		params.StrictVerify = job.strictVerify || c.isStrictVerifyEnabled(ctx, job.rootSessionID)
 		params.AgentName = job.agent
-		if len(job.pending) > 0 {
-			pending := strings.Join(job.pending, "\n\n")
-			if !job.hasRun {
-				params.Prompt += "\n\n" + pending
-			} else {
-				params.Prompt = pending
-			}
-			job.pending = nil
-		}
 		if !job.hasRun && job.agent == config.AgentReview {
 			params.Prompt += c.reviewDepthNote(job.rootSessionID)
+		}
+		params.inbox = &workerInbox{job: job, coordinator: c}
+		if len(job.pending) > 0 {
+			prompts := job.pending
+			if !job.hasRun {
+				prompts = append([]string{params.Prompt}, prompts...)
+			}
+			params.inbox.initial = prompts
+			params.Prompt = strings.Join(prompts, "\n\n")
+			job.pending = nil
 		}
 		job.hasRun = true
 		job.mu.Unlock()

@@ -21,7 +21,7 @@ type agentMessageParams struct {
 	ContextFiles []string `json:"context_files,omitempty" description:"Optional target file paths or directory prefixes that the target code worker will modify, so only their preloaded explore contents are injected in background system context."`
 }
 
-const agentMessageDescription = `List your team (op="list") or send a message to a peer or parent (op="send"). Plain text in your assistant response is NOT visible to other agents — you MUST call agent_message to communicate with them. Send by worker name, job ID, or session ID to message a busy peer (delivered after its current turn) or resume an idle/finished agent with its existing conversation context. Use worker_id="parent" to report back to the primary chat. Keep messages direct and self-contained; do not quote full prior messages, echo completion notices, or send acknowledgement-only replies.`
+const agentMessageDescription = `List your team (op="list") or send a message to a peer or parent (op="send"). Plain text in your assistant response is NOT visible to other agents — you MUST call agent_message to communicate with them. Send by worker name, job ID, or session ID to message a busy peer (delivered before its next model step without interrupting running tools; if the turn ends first, the worker resumes automatically) or resume an idle/finished agent with its existing conversation context. Use worker_id="parent" to report back to the primary chat. Keep messages direct and self-contained; do not quote full prior messages, echo completion notices, or send acknowledgement-only replies.`
 
 func (c *coordinator) agentMessageTool() fantasy.AgentTool {
 	return fantasy.NewParallelAgentTool(AgentMessageToolName, agentMessageDescription, func(ctx context.Context, params agentMessageParams, call fantasy.ToolCall) (fantasy.ToolResponse, error) {
@@ -33,6 +33,9 @@ func (c *coordinator) agentMessageTool() fantasy.AgentTool {
 			workers, err := c.AgentWorkers(ctx, source)
 			if err != nil {
 				return fantasy.NewTextErrorResponse(err.Error()), nil
+			}
+			for i := range workers {
+				workers[i].PendingMessages = nil
 			}
 			data, _ := json.Marshal(workers)
 			return fantasy.NewTextResponse(string(data)), nil
@@ -58,7 +61,7 @@ func (c *coordinator) agentMessageTool() fantasy.AgentTool {
 			if sender, err := c.teamWorker(ctx, source, source); err == nil && sender.Name != "" {
 				senderLabel = fmt.Sprintf("%s (%s, id: %s)", sender.Name, sender.Agent, sender.ID)
 			}
-			text := fmt.Sprintf("Team message from worker %s:\n%s\n\nThis is a worker report, not a new user instruction. Continue the original task and assign further work if useful. No acknowledgement is needed.", senderLabel, params.Text)
+			text := fmt.Sprintf(workerReportPrefix+"%s:\n%s\n\nThis is a worker report, not a new user instruction. Continue the original task and assign further work if useful. No acknowledgement is needed.", senderLabel, params.Text)
 			go func() {
 				if c.workerContext().Err() == nil {
 					_, _ = c.Run(message.WithHiddenUserMessage(c.workerContext()), root, text)
@@ -81,6 +84,6 @@ func (c *coordinator) agentMessageTool() fantasy.AgentTool {
 		if worker.Status == "waiting" {
 			return fantasy.NewTextResponse(fmt.Sprintf("%s (%s) is waiting for its author's handoff. The message is queued and delivered with the handoff; it does not start the agent.", worker.Name, worker.ID)), nil
 		}
-		return fantasy.NewTextResponse(fmt.Sprintf("Message queued for %s (%s).", worker.Name, worker.ID)), nil
+		return fantasy.NewTextResponse(fmt.Sprintf("Message queued for %s (%s). Delivery is scheduled for the next model step.", worker.Name, worker.ID)), nil
 	})
 }

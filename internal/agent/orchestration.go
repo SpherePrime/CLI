@@ -14,17 +14,18 @@ import (
 )
 
 type AgentWorker struct {
-	ID              string `json:"id"`
-	SessionID       string `json:"session_id"`
-	ParentSessionID string `json:"parent_session_id"`
-	RootSessionID   string `json:"root_session_id"`
-	Name            string `json:"name"`
-	Agent           string `json:"agent"`
-	Task            string `json:"task"`
-	Status          string `json:"status"`
-	Reviewer        string `json:"reviewer,omitempty"`
-	StartedAt       int64  `json:"started_at"`
-	UpdatedAt       int64  `json:"updated_at"`
+	ID              string   `json:"id"`
+	SessionID       string   `json:"session_id"`
+	ParentSessionID string   `json:"parent_session_id"`
+	RootSessionID   string   `json:"root_session_id"`
+	Name            string   `json:"name"`
+	Agent           string   `json:"agent"`
+	Task            string   `json:"task"`
+	Status          string   `json:"status"`
+	Reviewer        string   `json:"reviewer,omitempty"`
+	StartedAt       int64    `json:"started_at"`
+	UpdatedAt       int64    `json:"updated_at"`
+	PendingMessages []string `json:"pending_messages,omitempty"`
 }
 
 type AgentOrchestrator interface {
@@ -52,7 +53,14 @@ func (c *coordinator) teamRoot(ctx context.Context, sessionID string) (string, e
 func (j *agentJob) worker() AgentWorker {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	return AgentWorker{ID: j.id, SessionID: j.sessionID, ParentSessionID: j.parentSessionID, RootSessionID: j.rootSessionID, Name: j.name, Agent: j.agent, Task: j.prompt, Status: j.status, Reviewer: j.reviewer, StartedAt: j.startedAt.Unix(), UpdatedAt: j.updatedAt.Unix()}
+	return AgentWorker{
+		ID: j.id, SessionID: j.sessionID,
+		ParentSessionID: j.parentSessionID, RootSessionID: j.rootSessionID,
+		Name: j.name, Agent: j.agent, Task: j.prompt,
+		Status: j.status, Reviewer: j.reviewer,
+		StartedAt: j.startedAt.Unix(), UpdatedAt: j.updatedAt.Unix(),
+		PendingMessages: j.teamMessagesLocked(),
+	}
 }
 
 func (c *coordinator) AgentWorkers(ctx context.Context, sessionID string) ([]AgentWorker, error) {
@@ -328,8 +336,14 @@ func (c *coordinator) sendWorkerMessage(ctx context.Context, source, workerID, t
 		job.strictVerify = enabled
 		job.params.StrictVerify = enabled
 	}
-	job.pending = append(job.pending, fmt.Sprintf("Message from team member %s:\n%s", senderLabel, text))
 	job.updatedAt = time.Now()
+	job.pending = append(job.pending, fmt.Sprintf("%s%s [%s]:\n%s", teamMessagePrefix, senderLabel, job.updatedAt.UTC().Format(time.RFC3339Nano), text))
+	if job.status == "running" {
+		select {
+		case job.wakeCh <- struct{}{}:
+		default:
+		}
+	}
 	if job.status == "waiting" && job.awaitHandoff && !handoff {
 		job.mu.Unlock()
 		return job.worker(), nil
