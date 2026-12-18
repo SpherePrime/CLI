@@ -53,6 +53,11 @@ func BuiltinHasResources(name string) bool {
 // that directory. The copy is refreshed whenever the embedded content
 // changes, so an updated binary brings updated scripts and assets.
 func MaterializeBuiltin(name, root string) (string, error) {
+	if name == "prime-designer" || name == "prime-gamedev" {
+		if _, err := MaterializeBuiltin("browser", root); err != nil {
+			return "", err
+		}
+	}
 	source := path.Join("builtin", name)
 	stamp, err := builtinStamp(source)
 	if err != nil {

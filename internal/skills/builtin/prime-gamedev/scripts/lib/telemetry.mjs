@@ -14,8 +14,8 @@ export function createRuntimeMonitor(page) {
   })
 
   page.on('console', (msg) => {
-    const type = msg.type()
-    const text = msg.text()
+    const type = msg.type
+    const text = msg.text
     if (type === 'error') {
       consoleErrors.push({ time: new Date().toISOString(), text })
       return
@@ -38,19 +38,19 @@ export function createRuntimeMonitor(page) {
   page.on('requestfailed', (request) => {
     failedRequests.push({
       time: new Date().toISOString(),
-      url: request.url(),
-      resourceType: request.resourceType(),
-      failure: request.failure()?.errorText || 'failed'
+      url: request.url,
+      resourceType: request.type,
+      failure: request.errorText || 'failed'
     })
   })
 
   page.on('response', (response) => {
-    if (response.status() >= 400) {
+    if (response.status >= 400) {
       httpErrors.push({
         time: new Date().toISOString(),
-        url: response.url(),
-        status: response.status(),
-        resourceType: response.request().resourceType()
+        url: response.url,
+        status: response.status,
+        resourceType: response.type
       })
     }
   })

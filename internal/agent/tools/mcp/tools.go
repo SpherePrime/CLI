@@ -103,8 +103,6 @@ func convertToolResult(result *mcp.CallToolResult) ToolResult {
 
 	textContent := strings.Join(textParts, "\n")
 
-	// We need to make sure the data is base64
-	// when using something like docker + playwright the data was not returned correctly.
 	if imageData != nil {
 		return ToolResult{
 			IsError:           result.IsError,

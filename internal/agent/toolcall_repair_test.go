@@ -51,7 +51,7 @@ func TestRepairToolCallRenamesHallucinatedNames(t *testing.T) {
 		{"str_replace", []string{"view", "edit", "multiedit"}, "edit"},
 		{"apply_patch", []string{"view", "edit"}, "edit"},
 		{"Run-Command", []string{"bash", "view"}, "bash"},
-		{"browser_navigate", []string{"mcp_playwright_browser_navigate", "bash"}, "mcp_playwright_browser_navigate"},
+		{"browser_navigate", []string{"mcp_browser_browser_navigate", "bash"}, "mcp_browser_browser_navigate"},
 		{"gloob", []string{"glob", "grep", "ls"}, "glob"},
 	}
 	for _, tc := range cases {

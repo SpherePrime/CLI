@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { recordFrames } from './lib/recording.mjs'
+import { pathToFileURL } from 'node:url'
 import { extractAndSummarizeFrames } from './extract_frames.mjs'
 import {
   parseFlagArgs,
@@ -9,7 +10,8 @@ import {
   parsePositiveNumber,
   resolveOutputDirectory
 } from './lib/args.mjs'
-import { launchGameBrowser, loadPlaywright } from './lib/playwright_loader.mjs'
+import { launch } from '../../browser/launch.mjs'
+import { element } from './lib/elements.mjs'
 import {
   createRuntimeMonitor,
   createTelemetryTracker,
@@ -33,7 +35,6 @@ Options:
   --bot-timeout-ms <int>       Hard timeout for bot execution before aborting (default: 45000)
   --floor-y-limit <number>     Optional max Y coordinate threshold for fall-through checks
   --state-expr <js>            JS expression evaluated in page to read game state (default: window.__GAME_DEBUG__)
-  --playwright-path <path>     Optional explicit path to playwright package
   --headed                     Run Chromium with visible window`
 
 async function runDefaultExploratoryBot({ page, canvas, helpers, durationMs }) {
@@ -103,30 +104,14 @@ async function main() {
       ? flags['state-expr'].trim()
       : 'window.__GAME_DEBUG__'
 
-  const playwright = await loadPlaywright(
-    typeof flags['playwright-path'] === 'string' ? flags['playwright-path'] : undefined
-  )
-  const browser = await launchGameBrowser(playwright.chromium, {
-    headed: Boolean(flags.headed)
-  })
-
-  const context = await browser.newContext({
-    viewport: { width, height },
-    recordVideo: {
-      dir: videoDir,
-      size: { width, height }
-    }
-  })
-
-  const page = await context.newPage()
-  const video = page.video()
+  const browser = await launch({ headless: !flags.headed, game: true })
+  const page = await browser.newPage({ width, height })
   const runtimeMonitor = createRuntimeMonitor(page)
   const telemetry = createTelemetryTracker({ floorYLimit })
   const eventCaptures = []
   const elementCaptures = []
   let activeMovementKeys = 0
   let pollingActive = true
-  let fallbackIndex = 0
   let botError = null
   let canvasHealthStart = null
   let canvasHealthEnd = null
@@ -162,9 +147,7 @@ async function main() {
   async function captureElement(selector, label, options = {}) {
     const safeLabel = String(label || 'element').replace(/[^a-zA-Z0-9_-]+/g, '-')
     const padding = Number.isFinite(Number(options.padding)) ? Number(options.padding) : 16
-    const locator = page.locator(selector).first()
-    await locator.waitFor({ state: 'visible', timeout: 5000 })
-    const box = await locator.boundingBox()
+    const box = await element(page, selector).waitVisible(5000)
     if (!box || box.width <= 0 || box.height <= 0) {
       return null
     }
@@ -200,14 +183,16 @@ async function main() {
   }
 
   let pollTimer = null
-  let captureTimer = null
+  let stopRecording
+  let videoPath = null
+  let extractionError = null
 
   try {
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 30000 })
     await page.waitForTimeout(800)
 
-    const canvas = page.locator('canvas').first()
-    const canvasVisible = (await page.locator('canvas').count()) > 0
+    const canvas = element(page, 'canvas')
+    const canvasVisible = Boolean(await canvas.boundingBox())
     canvasHealthStart = await inspectCanvasHealth(page)
 
     const helpers = {
@@ -274,18 +259,7 @@ async function main() {
       }
     }, pollMs)
 
-    captureTimer = setInterval(async () => {
-      if (!pollingActive) {
-        return
-      }
-      fallbackIndex += 1
-      const name = `capture_${String(fallbackIndex).padStart(5, '0')}.png`
-      try {
-        await page.screenshot({ path: join(fallbackFramesDir, name) })
-      } catch {
-      }
-    }, captureIntervalMs)
-
+    stopRecording = recordFrames(page, fallbackFramesDir, captureIntervalMs, videoDir)
     await captureEventFrame('initial-state')
 
     if (typeof flags.bot === 'string' && flags.bot.trim()) {
@@ -335,17 +309,16 @@ async function main() {
     if (pollTimer) {
       clearInterval(pollTimer)
     }
-    if (captureTimer) {
-      clearInterval(captureTimer)
+    try {
+      if (stopRecording) videoPath = await stopRecording()
+    } catch (error) {
+      extractionError = error.message
+    } finally {
+      await browser.close()
     }
-    await context.close()
-    await browser.close()
   }
 
-  const videoPath = video ? await video.path() : null
   let framesSummary = null
-  let extractionError = null
-
   try {
     if (videoPath && existsSync(videoPath)) {
       framesSummary = extractAndSummarizeFrames({
@@ -393,26 +366,17 @@ async function main() {
   const reportPath = join(outDir, 'report.json')
   writeFileSync(reportPath, JSON.stringify(report, null, 2))
 
-  console.log(`GameDev bot run output: ${outDir}`)
-  console.log(`Report: ${reportPath}`)
-  if (framesSummary) {
-    console.log(
-      `Frames: ${framesSummary.frameCount}, Contact sheets: ${framesSummary.contactSheetCount} (${framesSummary.sheetsDir})`
-    )
-  }
-  console.log(
-    `Runtime issues: pageErrors=${runtime.pageErrors.length}, consoleErrors=${runtime.consoleErrors.length}, httpErrors=${runtime.httpErrors.length}, failedRequests=${runtime.failedRequests.length}, physicsAnomalies=${telemetrySummary.physicsAnomalies.length}`
-  )
-
   const staticAnomaly = (framesSummary?.anomalies || []).find(
     (item) => item.type === 'static_screen' || item.type === 'identical_frame_sizes'
   )
-  if (staticAnomaly) {
-    console.error(`Liveness check FAILED: ${staticAnomaly.detail}`)
-  }
+  const issues = runtime.pageErrors.length + runtime.consoleErrors.length + runtime.httpErrors.length + runtime.failedRequests.length + telemetrySummary.physicsAnomalies.length
+  const failure = botError || staticAnomaly?.detail || extractionError || runtime.pageErrors[0]?.message
+  console.log(`${framesSummary?.frameCount ?? 0} frames, ${issues} issues: ${reportPath}`)
+  if (failure) console.error(failure.split('\n')[0].slice(0, 200))
 
   if (
     botError ||
+    !framesSummary ||
     staticAnomaly ||
     runtime.pageErrors.length > 0 ||
     telemetrySummary.physicsAnomalies.length > 0
@@ -422,6 +386,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(error?.stack || error?.message || error)
+  console.error(error.message.slice(0, 300))
   process.exit(2)
 })

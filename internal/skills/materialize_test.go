@@ -74,6 +74,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	directory, err := MaterializeBuiltin("prime-designer", root)
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(root, "prime-designer"), directory)
+	require.FileExists(t, filepath.Join(root, "browser", "launch.mjs"))
 
 	for _, relative := range []string{"SKILL.md", "guides/apps.md", "guides/web.md", "scripts/audit.mjs", "scripts/package.json", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
 		embedded, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
@@ -101,7 +102,7 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	staleExamples := filepath.Join(directory, "assets", "examples")
 	require.NoError(t, os.MkdirAll(staleExamples, 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(staleExamples, "theme-showcase.pdf"), []byte("stale"), 0o644))
-	nodeModulesFile := filepath.Join(directory, "scripts", "node_modules", "playwright", "index.js")
+	nodeModulesFile := filepath.Join(directory, "scripts", "node_modules", "local-module", "index.js")
 	require.NoError(t, os.MkdirAll(filepath.Dir(nodeModulesFile), 0o755))
 	require.NoError(t, os.WriteFile(nodeModulesFile, []byte("kept"), 0o644))
 
@@ -170,6 +171,7 @@ func TestPrimeGameDevBuiltinHiddenAndMaterializes(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(stalePreset), 0o755))
 	require.NoError(t, os.WriteFile(stalePreset, []byte("stale"), 0o644))
 	directory, err := MaterializeBuiltin("prime-gamedev", root)
+	require.FileExists(t, filepath.Join(root, "browser", "connection.mjs"))
 	require.NoError(t, err)
 	_, err = os.Stat(stalePreset)
 	require.True(t, os.IsNotExist(err))
@@ -191,7 +193,8 @@ func TestPrimeGameDevBuiltinHiddenAndMaterializes(t *testing.T) {
 		"scripts/presets/balance_and_state_probe.mjs",
 		"scripts/lib/args.mjs",
 		"scripts/lib/ffmpeg.mjs",
-		"scripts/lib/playwright_loader.mjs",
+		"scripts/lib/elements.mjs",
+		"scripts/lib/recording.mjs",
 		"scripts/lib/telemetry.mjs",
 		"scripts/lib/window_target.mjs",
 	} {

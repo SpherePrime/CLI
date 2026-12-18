@@ -33,6 +33,7 @@ pub fn run(browser: &Browser, plan: Plan) -> Result<Value, String> {
     let started = Instant::now();
     let mut log = Vec::new();
     let mut images = Vec::new();
+    let mut executed = 0;
     let mut shots = 0;
     let mut failed = 0;
     let mut stopped = false;
@@ -42,11 +43,16 @@ pub fn run(browser: &Browser, plan: Plan) -> Result<Value, String> {
             stopped = true;
             break;
         }
+        executed += 1;
         let begun = Instant::now();
         let outcome = execute(browser, step, &mut images, &mut shots);
         let elapsed = begun.elapsed().as_millis();
         match outcome {
-            Ok(detail) => log.push(format!("{}. {} ok {elapsed}ms{}", index + 1, step.name(), suffix(&detail))),
+            Ok(detail) => {
+                if !detail.is_empty() && !matches!(step, Step::Screenshot { .. }) {
+                    log.push(format!("{}. {}: {detail}", index + 1, step.name()));
+                }
+            }
             Err(error) => {
                 failed += 1;
                 log.push(format!("{}. {} FAILED {elapsed}ms: {error}", index + 1, step.name()));
@@ -58,7 +64,7 @@ pub fn run(browser: &Browser, plan: Plan) -> Result<Value, String> {
             }
         }
     }
-    let skipped = plan.steps.len() - log.len();
+    let skipped = plan.steps.len() - executed;
     let summary = build_summary(Summary {
         log: &log,
         total_steps: plan.steps.len(),
@@ -90,14 +96,17 @@ fn build_summary(info: Summary<'_>) -> String {
         "FAILED"
     };
     let mut summary = format!(
-        "Scenario {verdict}: {} of {} steps run, {} failed, {} screenshots, {}ms.\n{}",
-        info.log.len(),
+        "Scenario {verdict}: {} of {} steps run, {} failed, {} screenshots, {}ms.",
+        info.total_steps - info.skipped,
         info.total_steps,
         info.failed,
         info.shots,
         info.elapsed_ms,
-        info.log.join("\n")
     );
+    for line in info.log {
+        summary.push('\n');
+        summary.push_str(line);
+    }
     if info.skipped > 0 {
         summary.push_str(&format!("\n{} remaining steps were not run.", info.skipped));
     }
@@ -111,14 +120,6 @@ fn assemble_content(summary: String, images: Vec<Value>) -> Value {
     let mut content = vec![text_part(summary)];
     content.extend(images);
     Value::Array(content)
-}
-
-fn suffix(detail: &str) -> String {
-    if detail.is_empty() {
-        String::new()
-    } else {
-        format!(": {detail}")
-    }
 }
 
 fn execute(browser: &Browser, step: &Step, images: &mut Vec<Value>, shots: &mut usize) -> Result<String, String> {
@@ -312,10 +313,7 @@ mod tests {
     #[test]
     fn assembled_content_contains_only_flat_mcp_objects() {
         let passed_summary = build_summary(Summary {
-            log: &[
-                "1. navigate ok 12ms".to_owned(),
-                "2. screenshot ok 20ms: home".to_owned(),
-            ],
+            log: &[],
             total_steps: 2,
             failed: 0,
             stopped: false,
@@ -325,6 +323,8 @@ mod tests {
             notes: &[],
         });
         assert!(passed_summary.starts_with("Scenario PASSED: 2 of 2 steps run, 0 failed, 1 screenshots"));
+
+        assert_eq!(passed_summary.lines().count(), 1);
 
         let failed_summary = build_summary(Summary {
             log: &["1. click FAILED 5ms: not found".to_owned()],
@@ -337,6 +337,7 @@ mod tests {
             notes: &["extra note".to_owned()],
         });
         assert!(failed_summary.starts_with("Scenario FAILED: 1 of 3 steps run, 1 failed, 1 screenshots"));
+        assert!(failed_summary.contains("1. click FAILED 5ms: not found"));
         assert!(failed_summary.contains("2 remaining steps were not run."));
         assert!(failed_summary.contains("Notes:\nextra note"));
 

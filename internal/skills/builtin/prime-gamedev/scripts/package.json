@@ -11,6 +11,6 @@
     "library": "node library.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.4"
   }
 }

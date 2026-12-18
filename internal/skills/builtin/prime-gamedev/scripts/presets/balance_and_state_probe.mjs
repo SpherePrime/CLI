@@ -1,9 +1,11 @@
+import { element } from '../lib/elements.mjs'
+
 export async function runBalanceAndStateProbe({
   page,
   helpers,
   pauseKey = 'Escape',
   minFps = 50,
-  restartSelector = '[data-action="restart"], button:has-text("Restart"), button:has-text("Заново")'
+  restartSelector
 }) {
   const issues = []
   const initial = await helpers.readGameState()
@@ -21,9 +23,9 @@ export async function runBalanceAndStateProbe({
   await helpers.tapKey(pauseKey, 80)
   await page.waitForTimeout(250)
 
-  const restartButton = page.locator(restartSelector).first()
-  if ((await restartButton.count()) > 0 && (await restartButton.isVisible())) {
-    await restartButton.click()
+  const restart = await element(page, restartSelector ?? '[data-action="restart"]', restartSelector ? '' : 'Restart|Заново').boundingBox()
+  if (restart) {
+    await page.mouse.click(restart.x + restart.width / 2, restart.y + restart.height / 2)
     await page.waitForTimeout(350)
   } else {
     await page.evaluate(() => {

@@ -119,5 +119,5 @@
 ### Task 4: Full Verification, Visual Gate, Build & Git Push
 
 - [ ] **Step 1:** Run full Go test suite `go test -race -failfast ./internal/account/... ./internal/server/... ./internal/cmd/... ./internal/ui/... ./internal/i18n/...` and build `prime.exe` + `desktop-engine` (`node desktop/scripts/build-desktop-engine.mjs`).
-- [ ] **Step 2:** Run Desktop preview server (`npm run ui:preview`), run `prime-designer` Playwright layout audit (`audit.mjs` or `browser_run` across 320/390/768/1280/1440 in dark & light themes), inspect screenshots (overview + close-ups), test all states (signed-out, waiting, error, signed-in, settings logout).
+- [ ] **Step 2:** Run Desktop preview server (`npm run ui:preview`), run `prime-designer` Prime CDP layout audit (`audit.mjs` or `browser_run` across 320/390/768/1280/1440 in dark & light themes), inspect screenshots (overview + close-ups), test all states (signed-out, waiting, error, signed-in, settings logout).
 - [ ] **Step 3:** Update `CHATS.md`, check `git status` and `git log` (verify zero AI attribution), commit and push to `main`.

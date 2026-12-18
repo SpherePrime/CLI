@@ -23,26 +23,26 @@ const METRICS_INIT_SCRIPT = `
 export function attachRuntimeListeners(page) {
   const runtime = { consoleErrors: [], pageErrors: [], failedRequests: [] };
   page.on("console", (message) => {
-    if (message.type() === "error") runtime.consoleErrors.push(message.text().slice(0, 300));
+    if (message.type === "error") runtime.consoleErrors.push(message.text.slice(0, 300));
   });
   page.on("pageerror", (error) => runtime.pageErrors.push(String(error.message).slice(0, 300)));
   page.on("requestfailed", (request) => {
-    runtime.failedRequests.push({ url: request.url(), reason: request.failure()?.errorText ?? "failed" });
+    runtime.failedRequests.push({ url: request.url, reason: request.errorText ?? "failed" });
   });
   page.on("response", (response) => {
-    if (response.status() >= 400) runtime.failedRequests.push({ url: response.url(), reason: `HTTP ${response.status()}` });
+    if (response.status >= 400) runtime.failedRequests.push({ url: response.url, reason: `HTTP ${response.status}` });
   });
   return runtime;
 }
 
 export async function preparePage(page) {
-  await page.addInitScript(METRICS_INIT_SCRIPT);
+  await page.send("Page.addScriptToEvaluateOnNewDocument", { source: METRICS_INIT_SCRIPT });
 }
 
 export async function loadAndSettle(page, options) {
   await page.goto(options.target, { waitUntil: "load", timeout: 45000 });
-  await page.waitForLoadState("networkidle", { timeout: 10000 }).catch(() => {});
-  await page.evaluate(() => document.fonts?.ready);
+  await page.settle(10000);
+  await page.evaluate(async () => { await document.fonts?.ready; });
   if (options.scroll) await scrollThrough(page);
   await page.waitForTimeout(options.wait);
 }
@@ -60,7 +60,7 @@ async function scrollThrough(page) {
     scrollTo(0, 0);
     await pause(300);
   });
-  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+  await page.settle(5000);
 }
 
 export async function readMetrics(page) {

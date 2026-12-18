@@ -4,7 +4,8 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseFlagArgs, resolveOutputDirectory } from './lib/args.mjs'
 import { resolveFfmpegBinaries, runFfmpeg } from './lib/ffmpeg.mjs'
-import { launchGameBrowser, loadPlaywright } from './lib/playwright_loader.mjs'
+import { launch } from '../../browser/launch.mjs'
+import { element } from './lib/elements.mjs'
 
 function sanitizeLabel(value) {
   return String(value || 'element')
@@ -93,20 +94,14 @@ export async function captureWebElements({
   height = 720,
   deviceScaleFactor = 2,
   waitMs = 800,
-  headed = false,
-  playwrightPath = ''
+  headed = false
 }) {
   mkdirSync(outDir, { recursive: true })
-  const { chromium } = await loadPlaywright(playwrightPath)
-  const browser = await launchGameBrowser(chromium, { headed })
+  const browser = await launch({ headless: !headed, game: true })
   const captures = []
 
   try {
-    const context = await browser.newContext({
-      viewport: { width, height },
-      deviceScaleFactor
-    })
-    const page = await context.newPage()
+    const page = await browser.newPage({ width, height, deviceScaleFactor })
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
     await page.waitForTimeout(waitMs)
 
@@ -118,9 +113,7 @@ export async function captureWebElements({
       if (!selector) {
         continue
       }
-      const locator = page.locator(selector).first()
-      await locator.waitFor({ state: 'visible', timeout: 8000 })
-      const box = await locator.boundingBox()
+      const box = await element(page, selector).waitVisible(8000)
       if (!box || box.width <= 0 || box.height <= 0) {
         continue
       }
@@ -165,7 +158,6 @@ export async function captureWebElements({
       })
     }
 
-    await context.close()
   } finally {
     await browser.close()
   }
@@ -215,20 +207,18 @@ async function main() {
       height: Number(flags.height) || 720,
       deviceScaleFactor: Number(flags.zoom) || 2,
       waitMs: Number(flags.waitMs) || 800,
-      headed: Boolean(flags.headed),
-      playwrightPath: flags.playwrightPath || ''
+      headed: Boolean(flags.headed)
     })
   }
 
   const manifestPath = join(outDir, 'elements_manifest.json')
   writeFileSync(manifestPath, JSON.stringify({ outDir, count: captures.length, captures }, null, 2))
-  console.log(`Captured ${captures.length} element close-ups in: ${outDir}`)
-  console.log(`Manifest: ${manifestPath}`)
+  console.log(`${captures.length} captures: ${manifestPath}`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   main().catch((error) => {
-    console.error(error?.stack || error?.message || error)
+    console.error(error.message.slice(0, 300))
     process.exit(1)
   })
 }

@@ -8,10 +8,7 @@
     "contrast": "node contrast.mjs",
     "selftest": "node selftest.mjs"
   },
-  "dependencies": {
-    "playwright": "^1.56.0"
-  },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.4"
   }
 }

@@ -61,7 +61,7 @@ Follow these core fundamentals proactively while designing and coding (for a thi
    - **Stage B (Code collision tests):** all object colliders, visual-vs-hitbox alignment, all-sides blocking (4 sides in 2D / 6 faces in 3D), corners, seams, tunneling, bounds, and 3D camera walls are verified by **deterministic automated tests in code** — NEVER by teleporting a bot around the gameplay map.
    - **Stage C (Live gameplay video):** a live bot in the built-in browser / target game window verifies real controls, gameplay loop, combat/crosshair, menu/restart, runtime errors, softlocks, and difficulty/balance.
 3. **Never hijack the user's mouse or keyboard and never record the full computer screen.**
-   - **Browser games & web tasks (when `browser_*` built-in browser tools are available):** do EVERYTHING completely inside Prime Desktop's built-in browser in the background (`browser_navigate`, `browser_record_start`, `browser_run`, `browser_press_key`, `browser_evaluate`, `browser_screenshot`, `browser_record_stop`). Do NOT open external Chrome/Playwright when built-in browser tools are available, and never move the user's physical cursor.
+   - **Browser games & web tasks (when `browser_*` built-in browser tools are available):** do EVERYTHING completely inside Prime Desktop's built-in browser in the background (`browser_navigate`, `browser_record_start`, `browser_run`, `browser_press_key`, `browser_evaluate`, `browser_screenshot`, `browser_record_stop`). Do NOT open external browsers when built-in browser tools are available, and never move the user's physical cursor.
    - **Native/desktop games (or CLI-only web fallback without `browser_*`):** record strictly the target game window or isolated headless browser viewport (`native_bot_runner.mjs` / `web_bot_runner.mjs`), never the full computer desktop.
 4. **Own Game vs. Mod Scope:**
    - **Full game you are building:** put all game elements on the Showcase scene for multi-angle visual inspection, cover all world objects in code collision tests, and verify gameplay loop, weapons/crosshair, UI/HUD, win/loss/restart states, and difficulty balance on the live bot run.
@@ -122,7 +122,7 @@ Write and run real automated collision & physics tests directly against the game
 
 ### A. Browser Games & Web Apps in Prime Desktop (Preferred — Built-In Browser Only)
 
-When built-in browser tools (`mcp_browser_*`) are available, run the live gameplay test inside the isolated built-in browser tab without touching the user's mouse or launching external Playwright:
+When built-in browser tools (`mcp_browser_*`) are available, run the live gameplay test inside the isolated built-in browser tab without touching the user's mouse or launching an external browser:
 1. Open the gameplay URL in the built-in browser with `browser_navigate`.
 2. Start background video recording of that tab with `browser_record_start` (`fps: 10`).
 3. Drive a live gameplay bot inside the tab using `browser_run`, `browser_press_key` (`holdMs`), and `browser_evaluate` (entering gameplay through menus, testing real controls/movement, aiming/firing with crosshair when weapons exist, pause/restart reset, and recording console/WebGL/asset errors, `NaN` physics, FPS, and difficulty samples — without teleporting around the map).
