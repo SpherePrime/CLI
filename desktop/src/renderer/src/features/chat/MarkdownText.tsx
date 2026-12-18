@@ -10,7 +10,7 @@ import {
 } from './chatPaths'
 import { splitMarkdownBlocks } from './markdownBlocks'
 import { WorkspaceVideo } from './video/WorkspaceVideo'
-import { isDirectMediaUrl, isVideoUrl } from './video/videoMedia'
+import { isDirectMediaUrl, isVideoUrl, markdownVideoSource } from './video/videoMedia'
 
 type HastNode = {
   type?: string
@@ -53,7 +53,7 @@ const markdownComponents: Components = {
         const src = typeof only.properties?.src === 'string' ? only.properties.src : ''
         const alt = typeof only.properties?.alt === 'string' ? only.properties.alt : undefined
         if (isVideoUrl(src)) {
-          return <WorkspaceVideo src={src} title={alt || undefined} variant="chat" />
+          return <WorkspaceVideo src={markdownVideoSource(src)} title={alt || undefined} variant="chat" />
         }
         if (src && !isDirectMediaUrl(src)) {
           return (
@@ -83,7 +83,7 @@ const markdownComponents: Components = {
         if (isVideoUrl(href)) {
           const label = hastText(only).trim()
           const title = label && label !== href ? label : undefined
-          return <WorkspaceVideo src={href} title={title} variant="chat" />
+          return <WorkspaceVideo src={markdownVideoSource(href)} title={title} variant="chat" />
         }
         if (isLocalHrefTarget(href)) {
           const label = hastText(only).trim()
@@ -104,7 +104,7 @@ const markdownComponents: Components = {
   },
   img: ({ src, alt, node: _node, ...props }) => {
     if (typeof src === 'string' && isVideoUrl(src)) {
-      return <WorkspaceVideo src={src} title={alt || undefined} variant="chat" />
+      return <WorkspaceVideo src={markdownVideoSource(src)} title={alt || undefined} variant="chat" />
     }
     if (typeof src === 'string' && !isDirectMediaUrl(src)) {
       return (
@@ -147,7 +147,7 @@ const markdownComponents: Components = {
       const label = reactNodeText(children).trim()
       const title = label && label !== href ? label : undefined
       return (
-        <WorkspaceVideo src={href} title={title} inline>
+        <WorkspaceVideo src={markdownVideoSource(href)} title={title} inline>
           {children}
         </WorkspaceVideo>
       )

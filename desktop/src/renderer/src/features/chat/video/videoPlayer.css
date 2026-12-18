@@ -104,8 +104,8 @@
 
 .video-player.variant-lightbox .video-stage {
   flex: 1 1 auto;
-  min-height: 220px;
-  max-height: calc(90vh - 148px);
+  min-height: 0;
+  height: calc(90vh - 148px);
 }
 
 .video-stage video {

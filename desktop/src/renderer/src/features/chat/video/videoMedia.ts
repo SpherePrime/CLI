@@ -114,6 +114,15 @@ export function videoFormatLabel(mime?: string, path?: string): string {
   return ''
 }
 
+export function markdownVideoSource(source: string): string {
+  if (isDirectMediaUrl(source) || /^file:\/\//i.test(source)) return source
+  try {
+    return decodeURI(source)
+  } catch {
+    return source
+  }
+}
+
 export function isDirectMediaUrl(url: string): boolean {
   return /^(https?:|data:|blob:)/i.test(url.trim())
 }

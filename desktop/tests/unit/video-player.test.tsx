@@ -11,6 +11,7 @@ import { collectToolVideos } from '../../src/renderer/src/features/chat/video/To
 import {
   fileNameFromPath,
   formatVideoTime,
+  markdownVideoSource,
   isVideoExtension,
   isVideoMime,
   isVideoPath,
@@ -20,6 +21,15 @@ import {
 import type { Message } from '../../src/shared/contracts'
 
 describe('videoMedia helpers', () => {
+  it('decodes local Markdown video paths once and preserves URLs', () => {
+    expect(markdownVideoSource('Prime%20Desktop.mp4')).toBe('Prime Desktop.mp4')
+    expect(markdownVideoSource('C:/%D0%A2/100%25.mp4')).toBe('C:/Т/100%.mp4')
+    expect(markdownVideoSource('a%2520b.mp4')).toBe('a%20b.mp4')
+    for (const url of ['https://host/a%20b.mp4', 'file:///a%20b.mp4', '100%.mp4']) {
+      expect(markdownVideoSource(url)).toBe(url)
+    }
+  })
+
   it('detects supported video extensions, paths, URLs and MIME types', () => {
     expect(isVideoExtension('mp4')).toBe(true)
     expect(isVideoExtension('.WEBM')).toBe(true)
