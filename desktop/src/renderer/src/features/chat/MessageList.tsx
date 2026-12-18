@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown } from 'lucide-react'
 import type { Message, OrchestratorPhase } from '../../../../shared/contracts'
 import type { PreferredDesignImage } from '../designer/designHandoff'
+import { TeamMessageHeader, workerTeamMessages } from '../agents/TeamMessages'
 import { MessageItem } from './MessageItem'
 import { WorkingIndicator } from './WorkingIndicator'
 import { reuseUnchanged } from './stableMessages'
@@ -47,6 +48,7 @@ function isScrollbarPointer(view: HTMLElement, clientX: number): boolean {
 
 export function MessageList({
   messages,
+  workerQueue,
   busy,
   waiting = false,
   canceling = false,
@@ -64,6 +66,7 @@ export function MessageList({
   onImplementDesign
 }: {
   messages: Message[]
+  workerQueue?: string[]
   busy: boolean
   waiting?: boolean
   canceling?: boolean
@@ -84,6 +87,10 @@ export function MessageList({
     preferredImage?: PreferredDesignImage
   ) => void
 }) {
+  const team = useMemo(
+    () => workerQueue && workerTeamMessages(messages, workerQueue),
+    [messages, workerQueue]
+  )
   const viewport = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const { t } = useI18n()
@@ -429,6 +436,7 @@ export function MessageList({
           ) : (
             <div className={`message-rows ${settled ? '' : 'settling'}`}>
               {visible.map((message, index) => {
+                const delivered = team?.delivered.get(message.id)
                 const previous = visible[index - 1]
                 const continued =
                   !message.is_summary_message &&
@@ -463,7 +471,8 @@ export function MessageList({
                     data-message-id={message.id}
                   >
                     <MessageItem
-                      message={message}
+                      message={delivered?.message ?? message}
+                      author={delivered && <TeamMessageHeader info={delivered.info} />}
                       continued={continued}
                       fresh={fresh}
                       live={busy && last}
@@ -483,6 +492,12 @@ export function MessageList({
               })}
             </div>
           )}
+          {!hasAfter && team?.pending.map(({ key, info }) => (
+            <article key={key} className="message user">
+              <TeamMessageHeader info={info} pending />
+              <div className="message-body team-pending-body">{info.body}</div>
+            </article>
+          ))}
           <WorkingIndicator
             busy={busy && !hasAfter}
             waiting={waiting}

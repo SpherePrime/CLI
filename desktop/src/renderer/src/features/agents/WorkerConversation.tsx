@@ -176,10 +176,11 @@ export function WorkerConversation({
       )}
       {history.initialLoading ? (
         <ChatSkeleton />
-      ) : visibleMessages.length ? (
+      ) : visibleMessages.length || worker.pending_messages?.length ? (
         <WorkspaceMediaProvider workspaceId={projectId}>
           <MessageList
             messages={visibleMessages}
+            workerQueue={worker.pending_messages ?? []}
             busy={worker.status === 'running'}
             hasBefore={history.hasBefore}
             hasAfter={history.hasAfter}

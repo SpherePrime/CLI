@@ -9,6 +9,7 @@ export type AgentWorker = {
   name: string
   agent: string
   task: string
+  pending_messages?: string[]
   status: AgentWorkerStatus
   started_at: number
   updated_at: number

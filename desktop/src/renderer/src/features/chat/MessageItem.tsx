@@ -37,6 +37,7 @@ import '../designer/designer.css'
 
 export const MessageItem = memo(function MessageItem({
   message,
+  author,
   continued,
   fresh,
   live,
@@ -45,6 +46,7 @@ export const MessageItem = memo(function MessageItem({
   onImplementDesign
 }: {
   message: Message
+  author?: React.ReactNode
   continued: boolean
   fresh: boolean
   live: boolean
@@ -121,7 +123,7 @@ export const MessageItem = memo(function MessageItem({
     <article
       className={`message ${message.role} ${continued ? 'continued' : ''} ${fresh ? 'fresh' : ''} ${matched ? 'search-match' : ''}`}
     >
-      {!continued && (
+      {author ?? (!continued && (
         <div className="message-author">
           {message.role === 'user' ? (
             <span className="user-avatar">{t('Вы').slice(0, 1)}</span>
@@ -146,7 +148,7 @@ export const MessageItem = memo(function MessageItem({
             </time>
           )}
         </div>
-      )}
+      ))}
       <div className="message-body">
         {showOrchestratorPhase && phase && (
           <div className={`orchestrator-phase-chip phase-${phase}`}>

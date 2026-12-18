@@ -32,6 +32,8 @@ export const english: Record<string, string> = {
   'Запуск агента…': 'Starting agent…',
   'В этом чате пока нет агентов': 'No agents in this chat yet',
   'Для больших задач главный агент запускает агентов параллельно.': 'For large tasks the primary agent runs agents in parallel.',
+  'Отправлено · ожидает': 'Sent · pending',
+  'Передано в контекст': 'Passed to context',
   'К списку агентов': 'Back to agents',
   'Остановить агента': 'Stop agent',
   'Задание агента': 'Agent assignment',

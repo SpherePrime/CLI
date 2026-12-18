@@ -670,3 +670,33 @@
 [data-motion='reduced'] .agent-dot-running {
   animation: none;
 }
+
+.team-message-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  max-width: 100%;
+  margin-bottom: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.team-message-header strong {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.team-message-header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.team-pending svg {
+  color: var(--accent);
+}
+.team-delivered svg {
+  color: var(--green);
+}
+.team-pending-body {
+  white-space: pre-wrap;
+}
