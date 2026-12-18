@@ -6,11 +6,11 @@ runtime/
 .superpowers/
 CHATS.md
 .env*
-playwright-report/
 test-results/
 *.log
 cli-source/
 installer/out/
 installer/payload/
-.playwright-mcp/
 /nebula-check.png
+.*-mcp/
+*-report/

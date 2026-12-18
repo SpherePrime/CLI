@@ -2,7 +2,7 @@
 
 Status: integration checks in progress; final Windows artifact verification pending.
 
-The dev application is driven through Playwright and WebView2 CDP. User actions use the rendered controls, not direct DesktopApi calls. A local compatible provider records the requested model and URL. The runner captures step screenshots, complete Playwright traces, application logs, failed DOM snapshots and JSON results. Test data, projects, credentials and profiles are isolated from the installed application.
+Prime drives WebView2 directly over CDP. User actions use the rendered controls, not direct DesktopApi calls. A local compatible provider records the requested model and URL. The runner captures step screenshots, DOM snapshots, JSON trace indexes, application logs and test results. Test data, projects, credentials and profiles are isolated from the installed application.
 
 Verified scenarios include separate chat models and actual provider requests, reasoning, favorites, access modes, theme/density, provider creation, MCP HTTP initialization and tool listing, OAuth option editing, disabled LSP configuration, settings tabs, reopening an older active chat, drafts and settings after a full application restart. Project tool tabs preserve their dock height; browser tabs retain their URLs. External provider account authentication is not exercised by the local fixtures.
 
@@ -14,4 +14,4 @@ Current verification: TypeScript and 19 renderer unit tests passed; 82 compiled 
 
 Limitations: signed native update download/install/restart requires a verified public key and published feed, neither of which is configured in the local unsigned installer. This build must not claim a successful signed upgrade. Linux installer execution, ARM64 runtime checks and migration of every legacy data/secret format remain separate gates. The retained legacy source is not part of the native Windows installer.
 
-Artifacts are generated under `desktop/tests/e2e/.workbench-ui-audit/` and intentionally ignored by Git. Run from `desktop/` with a prepared debug host and the dev renderer listening on 127.0.0.1:5173: `node tests/fixtures/native-ui-audit.mjs`.
+Artifacts are generated under `desktop/tests/e2e/.workbench-ui-audit/` and intentionally ignored by Git. Run `npm run test:e2e:native` from `desktop/` with a prepared debug host and port 5173 free.

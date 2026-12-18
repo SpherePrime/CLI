@@ -43,7 +43,7 @@
 | Tauri + React + сервер Prime | Более лёгкая оболочка | Дополнительный Rust-адаптер транспорта и supervision, больше разных технологий | Допустим при отдельном требовании к размеру |
 | Терминал с Prime TUI внутри окна | Быстрый запуск | Сохраняет терминальный UX и мешает структурированному отображению | Не соответствует желаемому интерфейсу |
 
-Рекомендуемый стек: Electron, React, TypeScript strict, Vite, CSS variables, Radix primitives, Lucide, Zustand для состояния окна, TanStack Query для снимков API, Zod для проверок границ, react-markdown с отключённым raw HTML, Monaco для просмотра кода и diff, Vitest, React Testing Library, Playwright Electron, electron-builder и electron-updater. Версии зафиксировать в lockfile при реализации после проверки официальной совместимости. Существующего frontend-стека в папке Desktop нет.
+Рекомендуемый стек: Electron, React, TypeScript strict, Vite, CSS variables, Radix primitives, Lucide, Zustand для состояния окна, TanStack Query для снимков API, Zod для проверок границ, react-markdown с отключённым raw HTML, Monaco для просмотра кода и diff, Vitest, React Testing Library, CDP, electron-builder и electron-updater. Версии зафиксировать в lockfile при реализации после проверки официальной совместимости. Существующего frontend-стека в папке Desktop нет.
 
 ```mermaid
 flowchart LR

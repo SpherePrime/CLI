@@ -6,7 +6,7 @@
 
 **Architecture:** React общается с Electron main через узкий preload. Main запускает встроенный `prime.exe server`, использует HTTP/SSE через named pipe и управляет жизненным циклом. Существующая Go-логика Prime остаётся единственным источником поведения агента и его данных.
 
-**Tech Stack (реализация):** Electron, React, TypeScript strict, Vite, Lucide, React state/context, TanStack Virtual, Zod, react-markdown, read-only diff previews, Vitest, Playwright Electron, electron-builder/electron-updater; Go существующего CLI.
+**Tech Stack (реализация):** Electron, React, TypeScript strict, Vite, Lucide, React state/context, TanStack Virtual, Zod, react-markdown, read-only diff previews, Vitest, CDP, electron-builder/electron-updater; Go существующего CLI.
 
 **Spec:** `../specs/2026-10-17-prime-desktop-design.md`. Читать оба документа. Исходный план; фактический статус реализации приведён ниже и в release checklist.
 
@@ -38,7 +38,7 @@ CliDeckstop/
   electron.vite.config.ts
   tsconfig.json
   vitest.config.ts
-  playwright.config.ts
+  tests/e2e/preview.mjs
   runtime/manifest.json
   scripts/acquire-runtime.mjs
   scripts/verify-runtime.mjs
@@ -120,7 +120,7 @@ interface DesktopBridge {
 
 CLI: `go test ./internal/server ./internal/backend ./internal/client ./internal/proto`, затем затронутые agent/config/plugins пакеты. Go брать по `go.mod` текущей версии, при изучении указан `go 1.27.0`.
 
-Desktop npm scripts обязаны включать `dev`, `typecheck`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `build`, `dist:win`, `runtime:verify`. Unit-команда: `vitest run tests/unit`; integration: `vitest run tests/integration`; e2e: `playwright test`. У e2e отдельный профиль данных и локальный тестовый provider; реальные ключи не нужны.
+Desktop npm scripts обязаны включать `dev`, `typecheck`, `lint`, `test:unit`, `test:integration`, `test:e2e`, `build`, `dist:win`, `runtime:verify`. Unit-команда: `vitest run tests/unit`; integration: `vitest run tests/integration`; e2e: `npm run test:e2e`. У e2e отдельный профиль данных и локальный тестовый provider; реальные ключи не нужны.
 
 ## Задача 1. Воспроизводимая основа и manifest runtime
 
@@ -192,7 +192,7 @@ it('keeps one logical message after snapshot and replay', () => {
 - [ ] Реализовать layout из spec, resize, collapsed panels, dark/light/system, русские строки и palette с поиском; подключить local fonts с лицензиями.
 - [ ] Создать first-run discovery, provider setup entry, empty/loading/error states, recent projects, pinned sessions и подтверждение удаления. Удаление сессии и закрытие проекта — разные действия.
 - [ ] Проверить window 800×600 и 1440×900, DPI 125/150/200%, keyboard navigation, сохранение размеров.
-- [ ] Выполнить `npm run test:e2e -- projects`, build; коммит `feat: add project and session workspace`.
+- [ ] Выполнить `npm run test:e2e:native`, build; коммит `feat: add project and session workspace`.
 
 ## Задача 6. Полный чат, composer, очередь и инструменты
 

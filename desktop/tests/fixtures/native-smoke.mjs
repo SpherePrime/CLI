@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chromium } from '@playwright/test'
+import { connectNative, quitNative } from './native-cdp.mjs'
 import { spawn } from 'node:child_process'
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -16,24 +16,14 @@ const config = join(root, 'config')
 await mkdir(config, { recursive: true })
 await writeFile(join(config, 'prime.json'), JSON.stringify({ options: { disable_default_providers: true, disable_provider_auto_update: true, disable_metrics: true, disable_auto_summarize: true }, providers: { fixture: { id: 'fixture', name: 'Fixture', type: 'openai-compat', base_url: provider.url, api_key: 'fixture', discover_models: false, models: [{ id: 'native-fixture', name: 'Native Fixture', supports_attachments: true, context_window: 128000, default_max_tokens: 8192 }] } }, models: { large: { provider: 'fixture', model: 'native-fixture' }, small: { provider: 'fixture', model: 'native-fixture' } } }))
 const port = Number(process.env.PRIME_NATIVE_CDP_PORT || 9238)
-const child = spawn(resolve('src-tauri/target/debug/prime-native.exe'), [], { windowsHide: true, env: { ...process.env, PRIME_NATIVE_TEST_DATA: root, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` } })
+const child = spawn(resolve('src-tauri/target/debug/prime-native.exe'), [], { env: { ...process.env, PRIME_NATIVE_TEST_DATA: root, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` } })
 let log = ''
 child.stdout.on('data', (chunk) => { log += chunk })
 child.stderr.on('data', (chunk) => { log += chunk })
-let browser
+let page
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 try {
-  let ready = false
-  for (let attempt = 0; attempt < 200; attempt++) {
-    if (child.exitCode !== null) throw new Error(`Native app exited: ${log}`)
-    try { if ((await fetch(`http://127.0.0.1:${port}/json/version`)).ok) { ready = true; break } } catch {}
-    await delay(250)
-  }
-  assert(ready, `WebView2 did not start: ${log}`)
-  browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`)
-  const page = browser.contexts().flatMap((context) => context.pages()).find((page) => !page.url().startsWith('devtools:'))
-  assert(page, 'Main webview is missing')
-  await page.waitForURL((url) => url.href.startsWith('http://127.0.0.1:5173'), { timeout: 30000 })
+  page = await connectNative(child, port)
   await page.waitForFunction(() => Boolean(window.prime))
   let info
   for (let attempt = 0; attempt < 150; attempt++) {
@@ -70,11 +60,10 @@ try {
   assert(!footprint.processes.some((process) => /^prime(?:\.exe)?$/i.test(process.Name)), 'Unexpected local CLI process')
   await writeFile(join(output, 'result.json'), JSON.stringify({ root, info, project, session, imageDelivered: true, footprint }, null, 2))
   await page.evaluate(() => window.__TAURI__.core.invoke('desktop_window', { action: 'close' }))
-  for (let attempt = 0; attempt < 100 && child.exitCode === null; attempt++) await delay(100)
-  assert.notEqual(child.exitCode, null, 'Native app did not shut down')
+  await quitNative(page, child)
   console.log('Native UI, image delivery, history reload, PTY and graceful shutdown passed')
 } finally {
-  if (browser) await browser.close().catch(() => {})
+  await page?.close()
   if (child.exitCode === null) child.kill()
   provider.server.close()
   await writeFile(join(output, 'host.log'), log)

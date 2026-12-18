@@ -25,6 +25,11 @@ pub fn desktop_window(app:tauri::AppHandle,webview:tauri::Webview,action:String)
             });
             Ok(())
         },
+        #[cfg(debug_assertions)]
+        "quit" if crate::state::isolated_profile() => {
+            crate::tray::request_quit(app);
+            Ok(())
+        }
         "drag"=>window.start_dragging(),
         _=>return Err(HostError::new("INVALID_ARGUMENT","Unknown window action"))
     };

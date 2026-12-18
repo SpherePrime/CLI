@@ -1,11 +1,16 @@
-import { expect } from '@playwright/test'
+import { expect } from './cdp-expect.mjs'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { startUiAudit } from './native-ui-runner.mjs'
 import { auditProject } from './native-ui-project.mjs'
 
 const audit = await startUiAudit()
-const control = page => page.getByRole('button', { name: 'Модель и уровень размышлений', exact: true })
+const control = page => page.locator('.model-control')
+async function openProjects(page) {
+  const toggle = page.locator('.project-rail').getByRole('button', { name: 'Панель проектов', exact: true })
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
 async function openModels(page) {
   await control(page).click()
   await page.locator('.reasoning-popover-model').click()
@@ -14,7 +19,9 @@ async function openModels(page) {
 async function send(page, text, model) {
   const before = audit.provider.requests.length
   const replies = await page.locator('article.message.assistant').count()
-  await page.getByRole('textbox', { name: 'Сообщение Prime', exact: true }).fill(text)
+  const composer = page.getByRole('textbox', { name: 'Сообщение Prime', exact: true })
+  await composer.fill(text)
+  await expect(composer).toHaveValue(text)
   await page.getByRole('button', { name: 'Отправить сообщение', exact: true }).click()
   await expect.poll(() => audit.provider.requests.slice(before).filter(request => request.stream).map(request => request.model)).toContain(model)
   await expect(page.getByRole('button', { name: 'Остановить задачу', exact: true })).toHaveCount(0, { timeout: 30000 })
@@ -23,7 +30,7 @@ async function send(page, text, model) {
   await expect(page.getByRole('textbox', { name: 'Сообщение Prime', exact: true })).toHaveValue('')
 }
 async function settings(page, tab) {
-  await page.getByRole('button', { name: 'Настройки', exact: true }).click()
+  await page.locator('.project-rail').getByRole('button', { name: 'Настройки', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Настройки', exact: true })
   await dialog.getByRole('button', { name: tab, exact: true }).click()
   return dialog
@@ -31,6 +38,7 @@ async function settings(page, tab) {
 async function closeSettings(page) {
   await page.getByRole('dialog', { name: 'Настройки', exact: true }).getByRole('button', { name: 'Закрыть', exact: true }).click()
 }
+let completed = false
 try {
   await audit.launch()
   await audit.step('01-startup', async page => { await expect(control(page)).toContainText(/audit[- ]alpha/i) })
@@ -46,7 +54,10 @@ try {
     const slider = page.getByRole('slider', { name: 'Уровень размышлений' })
     await slider.focus()
     await slider.press('End')
-    await expect(slider).toHaveAttribute('aria-valuetext', /Высок|Максим/)
+    await page.getByRole('dialog', { name: 'Максимальный уровень размышлений' }).getByRole('button', { name: 'Включить', exact: true }).click()
+    await expect(control(page)).toHaveAttribute('aria-label', /Максимальный/)
+    await control(page).click()
+    await expect(slider).toHaveAttribute('aria-valuetext', /Максимальный/)
     await page.keyboard.press('Escape')
   })
   await audit.step('05-favorites', async page => {
@@ -62,7 +73,15 @@ try {
     await expect(page.getByRole('button', { name: /^Режим доступа/ })).toHaveAttribute('aria-label', /Полный доступ/)
   })
   await audit.step('06-other-chat-alpha', async page => {
+    const previous = await page.evaluate(async () => Object.values((await window.prime.preferences()).activeSessions)[0])
     await page.getByRole('button', { name: 'Новый чат', exact: true }).first().click()
+    await page.waitForFunction(async id => {
+      const current = Object.values((await window.prime.preferences()).activeSessions)[0]
+      return current && current !== id && !document.querySelector('article.message')
+    }, previous)
+    await expect(control(page)).toContainText(/audit[- ]beta/i)
+    await openModels(page)
+    await page.getByRole('option', { name: /Audit alpha/ }).first().click()
     await expect(control(page)).toContainText(/alpha/)
     await send(page, 'UI_CHAT_B separate chat', 'audit-alpha')
     await page.getByRole('button', { name: /^Режим доступа/ }).click()
@@ -122,13 +141,15 @@ try {
   })
   await audit.step('10-settings-tabs', async page => {
     const dialog = await settings(page, 'Горячие клавиши')
-    for (const tab of ['Голос и речь', 'Изображения', 'LSP', 'Skills', 'Настройки Prime', 'О приложении']) {
-      await dialog.getByRole('button', { name: tab, exact: true }).click()
+    for (const tab of ['Аккаунт', 'Оркестратор', 'Голос и речь', 'Sudo', 'MCP', 'LSP', 'Skills', 'Настройки Prime', 'О приложении']) {
+      const button = dialog.locator('nav').getByRole('button', { name: tab, exact: true })
+      await button.click()
+      await expect(button).toHaveAttribute('aria-current', 'page')
       await expect(dialog).toBeVisible()
     }
     await closeSettings(page)
     await page.getByRole('textbox', { name: 'Сообщение Prime', exact: true }).fill('UI_DRAFT_PERSISTS')
-    await page.getByRole('button', { name: 'Панель проектов', exact: true }).first().click()
+    await openProjects(page)
     await page.locator('.session-row').filter({ hasText: 'UI_CHAT_A' }).first().locator('button').first().click()
     await expect(control(page)).toContainText(/audit[- ]beta/i)
     await page.getByRole('textbox', { name: 'Сообщение Prime', exact: true }).fill('UI_DRAFT_A')
@@ -142,7 +163,7 @@ try {
     const prefs = JSON.parse(await readFile(join(audit.root, 'preferences.json'), 'utf8')).preferences
     expect(prefs.theme).toBe('light')
     expect(prefs.favoriteModels).toContainEqual({ provider: 'audit', model: 'audit-beta' })
-    await page.getByRole('button', { name: 'Панель проектов', exact: true }).first().click()
+    await openProjects(page)
     await page.locator('.session-row').filter({ hasText: 'UI_CHAT_B' }).first().locator('button').first().click()
     await expect(page.getByRole('textbox', { name: 'Сообщение Prime', exact: true })).toHaveValue('UI_DRAFT_PERSISTS')
     await expect(page.getByRole('button', { name: /^Режим доступа/ })).toHaveAttribute('aria-label', /С подтверждением/)
@@ -152,11 +173,12 @@ try {
     await send(page, 'UI_CHAT_B after full restart', 'audit-alpha')
   })
   await audit.step('12-first-chat-keeps-beta', async page => {
+    await openProjects(page)
     const chat = page.locator('.session-row').filter({ hasText: 'UI_CHAT_A' }).first()
     await chat.locator('button').first().click()
     await expect(control(page)).toContainText(/audit[- ]beta/i)
     await expect(page.getByRole('button', { name: /^Режим доступа/ })).toHaveAttribute('aria-label', /Полный доступ/)
-    await expect(control(page)).toContainText(/Максим|Высок/)
+    await expect(control(page)).toHaveAttribute('aria-label', /Максим|Высок/)
     await openModels(page)
     await expect(page.getByRole('option', { name: /Audit beta/ }).first()).toHaveAttribute('aria-selected', 'true')
     await page.keyboard.press('Escape')
@@ -212,7 +234,8 @@ try {
     await send(page, 'UI_CHAT_A renamed provider', 'ui-model')
   })
   await auditProject(audit)
+  completed = true
 } finally {
-  await audit.dispose()
+  await audit.dispose(completed)
 }
 

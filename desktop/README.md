@@ -36,6 +36,15 @@ npm run dist:linux
 `src-tauri/target/release/bundle/setup/PrimeDesktop-Setup-<version>.AppImage`.
 Build on Ubuntu 22.04 for the supported Linux baseline.
 
+## CDP checks
+
+Run from this directory in a full repository checkout with Node.js 24 and `npm ci`.
+
+- `npm run test:e2e` starts the preview server and checks drafts, settings and theme changes in headless Chrome, Edge or Chromium. Set `PRIME_BROWSER_PATH` to override browser detection.
+- `npm run test:e2e:native` runs the Windows WebView2 smoke test and UI audit against `src-tauri/target/debug/prime-native.exe`. Build it first with `npm run native:prepare` and `cargo build --manifest-path src-tauri/Cargo.toml`. Keep ports 5173, 9238 and 9241 free. The runner starts Vite, supplies a local test account and provider, and uses temporary profiles. No real sign-in or API keys are needed. Append `-- smoke` or `-- audit` to run a single suite.
+
+Native screenshots, DOM snapshots, trace indexes and results are under `tests/e2e/.workbench-native/` and `tests/e2e/.workbench-ui-audit/`.
+
 ## Installer
 
 `installer/` is a small Tauri application with the Prime Desktop setup interface. The NSIS package is embedded into the executable and verified by SHA-256 before installation. Setup removes previous Electron and preview installations (application files only, user data is kept), installs into `%LOCALAPPDATA%\Programs\Prime Desktop` and downloads the voice model. Existing installations are updated in place.
