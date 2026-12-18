@@ -36,9 +36,7 @@ function computeMultiplier(planValue: number, baseValue: number): number | null 
 }
 
 function formatRatioNumber(ratio: number, locale: string): string {
-  return Number.isInteger(ratio)
-    ? String(ratio)
-    : ratio.toLocaleString(locale, { maximumFractionDigits: 1 })
+  return ratio.toLocaleString(locale, { maximumFractionDigits: 1 })
 }
 
 function resolveWindowMultiplier(
@@ -63,18 +61,9 @@ function formatMultiplierLabel(
 ): string {
   if (info.unlimited) return t('Без лимита')
   if (info.ratio !== null) {
-    return t('в {count}× больше', { count: formatRatioNumber(info.ratio, locale) })
+    return `×${formatRatioNumber(info.ratio, locale)}`
   }
   return t('Увеличенный лимит')
-}
-
-function pluralRuTimes(ratio: number): 'raz' | 'raza' {
-  if (!Number.isInteger(ratio)) return 'raza'
-  const mod100 = Math.abs(ratio) % 100
-  const mod10 = Math.abs(ratio) % 10
-  if (mod100 >= 11 && mod100 <= 14) return 'raz'
-  if (mod10 >= 2 && mod10 <= 4) return 'raza'
-  return 'raz'
 }
 
 function getHeadlineMultiplier(
@@ -98,10 +87,7 @@ function getHeadlineMultiplier(
   if (m5.unlimited && mw.unlimited) return t('Безлимитные окна')
   const best = Math.max(m5.ratio ?? 0, mw.ratio ?? 0)
   if (best >= 1.2) {
-    const formatted = formatRatioNumber(best, locale)
-    return pluralRuTimes(best) === 'raza'
-      ? t('В {count} раза больше лимитов', { count: formatted })
-      : t('В {count} раз больше лимитов', { count: formatted })
+    return t('Лимиты до ×{count}', { count: formatRatioNumber(best, locale) })
   }
   return t('Расширенные лимиты PrimeAI')
 }
@@ -372,7 +358,7 @@ export function PrimeBillingOverlay({
                           <div className="prime-billing-plan-title">
                             <span className="prime-billing-plan-term">{t('1 месяц')}</span>
                             <div className="prime-billing-plan-badges">
-                              {plan.recommended && (
+                              {plan.recommended && !isCurrent && (
                                 <span className="prime-billing-plan-badge is-accent">
                                   <Crown size={11} aria-hidden="true" />
                                   <span>{t('Рекомендуем')}</span>

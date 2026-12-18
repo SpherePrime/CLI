@@ -281,6 +281,45 @@
   align-items: stretch;
 }
 
+.prime-billing-container:has(.prime-billing-grid[data-count='5']) {
+  max-width: 1500px;
+  container-type: inline-size;
+}
+
+.prime-billing-grid[data-count='5'] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.prime-billing-grid[data-count='5'] .prime-billing-plan-card {
+  flex: 0 0 calc((100% - 56px) / 5);
+  padding: 18px 16px;
+}
+
+.prime-billing-grid[data-count='5'] .prime-billing-plan-features li {
+  gap: 6px;
+}
+
+@container (width < 1256px) {
+  .prime-billing-grid[data-count='5'] .prime-billing-plan-card {
+    flex-basis: min(340px, (100% - 28px) / 3);
+  }
+}
+
+@container (width < 748px) {
+  .prime-billing-grid[data-count='5'] .prime-billing-plan-card {
+    flex-basis: min(340px, (100% - 14px) / 2);
+  }
+}
+
+@container (width < 494px) {
+  .prime-billing-grid[data-count='5'] .prime-billing-plan-card {
+    flex-basis: 100%;
+  }
+}
+
 .prime-billing-grid[data-count='4'] {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
@@ -397,10 +436,15 @@
   box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
+.prime-billing-plan-card.is-current:not(.is-recommended) {
+  border-color: color-mix(in srgb, var(--green) 58%, var(--border));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--green) 9%, var(--surface)), var(--surface) 48%);
+}
+
 .prime-billing-plan-badge.is-current {
-  border: 1px solid var(--border);
-  background: var(--raised);
-  color: var(--secondary);
+  border: 1px solid color-mix(in srgb, var(--green) 35%, var(--border));
+  background: color-mix(in srgb, var(--green) 12%, var(--surface));
+  color: color-mix(in srgb, var(--green) 75%, var(--text));
 }
 
 .prime-billing-plan-price {
