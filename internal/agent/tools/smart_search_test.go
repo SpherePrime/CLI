@@ -182,6 +182,15 @@ func (unnamedTool) ProviderOptions() fantasy.ProviderOptions { return nil }
 
 func (unnamedTool) SetProviderOptions(fantasy.ProviderOptions) {}
 
+func TestSmartSearchStableTiesAcrossCatalogRefresh(t *testing.T) {
+	a := SmartSearchEntry{Name: "docs_a"}
+	b := SmartSearchEntry{Name: "docs_b"}
+	first := smartSearchToolResponse([]SmartSearchEntry{a, b}, "docs", 1)
+	refreshed := smartSearchToolResponse([]SmartSearchEntry{b, a}, "docs", 1)
+	require.Equal(t, first.Metadata, refreshed.Metadata)
+	require.Equal(t, first.Content, refreshed.Content)
+}
+
 func TestSmartSearchRankAndLimit(t *testing.T) {
 	var entries []SmartSearchEntry
 	for i := range 30 {

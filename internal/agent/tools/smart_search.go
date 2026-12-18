@@ -61,7 +61,7 @@ var smartSearchTokenPattern = regexp.MustCompile(`[\p{L}\p{N}_-]+`)
 func NewSearchSkillsTool(all []*skills.Skill, disabledSkills []string) fantasy.AgentTool {
 	entries := SmartSearchEntriesFromSkills(all, disabledSkills)
 	return fantasy.NewAgentTool("search_skills",
-		"Find skills by keyword. Read a matching SKILL.md with view before acting.",
+		"Find skills by keyword when prior matches do not cover the task. Reuse results across turns. Read each matching SKILL.md with view before acting unless already in context.",
 		func(ctx context.Context, params SearchSkillsParams, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			return fantasy.NewTextResponse(smartSearchRun(entries, params.Query, params.Limit)), nil
 		})
@@ -70,7 +70,7 @@ func NewSearchSkillsTool(all []*skills.Skill, disabledSkills []string) fantasy.A
 // NewSearchMCPTool returns the search_mcp agent tool.
 func NewSearchMCPTool(entries []SmartSearchEntry) fantasy.AgentTool {
 	return fantasy.NewAgentTool("search_mcp",
-		"Find MCP tools by server, capability or exact name. Matching tools become callable with their JSON parameters. Search again if a previous match is no longer visible.",
+		"Find MCP tools by server, capability or exact name. Matching tools become callable with their JSON parameters. Use visible tools directly across turns. Search only for missing capabilities.",
 		func(ctx context.Context, params SearchMCPParams, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			return smartSearchToolResponse(entries, params.Query, params.Limit), nil
 		})
@@ -83,7 +83,7 @@ func NewSearchToolsTool(entries []SmartSearchEntry) fantasy.AgentTool {
 		names = append(names, entry.Name)
 	}
 	slices.Sort(names)
-	description := "Find tools by keyword or exact name to load their parameters. Search again if needed."
+	description := "Find tools by keyword or exact name to load their parameters. Use visible tools directly across turns. Search only for missing capabilities."
 	if len(names) > 0 {
 		description += " Available: " + strings.Join(names, ", ")
 	}
@@ -168,7 +168,12 @@ func smartSearchMatches(entries []SmartSearchEntry, query string, limit int) []S
 			matches = append(matches, SmartSearchHit{Entry: entry, score: score})
 		}
 	}
-	slices.SortStableFunc(matches, func(a, b SmartSearchHit) int { return b.score - a.score })
+	slices.SortStableFunc(matches, func(a, b SmartSearchHit) int {
+		if a.score != b.score {
+			return b.score - a.score
+		}
+		return strings.Compare(a.Entry.Name, b.Entry.Name)
+	})
 	return matches[:min(limit, len(matches))]
 }
 

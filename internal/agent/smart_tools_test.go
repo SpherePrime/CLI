@@ -142,6 +142,8 @@ func TestCoderPromptSwitchesCapabilitySections(t *testing.T) {
 	require.Contains(t, searching, "<tool_search>")
 	require.Contains(t, searching, "DISCOVER BEFORE ACTING")
 	require.Contains(t, searching, "search_skills")
+	require.Contains(t, searching, "Reuse skill matches across turns")
+	require.Contains(t, searching, "Use visible tools directly across turns without searching again")
 	require.Contains(t, searching, "BEFORE EVERY TASK, first check for a relevant skill")
 	require.NotContains(t, searching, "<skills_usage>")
 
@@ -162,6 +164,7 @@ func TestPlanPromptRequiresSkillCheckInBothToolModes(t *testing.T) {
 		if smart {
 			require.Contains(t, cfg.Config().Agents[config.AgentPlan].AllowedTools, "search_skills")
 			require.Contains(t, built, "search_skills")
+			require.Contains(t, built, "Reuse skill matches across turns")
 			require.NotContains(t, built, "<available_skills>")
 		} else {
 			require.NotContains(t, built, "search_skills")

@@ -32,7 +32,6 @@ import (
 	"github.com/SpherePrime/CLI/internal/agent/notify"
 	"github.com/SpherePrime/CLI/internal/agent/primeai"
 	"github.com/SpherePrime/CLI/internal/agent/tools"
-	"github.com/SpherePrime/CLI/internal/agent/tools/mcp"
 	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/internal/csync"
 	"github.com/SpherePrime/CLI/internal/message"
@@ -192,7 +191,7 @@ type sessionAgent struct {
 	smallModel         *csync.Value[Model]
 	systemPromptPrefix *csync.Value[string]
 	systemPrompt       *csync.Value[string]
-	tools              *csync.Slice[fantasy.AgentTool]
+	tools              *csync.Value[toolSnapshot]
 
 	isSubAgent           bool
 	agent                config.Agent
@@ -202,6 +201,7 @@ type sessionAgent struct {
 	artifactStoreOnce    sync.Once
 	artifactStore        toolArtifactStore
 	artifactStoreErr     error
+	prefixHistory        prefixHistory
 	preparedViews        *csync.Map[string, preparedContextView]
 	contextCalibrations  *csync.Map[string, float64]
 	disableAutoSummarize bool
@@ -304,7 +304,7 @@ func NewSessionAgent(
 		// An unset threshold would silently disable compaction, so fall
 		// back to the global default rather than trusting a zero value.
 		autoSummarizePercent: cmp.Or(opts.AutoSummarizePercent, (&config.Options{}).GetAutoSummarizePercent()),
-		tools:                csync.NewSliceFrom(opts.Tools),
+		tools:                csync.NewValue(snapshotTools(opts.Tools, opts.Agent)),
 		isYolo:               opts.IsYolo,
 		notify:               opts.Notify,
 		runComplete:          opts.RunComplete,
@@ -822,7 +822,8 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	defer a.activeRequests.CompareAndDelete(call.SessionID, ac)
 
 	// Copy mutable fields under lock to avoid races with SetTools/SetModels.
-	agentTools := a.tools.Copy()
+	initialTools := a.tools.Get()
+	agentTools := initialTools.tools
 	if call.GoalNote == "" {
 		agentTools = withoutGoalTools(agentTools)
 	}
@@ -837,28 +838,23 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	if orch != nil {
 		largeModel = orch.cfg.Planner.Model
 	}
-	catalog := buildMCPCatalog(agentTools, a.agent, mcp.GetStates())
-	systemPrompt := a.systemPrompt.Get()
+	basePrompt := a.systemPrompt.Get()
+	var promptPolicies string
 	promptPrefix := a.systemPromptPrefix.Get()
 	if a.agent.ID != config.AgentDesigner {
-		systemPrompt += catalog.prompt
 		if orch == nil {
-			systemPrompt += visualCheckBlock(!a.isSubAgent && largeModel.CatwalkCfg.SupportsImages)
-			systemPrompt += reviewPolicyBlock(!a.isSubAgent && hasAgentTool(agentTools), coordinatorReasoningMode(ctx, largeModel.ModelCfg))
-			systemPrompt += verificationProtocolBlock(a.agent.ID, call.StrictVerify, coordinatorReasoningMode(ctx, largeModel.ModelCfg), !a.isSubAgent && hasAgentTool(agentTools))
-			systemPrompt += gameDevPromptBlockForSession(a.agent.ID, call.GameDev, !a.isSubAgent && hasAgentTool(agentTools), call.StrictVerify)
+			promptPolicies += visualCheckBlock(!a.isSubAgent && largeModel.CatwalkCfg.SupportsImages)
+			promptPolicies += reviewPolicyBlock(!a.isSubAgent && hasAgentTool(agentTools), coordinatorReasoningMode(ctx, largeModel.ModelCfg))
+			promptPolicies += verificationProtocolBlock(a.agent.ID, call.StrictVerify, coordinatorReasoningMode(ctx, largeModel.ModelCfg), !a.isSubAgent && hasAgentTool(agentTools))
+			promptPolicies += gameDevPromptBlockForSession(a.agent.ID, call.GameDev, !a.isSubAgent && hasAgentTool(agentTools), call.StrictVerify)
 			if call.GameDev {
-				systemPrompt += gameDevBlenderBlock(a.agent.ID, config.DetectBlenderEnvironment(), hasMCPToolPrefix(agentTools, "mcp_blender_"))
-				systemPrompt += gameDevUnrealBlock(a.agent.ID, hasMCPToolPrefix(agentTools, "mcp_unreal_"))
+				promptPolicies += gameDevBlenderBlock(a.agent.ID, config.DetectBlenderEnvironment(), hasMCPToolPrefix(agentTools, "mcp_blender_"))
+				promptPolicies += gameDevUnrealBlock(a.agent.ID, hasMCPToolPrefix(agentTools, "mcp_unreal_"))
 			}
 		}
 	}
 
-	if len(agentTools) > 0 {
-		// Add Anthropic caching to the last tool.
-		agentTools[len(agentTools)-1].SetProviderOptions(a.getCacheControlOptions())
-	}
-
+	systemPrompt := basePrompt + initialTools.catalog.prompt + promptPolicies
 	agent := fantasy.NewAgent(
 		largeModel.Model,
 		fantasy.WithSystemPrompt(systemPrompt),
@@ -1130,7 +1126,21 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			activePromptPrefix := promptPrefix
 
 			// Use latest tools (updated by SetTools when MCP tools change).
-			baseTools := a.tools.Copy()
+			snapshot := a.tools.Get()
+			baseTools := snapshot.tools
+			catalog := snapshot.catalog
+			stepBasePrompt := systemPrompt
+			if catalog.prompt != initialTools.catalog.prompt {
+				stepBasePrompt = basePrompt + catalog.prompt + promptPolicies
+				if orch == nil {
+					if systemPrompt != "" && len(prepared.Messages) > 0 && prepared.Messages[0].Role == fantasy.MessageRoleSystem {
+						prepared.Messages = prepared.Messages[1:]
+					}
+					if stepBasePrompt != "" {
+						prepared.Messages = append([]fantasy.Message{fantasy.NewSystemMessage(stepBasePrompt)}, prepared.Messages...)
+					}
+				}
+			}
 			if call.GoalNote == "" {
 				baseTools = withoutGoalTools(baseTools)
 			}
@@ -1158,7 +1168,6 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 				prepared.FrequencyPenalty = roleCfg.FrequencyPenalty
 				prepared.PresencePenalty = roleCfg.PresencePenalty
 				prepared.Messages = orch.sanitizeMessages(prepared.Messages, historyAssistantModels, activeModel)
-				stepBasePrompt := systemPrompt
 				if a.agent.ID != config.AgentDesigner {
 					stepBasePrompt += visualCheckBlock(!a.isSubAgent && activeModel.CatwalkCfg.SupportsImages)
 				}
@@ -1195,8 +1204,8 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 				}
 				definitions = append(definitions, definition)
 			}
-			if orch != nil && len(definitions) > 0 {
-				if ft, ok := definitions[len(definitions)-1].(fantasy.FunctionTool); ok && ft.ProviderOptions == nil {
+			if len(definitions) > 0 {
+				if ft, ok := definitions[len(definitions)-1].(fantasy.FunctionTool); ok && len(ft.ProviderOptions) == 0 {
 					ft.ProviderOptions = a.getCacheControlOptions()
 					definitions[len(definitions)-1] = ft
 				}
@@ -1240,6 +1249,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 				store = nil
 			}
 			prepared.Messages = projectToolMessages(callContext, scope, store, prepared.Messages)
+			a.prefixHistory.observe(slog.Default(), call.SessionID, definitions, prepared.Messages)
 			callContext = withToolDocumentation(callContext, scope, documents)
 			callContext = withToolArtifacts(callContext, store, scope)
 
@@ -1446,6 +1456,9 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 				usage.InputTokens += stepToolTokens
 				usage.TotalTokens += stepToolTokens
 			} else if promptTokens > 0 {
+				slog.Info("Prompt cache usage", "session_id", call.SessionID,
+					"input_tokens", promptTokens, "cached_tokens", usage.CacheReadTokens,
+					"cached_percent", float64(usage.CacheReadTokens)*100/float64(promptTokens))
 				a.recordContextCalibration(call.SessionID, usage, stepMessages, stepToolTokens)
 			}
 			a.updateSessionUsage(stepModel, &updatedSession, usage, a.openrouterCost(stepResult.ProviderMetadata), estimated)
@@ -2979,7 +2992,7 @@ func (a *sessionAgent) SetModels(large Model, small Model) {
 }
 
 func (a *sessionAgent) SetTools(tools []fantasy.AgentTool) {
-	a.tools.SetSlice(tools)
+	a.tools.Set(snapshotTools(tools, a.agent))
 }
 
 func (a *sessionAgent) SetSystemPrompt(systemPrompt string) {

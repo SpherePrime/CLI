@@ -84,7 +84,7 @@ func ageToolHistory(ctx context.Context, scope string, store toolArtifactStore, 
 		return messages
 	}
 	calls := agedCalls(messages)
-	modifiedAfter := laterModifications(messages)
+	modifiedAfter := laterModifications(messages[:boundary])
 	aged := cloneFantasyMessages(messages)
 	for i := range aged {
 		old := i < boundary
@@ -158,11 +158,14 @@ func ageToolResult(ctx context.Context, scope string, store toolArtifactStore, r
 
 func agedSuccessText(call agedCall, text, id string, stale bool) string {
 	state := "Earlier result"
+	preview := previewLine(text)
 	if stale {
 		state = "Outdated result: the file was modified later"
+	} else if call.Name == "view" {
+		preview = "Historical snapshot; verify before reuse. " + preview
 	}
 	return fmt.Sprintf("[%s of %s%s, %d bytes, stored as %s. Preview: %s. Call %s with artifact_id=%q to read it.]",
-		state, callLabel(call.Name), callTarget(call), len(text), id, previewLine(text), readToolResultName, id)
+		state, callLabel(call.Name), callTarget(call), len(text), id, preview, readToolResultName, id)
 }
 
 func agedFailureText(call agedCall, text, id string) string {

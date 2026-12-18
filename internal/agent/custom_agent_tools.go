@@ -947,7 +947,7 @@ func formatCustomAgentsIndex(workflows []customagents.CustomWorkflow, agents []c
 		if len([]rune(desc)) > 120 {
 			desc = string([]rune(desc)[:120]) + "..."
 		}
-		fmt.Fprintf(&b, "%s | %s | %s | %s | %s | %s\n", a.Slug, a.Name, a.Role, a.Status, a.ModelMode, desc)
+		fmt.Fprintf(&b, "%s | %s | %s | %s | %s\n", a.Slug, a.Name, a.Role, a.ModelMode, desc)
 	}
 	if activeCount == 0 {
 		b.WriteString("(no active custom agents yet)\n")

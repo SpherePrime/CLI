@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/SpherePrime/CLI/internal/agent/tools/mcp"
 	"github.com/SpherePrime/CLI/internal/message"
-	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
 const (
@@ -152,11 +150,11 @@ func (a *sessionAgent) addBaseContextCategories(add func(string, int64), include
 		systemTokens += approxTokenCount(a.systemPromptPrefix.Get())
 	}
 	add(ContextSystemPrompt, systemTokens)
-	var all []fantasy.AgentTool
+	var snapshot toolSnapshot
 	if a.tools != nil {
-		all = a.tools.Copy()
+		snapshot = a.tools.Get()
 	}
-	catalog := buildMCPCatalog(all, a.agent, mcp.GetStates())
+	all, catalog := snapshot.tools, snapshot.catalog
 	if catalog.prompt != "" {
 		add(ContextMCPInstructions, approxTokenCount(catalog.prompt))
 	}

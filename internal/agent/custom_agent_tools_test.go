@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -260,6 +261,15 @@ func TestCustomAgentToolsLifecycleAndCatalog(t *testing.T) {
 	require.False(t, respDel.IsError)
 }
 
+func TestCustomAgentsIndexStableAcrossRuns(t *testing.T) {
+	agents := []customagents.CustomAgent{{Slug: "a", Enabled: true, Status: customagents.StatusIdle}}
+	before := formatCustomAgentsIndex(nil, agents)
+	agents[0].Status = customagents.StatusRunning
+	require.Equal(t, before, formatCustomAgentsIndex(nil, agents))
+	agents[0].Enabled = false
+	require.NotEqual(t, before, formatCustomAgentsIndex(nil, agents))
+}
+
 func TestCustomAgentsIndexNoteAndRoleGating(t *testing.T) {
 	t.Parallel()
 	nilCoord := &coordinator{}
@@ -331,7 +341,13 @@ func TestCustomAgentsIndexNoteAndRoleGating(t *testing.T) {
 	require.Contains(t, note, "Concise replies")
 	require.Contains(t, note, "release-wf | Release Flow | nightly-audit | Handles release checks")
 	require.NotContains(t, note, "paused-wf")
-	require.Contains(t, note, "nightly-audit | Nightly Audit | worker | idle | auto | Line one line two")
+	require.Contains(t, note, "nightly-audit | Nightly Audit | worker | auto | Line one line two")
+	require.NotContains(t, note, " | idle | ")
+	active, err := svc.Store().ListAgents(t.Context())
+	require.NoError(t, err)
+	require.True(t, slices.ContainsFunc(active, func(a customagents.CustomAgent) bool {
+		return a.Slug == "nightly-audit" && a.Status == customagents.StatusIdle
+	}))
 	require.NotContains(t, note, "paused-audit")
 	require.Contains(t, note, CustomAgentListModelsToolName)
 	require.Contains(t, note, CustomAgentCreateToolName)
@@ -925,8 +941,8 @@ func TestCustomAgentWorkflowToolLifecycle(t *testing.T) {
 	require.Equal(t, createdWF.ID, step2.WorkflowID)
 
 	respStep1, err := createTool.Run(ctx, fantasy.ToolCall{
-		ID:   "wf3",
-		Name: CustomAgentCreateToolName,
+		ID:    "wf3",
+		Name:  CustomAgentCreateToolName,
 		Input: `{"name":"Step One","slug":"wf-step-1","role":"worker","system_prompt":"Collect.","next_agent_id":"` + step2.ID + `"}`,
 	})
 	require.NoError(t, err)

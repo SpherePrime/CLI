@@ -11,6 +11,18 @@ import (
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
+type toolSnapshot struct {
+	tools   []fantasy.AgentTool
+	catalog mcpCatalog
+}
+
+func snapshotTools(tools []fantasy.AgentTool, agent config.Agent) toolSnapshot {
+	return toolSnapshot{
+		tools:   slices.Clone(tools),
+		catalog: buildMCPCatalog(tools, agent, mcp.GetStates()),
+	}
+}
+
 type mcpCatalog struct {
 	prompt       string
 	instructions map[string]string
@@ -56,7 +68,7 @@ func buildMCPCatalog(all []fantasy.AgentTool, agent config.Agent, states map[str
 	var b strings.Builder
 	b.WriteString("\n\n<mcp-servers>")
 	if smart {
-		b.WriteString("\nUse search_mcp for tools. Examples are partial.")
+		b.WriteString("\nReuse visible tools. Use search_mcp only for missing tools. Examples are partial.")
 	}
 	if len(catalog.instructions) > 0 {
 		b.WriteString(" For servers marked *, read instructions via read_tool_documentation with tool_name=mcp:<server> before first use.")

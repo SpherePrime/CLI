@@ -26,7 +26,7 @@ type instructionSearchMatch struct {
 
 func NewSearchInstructionsTool() fantasy.AgentTool {
 	return fantasy.NewAgentTool(SearchInstructionsToolName,
-		"Find task-specific instructions in Prime's bundled library. Returns metadata only, never instruction bodies. Search before work begins and when the task changes, then read the relevant IDs with read_instruction. No network access is required.",
+		"Find task-specific instructions in Prime's bundled library. Returns metadata only, never instruction bodies. Check relevance before work. Reuse results across turns; search only for uncovered tasks. Load missing relevant modules with read_instruction. No network access is required.",
 		func(ctx context.Context, params SearchInstructionsParams, _ fantasy.ToolCall) (fantasy.ToolResponse, error) {
 			if err := ctx.Err(); err != nil {
 				return fantasy.ToolResponse{}, err

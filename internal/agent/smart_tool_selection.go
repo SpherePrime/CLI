@@ -21,7 +21,6 @@ func smartToolSelection(all []fantasy.AgentTool, steps []fantasy.StepResult, mes
 	if !smart {
 		return all
 	}
-	discovered := discoveredToolNames(steps, messages)
 	byName := make(map[string]fantasy.AgentTool, len(all))
 	var active []fantasy.AgentTool
 	for _, tool := range all {
@@ -40,21 +39,28 @@ func smartToolSelection(all []fantasy.AgentTool, steps []fantasy.StepResult, mes
 	for _, tool := range active {
 		included[tool.Info().Name] = true
 	}
-	var recent []fantasy.AgentTool
-	for _, name := range discovered {
-		if tool, ok := byName[name]; ok && !included[name] {
-			recent = append(recent, tool)
-			included[name] = true
-		}
+	for _, name := range discoveredToolNames(steps, messages, byName, included) {
+		active = append(active, byName[name])
 	}
-	return append(active, recent[max(0, len(recent)-maxDiscoveredTools):]...)
+	return active
 }
 
-func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message) []string {
+func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message, available map[string]fantasy.AgentTool, included map[string]bool) []string {
 	var names []string
-	last := map[string]int{}
-	add := func(toolName, metadata string) {
+	lastUse := map[string]int{}
+	sequence := 0
+	add := func(toolName, metadata string, output fantasy.ToolResultOutputContent) {
+		if output == nil || output.GetType() == fantasy.ToolResultContentTypeError {
+			return
+		}
 		if toolName != "search_tools" && toolName != "search_mcp" {
+			if _, known := lastUse[toolName]; known {
+				sequence++
+				lastUse[toolName] = sequence
+			}
+			return
+		}
+		if output.GetType() != fantasy.ToolResultContentTypeText {
 			return
 		}
 		var parsed struct {
@@ -64,37 +70,45 @@ func discoveredToolNames(steps []fantasy.StepResult, messages []fantasy.Message)
 			return
 		}
 		for _, name := range parsed.DiscoveredTools {
-			last[name] = len(names)
-			names = append(names, name)
+			if available[name] == nil || included[name] {
+				continue
+			}
+			if _, known := lastUse[name]; !known {
+				names = append(names, name)
+			}
+			sequence++
+			lastUse[name] = sequence
 		}
 	}
 	callNames := toolCallNames(messages)
+	seen := make(map[string]bool)
 	for _, message := range messages {
 		for _, part := range message.Content {
 			result, ok := part.(fantasy.ToolResultPart)
 			if !ok {
 				continue
 			}
-			if _, isText := result.Output.(fantasy.ToolResultOutputContentText); isText {
-				add(callNames[result.ToolCallID], result.ClientMetadata)
+			if name, known := callNames[result.ToolCallID]; known {
+				seen[result.ToolCallID] = true
+				add(name, result.ClientMetadata, result.Output)
 			}
 		}
 	}
 	for _, step := range steps {
 		for _, result := range step.Content.ToolResults() {
-			if _, ok := fantasy.AsToolResultOutputType[fantasy.ToolResultOutputContentText](result.Result); !ok {
+			if seen[result.ToolCallID] && result.ToolCallID != "" {
 				continue
 			}
-			add(result.ToolName, result.ClientMetadata)
+			add(result.ToolName, result.ClientMetadata, result.Result)
 		}
 	}
-	recent := names[:0]
-	for i, name := range names {
-		if last[name] == i {
-			recent = append(recent, name)
-		}
+	if len(names) <= maxDiscoveredTools {
+		return names
 	}
-	return recent
+	recent := slices.Clone(names)
+	slices.SortFunc(recent, func(a, b string) int { return lastUse[b] - lastUse[a] })
+	cutoff := lastUse[recent[maxDiscoveredTools-1]]
+	return slices.DeleteFunc(names, func(name string) bool { return lastUse[name] < cutoff })
 }
 
 func isSmartSearch(name string) bool {

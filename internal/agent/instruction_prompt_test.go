@@ -20,6 +20,7 @@ func TestInstructionRoutingRespectsToolAvailabilityAndAgentMode(t *testing.T) {
 		require.NoError(t, err)
 		require.Contains(t, body, "<task_instructions>", instructionPrompt.Name())
 		require.Contains(t, body, "read_instruction", instructionPrompt.Name())
+		require.Contains(t, body, "Reuse instructions and search results across turns", instructionPrompt.Name())
 	}
 	cfg.Config().Options.DisabledTools = []string{"read_instruction"}
 	cfg.SetupAgents()

@@ -77,6 +77,20 @@ func TestAgingReplacesOldResultsAndKeepsRecent(t *testing.T) {
 	require.Equal(t, large, string(data))
 }
 
+func TestAgedViewDoesNotRewritePrefixOnLaterEdit(t *testing.T) {
+	store := agingStore(t)
+	policy := defaultHistoryAgingPolicy()
+	messages := agingTurn(0, "view", `{"file_path":"main.go"}`, strings.Repeat("content\n", 300))
+	for i := 1; i < 7; i++ {
+		messages = append(messages, agingTurn(i, "bash", `{}`, "x")...)
+	}
+	before := ageToolHistory(t.Context(), "scope", store, messages, policy)
+	messages = append(messages, agingTurn(7, "edit", `{"file_path":"main.go"}`, "ok")...)
+	after := ageToolHistory(t.Context(), "scope", store, messages, policy)
+	require.Equal(t, before, after[:len(before)])
+	require.Contains(t, resultText(t, after[2]), "verify before reuse")
+}
+
 func TestAgingMarksViewsOfModifiedFilesOutdated(t *testing.T) {
 	store := agingStore(t)
 	large := strings.Repeat("content\n", 300)

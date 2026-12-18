@@ -19,13 +19,15 @@ func TestSmartToolsOutgoingCatalog(t *testing.T) {
 	for _, smart := range []bool{false, true} {
 		t.Run(fmt.Sprint(smart), func(t *testing.T) {
 			var catalogs [][]string
+			var prompts [][]json.RawMessage
 			var mu sync.Mutex
 			requestIndex := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				mu.Lock()
 				defer mu.Unlock()
 				var body struct {
-					Tools []struct {
+					Messages []json.RawMessage `json:"messages"`
+					Tools    []struct {
 						Function struct {
 							Name string `json:"name"`
 						} `json:"function"`
@@ -41,6 +43,7 @@ func TestSmartToolsOutgoingCatalog(t *testing.T) {
 					names = append(names, tool.Function.Name)
 				}
 				catalogs = append(catalogs, names)
+				prompts = append(prompts, body.Messages)
 				w.Header().Set("Content-Type", "text/event-stream")
 				var delta any = map[string]any{"content": "done"}
 				finish := "stop"
@@ -101,6 +104,11 @@ func TestSmartToolsOutgoingCatalog(t *testing.T) {
 				require.NoError(t, err)
 				mu.Lock()
 				require.Equal(t, catalogs[2], catalogs[3])
+				require.NotEmpty(t, prompts[2])
+				require.Greater(t, len(prompts[3]), len(prompts[2]))
+				for i, previous := range prompts[2] {
+					require.JSONEq(t, string(previous), string(prompts[3][i]), "changed prefix message %d", i)
+				}
 				mu.Unlock()
 				agent.SetTools(palette[:140])
 				_, err = agent.Run(t.Context(), SessionAgentCall{SessionID: session.ID, Prompt: "standard mode"})

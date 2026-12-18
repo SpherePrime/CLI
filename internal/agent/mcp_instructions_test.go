@@ -54,6 +54,7 @@ func TestConnectedMCPInstructionsFilteredByRole(t *testing.T) {
 	require.Equal(t, "Browser instructions.", standard.instructions["mcp:browser"])
 	all = append(all, tools.NewSearchMCPTool(nil))
 	catalog := buildMCPCatalog(all, config.Agent{ID: config.AgentCode}, states)
+	require.Contains(t, catalog.prompt, "search_mcp only for missing tools")
 	require.Contains(t, catalog.prompt, "browser* (140)")
 	require.Contains(t, catalog.prompt, "context7* (2)")
 	require.NotContains(t, catalog.prompt, "Browser instructions.")

@@ -84,10 +84,16 @@ func TestOldDiscoveryResultsCanBeReadOnDemand(t *testing.T) {
 	for _, name := range []string{"search_mcp", "search_tools", "search_skills", "read_tool_documentation", "read_tool_result"} {
 		var messages []fantasy.Message
 		large := strings.Repeat("long output ", 400)
-		for i := range 7 {
+		policy := runtimeHistoryAgingPolicy()
+		threshold := policy.KeepTurns + policy.TurnBatch
+		store := agingStore(t)
+		for i := range threshold - 1 {
 			messages = append(messages, agingTurn(i, name, "{}", large)...)
 		}
-		projected := projectToolMessages(t.Context(), "scope", agingStore(t), messages)
+		before := projectToolMessages(t.Context(), "scope", store, messages)
+		require.Equal(t, large, resultText(t, before[2]))
+		messages = append(messages, agingTurn(threshold-1, name, "{}", large)...)
+		projected := projectToolMessages(t.Context(), "scope", store, messages)
 		require.Contains(t, resultText(t, projected[2]), "artifact_id=")
 		require.Equal(t, large, resultText(t, projected[len(projected)-1]))
 	}
