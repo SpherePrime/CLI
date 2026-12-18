@@ -304,7 +304,7 @@ func TestAuthGateFitsOnStandard80x24TerminalInWaitingState(t *testing.T) {
 	u.Update(authStateMsg{
 		State: account.State{
 			Waiting:  true,
-			LoginURL: "https://vpn.sphereprime.ru/auth/google?app_hash=desktop_" + strings.Repeat("a", 64),
+			LoginURL: "https://sphereprime.ru/auth/google?app_hash=desktop_" + strings.Repeat("a", 64),
 		},
 	})
 
@@ -370,9 +370,9 @@ func TestAuthGateDropsStaleGenerationMessages(t *testing.T) {
 	require.Equal(t, uiAuthGate, u.state)
 	require.False(t, u.authState.SignedIn)
 
-	u.authState = account.State{Waiting: true, LoginURL: "https://vpn.sphereprime.ru/auth/google?app_hash=desktop_old"}
+	u.authState = account.State{Waiting: true, LoginURL: "https://sphereprime.ru/auth/google?app_hash=desktop_old"}
 	staleWaitMsg := authStateMsg{
-		State: account.State{Waiting: true, LoginURL: "https://vpn.sphereprime.ru/auth/google?app_hash=desktop_old"},
+		State: account.State{Waiting: true, LoginURL: "https://sphereprime.ru/auth/google?app_hash=desktop_old"},
 		Gen:   u.currentAuthGen(),
 	}
 	_, cancelCmd := u.Update(tea.KeyPressMsg{Code: tea.KeyEscape})

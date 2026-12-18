@@ -189,7 +189,7 @@ export function installPreviewHost() {
     } catch {}
   }
   const initialSignedOut = authMode !== 'signed-in' && (authMode === 'signed-out' || storedAuth === 'signed-out')
-  const previewLoginUrl = 'https://vpn.sphereprime.ru/auth/google?app_hash=desktop_preview_demo_hash'
+  const previewLoginUrl = 'https://sphereprime.ru/auth/google?app_hash=desktop_preview_demo_hash'
   let previewNetworkError = authMode === 'network-error'
   let previewLoginTimer: ReturnType<typeof setTimeout> | null = null
   let accountState: AccountState =

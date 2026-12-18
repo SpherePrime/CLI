@@ -115,7 +115,7 @@ describe('auth gate and account UI', () => {
     const markup = renderGate(
       makeAccount({
         waiting: true,
-        loginUrl: 'https://vpn.sphereprime.ru/auth/google?app_hash=desktop_abc'
+        loginUrl: 'https://sphereprime.ru/auth/google?app_hash=desktop_abc'
       })
     )
     expect(markup).toContain('Отменить вход')
@@ -159,7 +159,7 @@ describe('auth gate and account UI', () => {
     const waitingMarkup = renderGate(
       makeAccount({
         waiting: true,
-        loginUrl: 'https://vpn.sphereprime.ru/auth/google?app_hash=desktop_abc'
+        loginUrl: 'https://sphereprime.ru/auth/google?app_hash=desktop_abc'
       })
     )
     expect(waitingMarkup).toContain('auth-flow-rail is-busy')

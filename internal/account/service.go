@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	defaultBaseURL      = "https://vpn.sphereprime.ru"
+	defaultBaseURL      = "https://sphereprime.ru"
 	defaultTimeout      = 12 * time.Second
 	defaultPollInterval = 2 * time.Second
 	defaultMaxAttempts  = 150
