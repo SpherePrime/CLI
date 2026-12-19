@@ -471,6 +471,7 @@ func TestFetchModelsWithAccess_PreservesLockedAndTariffMetadata(t *testing.T) {
 						"kind":               "text",
 						"planLabel":          "Pro",
 						"locked":             false,
+						"tokenMultiplier":    0.5,
 						"allowedTariffIds":   []string{"tariff_pro", "tariff_ultra"},
 						"allowedTariffNames": []string{"Pro", "Ultra"},
 					},
@@ -512,6 +513,7 @@ func TestFetchModelsWithAccess_PreservesLockedAndTariffMetadata(t *testing.T) {
 
 	proAccess, ok := accessMap["gpt-5-pro"]
 	require.True(t, ok)
+	require.Equal(t, 0.5, proAccess.TokenMultiplier)
 	require.Equal(t, "Pro", proAccess.PlanLabel)
 	require.False(t, proAccess.Locked)
 	require.Equal(t, []string{"tariff_pro", "tariff_ultra"}, proAccess.AllowedTariffIDs)

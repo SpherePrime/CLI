@@ -71,6 +71,7 @@ func MapPublicModelsWithAccess(models []PublicModel) ([]catwalk.Model, map[strin
 			AllowedTariffNames: cleanStringSlice(pm.AllowedTariffNames),
 			PlanLabel:          strings.TrimSpace(pm.PlanLabel),
 			Locked:             pm.Locked,
+			TokenMultiplier:    pm.TokenMultiplier,
 		}
 	}
 	return mapped, access

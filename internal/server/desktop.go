@@ -135,10 +135,12 @@ func (c *controllerV1) handleGetModelCapabilities(w http.ResponseWriter, r *http
 			var planLabel string
 			var locked bool
 			var allowedTariffs []string
+			var tokenMultiplier float64
 			if providerID == primeai.Name && ws.Cfg != nil {
 				if access, ok := ws.Cfg.PrimeAIModelAccess(model.ID); ok {
 					planLabel = access.PlanLabel
 					locked = access.Locked
+					tokenMultiplier = access.TokenMultiplier
 					if len(access.AllowedTariffNames) > 0 {
 						allowedTariffs = append([]string(nil), access.AllowedTariffNames...)
 					} else if len(access.AllowedTariffIDs) > 0 {
@@ -162,6 +164,7 @@ func (c *controllerV1) handleGetModelCapabilities(w http.ResponseWriter, r *http
 				PlanLabel:            planLabel,
 				Locked:               locked,
 				AllowedTariffs:       allowedTariffs,
+				TokenMultiplier:      tokenMultiplier,
 			})
 		}
 	}

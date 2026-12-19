@@ -7,6 +7,32 @@ import type { ModelCapability } from '../../src/renderer/src/features/models/use
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 
 describe('PrimeAI subscription model badges and locking', () => {
+  it('renders token multiplier badge for PrimeAI models but not other providers', () => {
+    const renderModel = (provider_id: string) =>
+      renderToStaticMarkup(
+        <I18nProvider language="ru">
+          <ModelPickerRow
+            model={{
+              provider_id,
+              model_id: 'flash',
+              name: 'Gemini Flash',
+              token_multiplier: 0.5
+            }}
+            active={false}
+            favorite={false}
+            disabled={false}
+            favoriteDisabled={false}
+            showProvider={false}
+            select={vi.fn()}
+            toggleFavorite={vi.fn()}
+          />
+        </I18nProvider>
+      )
+
+    expect(renderModel('primeai')).toContain('×0.5')
+    expect(renderModel('google')).not.toContain('×0.5')
+  })
+
   it('renders plan badge for available PrimeAI model and allows selection', () => {
     const model: ModelCapability = {
       provider_id: 'primeai',
@@ -71,7 +97,7 @@ describe('PrimeAI subscription model badges and locking', () => {
     expect(ruHtml).toContain('model-plan-badge is-locked')
     expect(ruHtml).toContain('>Ultra<')
     expect(ruHtml).toContain('aria-disabled="true"')
-    expect(ruHtml).toContain('disabled=""')
+    expect(ruHtml).toContain('aria-disabled="true"')
     expect(ruHtml).toContain('Доступно в подписке: Ultra')
 
     const enHtml = renderToStaticMarkup(

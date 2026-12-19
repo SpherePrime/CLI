@@ -129,6 +129,7 @@ func TestModelCapabilitiesIncludesPrimeAISubscriptionMetadata(t *testing.T) {
 						"kind":               "text",
 						"planLabel":          "Pro",
 						"locked":             false,
+						"tokenMultiplier":    0.5,
 						"allowedTariffNames": []string{"Pro", "Ultra"},
 					},
 					{
@@ -186,6 +187,7 @@ func TestModelCapabilitiesIncludesPrimeAISubscriptionMetadata(t *testing.T) {
 	pro, ok := byID["gpt-5-pro"]
 	require.True(t, ok)
 	require.Equal(t, "Pro", pro.PlanLabel)
+	require.Equal(t, 0.5, pro.TokenMultiplier)
 	require.False(t, pro.Locked)
 	require.Equal(t, []string{"Pro", "Ultra"}, pro.AllowedTariffs)
 

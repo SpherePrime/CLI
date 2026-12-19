@@ -1682,6 +1682,8 @@ export const english: Record<string, string> = {
   'Использует быструю / основную модель': 'Follows fast / primary model',
   'Оркестратор вкл': 'Orchestrator on',
   'Поддерживает размышления': 'Supports reasoning',
+  'Коэффициент потребления': 'Usage multiplier',
+  'Коэффициент потребления: ×{multiplier}': 'Usage multiplier: ×{multiplier}',
   'Память агентов': 'Agent memory',
   'Профиль пользователя': 'User profile',
   'Общая память': 'Shared memory',

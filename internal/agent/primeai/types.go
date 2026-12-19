@@ -143,6 +143,7 @@ type PublicModel struct {
 	DefaultReasoningEffort string   `json:"defaultReasoningEffort,omitempty"`
 	PriceIn                *float64 `json:"priceIn,omitempty"`
 	PriceOut               *float64 `json:"priceOut,omitempty"`
+	TokenMultiplier        float64  `json:"tokenMultiplier,omitempty"`
 	AllowedTariffIDs       []string `json:"allowedTariffIds,omitempty"`
 	AllowedTariffNames     []string `json:"allowedTariffNames,omitempty"`
 	PlanLabel              string   `json:"planLabel,omitempty"`
@@ -154,6 +155,7 @@ type ModelAccess struct {
 	AllowedTariffNames []string `json:"allowedTariffNames,omitempty"`
 	PlanLabel          string   `json:"planLabel,omitempty"`
 	Locked             bool     `json:"locked,omitempty"`
+	TokenMultiplier    float64  `json:"tokenMultiplier,omitempty"`
 }
 
 func (a ModelAccess) Clone() ModelAccess {
@@ -162,6 +164,7 @@ func (a ModelAccess) Clone() ModelAccess {
 		AllowedTariffNames: slices.Clone(a.AllowedTariffNames),
 		PlanLabel:          a.PlanLabel,
 		Locked:             a.Locked,
+		TokenMultiplier:    a.TokenMultiplier,
 	}
 }
 

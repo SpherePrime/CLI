@@ -1243,6 +1243,7 @@ export function installPreviewHost() {
           model_id: 'gpt-5.4-pro',
                 name: 'GPT-5.4',
                 context_window: 270000,
+                token_multiplier: 0.5,
                 can_reason: true,
                 reasoning_modes: ['off', 'low', 'medium', 'high'],
                 reasoning_levels: ['low', 'medium', 'high'],

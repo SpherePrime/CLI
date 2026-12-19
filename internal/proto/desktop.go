@@ -52,6 +52,7 @@ type ModelCapabilities struct {
 	PlanLabel            string   `json:"plan_label,omitempty"`
 	Locked               bool     `json:"locked,omitempty"`
 	AllowedTariffs       []string `json:"allowed_tariffs,omitempty"`
+	TokenMultiplier      float64  `json:"token_multiplier,omitempty"`
 }
 
 type BackgroundJob struct {
