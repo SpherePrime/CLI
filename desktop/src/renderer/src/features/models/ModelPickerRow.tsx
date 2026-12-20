@@ -109,27 +109,8 @@ export function ModelPickerRow({
       >
         <PickerIndicator active={active} />
         <span className="model-description">
-          <span className="model-picker-title-row">
-            <strong>{model.name || model.model_id}</strong>
-            {(badgeLabel || multiplier) && (
-              <span className={`model-plan-badge${isLocked ? ' is-locked' : ''}`}>
-                {isLocked && <Lock size={11} aria-hidden="true" />}
-                {badgeLabel && <span>{badgeLabel}</span>}
-                {multiplier && (
-                  <span
-                    className="model-token-multiplier"
-                    title={t('Коэффициент потребления')}
-                    aria-label={t('Коэффициент потребления: ×{multiplier}', {
-                      multiplier
-                    })}
-                  >
-                    ×{multiplier}
-                  </span>
-                )}
-              </span>
-            )}
-          </span>
-          {(showProvider || model.context_window || model.can_reason) && (
+          <strong>{model.name || model.model_id}</strong>
+          {(badgeLabel || showProvider || model.context_window || model.can_reason) && (
             <span className="model-picker-detail">
               {showProvider && <small>{model.provider_name || model.provider_id}</small>}
               {model.context_window ? (
@@ -146,9 +127,24 @@ export function ModelPickerRow({
                   <Brain size={12} />
                 </span>
               )}
+              {badgeLabel && (
+                <span className={`model-plan-badge${isLocked ? ' is-locked' : ''}`}>
+                  {isLocked && <Lock size={11} aria-hidden="true" />}
+                  <span>{badgeLabel}</span>
+                </span>
+              )}
             </span>
           )}
         </span>
+        {multiplier !== undefined && (
+          <span
+            className="model-token-multiplier"
+            title={t('Коэффициент потребления')}
+            aria-label={t('Коэффициент потребления: ×{multiplier}', { multiplier })}
+          >
+            ×{multiplier}
+          </span>
+        )}
       </button>
       <button
         type="button"

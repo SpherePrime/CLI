@@ -7,7 +7,7 @@ import type { ModelCapability } from '../../src/renderer/src/features/models/use
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 
 describe('PrimeAI subscription model badges and locking', () => {
-  it('renders token multiplier with the plan badge for any provider', () => {
+  it('keeps the full token multiplier separate from a long plan label for any provider', () => {
     const html = renderToStaticMarkup(
       <I18nProvider language="ru">
         <ModelPickerRow
@@ -15,8 +15,8 @@ describe('PrimeAI subscription model badges and locking', () => {
             provider_id: 'google',
             model_id: 'flash',
             name: 'Gemini Flash',
-            token_multiplier: 0.5,
-            plan_label: 'Pro'
+            token_multiplier: 2.5,
+            plan_label: 'Plus / Max / MaxX / Ultra'
           }}
           active={false}
           favorite={false}
@@ -29,11 +29,11 @@ describe('PrimeAI subscription model badges and locking', () => {
       </I18nProvider>
     )
 
-    expect(html).toMatch(/model-plan-badge[^>]*>[\s\S]*?>Pro<\/span>[\s\S]*?model-token-multiplier/)
-    expect(html).not.toMatch(/model-picker-detail[^]*?model-token-multiplier/)
+    expect(html).toMatch(/model-plan-badge[^>]*><span>Plus \/ Max \/ MaxX \/ Ultra<\/span><\/span>/)
+    expect(html).toMatch(/model-token-multiplier[^>]*aria-label="Коэффициент потребления: ×2\.5"[^>]*>×2\.5<\/span>/)
   })
 
-  it('renders token multiplier beside the model name when no plan is set', () => {
+  it('shows the token multiplier without a plan badge when no plan is set', () => {
     const html = renderToStaticMarkup(
       <I18nProvider language="ru">
         <ModelPickerRow
@@ -49,8 +49,8 @@ describe('PrimeAI subscription model badges and locking', () => {
       </I18nProvider>
     )
 
-    expect(html).toContain('model-plan-badge')
-    expect(html).toContain('×0.5')
+    expect(html).not.toContain('model-plan-badge')
+    expect(html).toMatch(/model-token-multiplier[^>]*>×0\.5<\/span>/)
   })
 
   it('renders plan badge for available PrimeAI model and allows selection', () => {

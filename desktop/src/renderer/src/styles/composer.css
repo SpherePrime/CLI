@@ -341,20 +341,24 @@
 .model-token-multiplier {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 46px;
+  padding: 3px 7px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
   color: var(--accent);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 1.35;
+  white-space: nowrap;
 }
 .model-picker-row.selected .model-token-multiplier {
-  border-color: color-mix(in srgb, var(--accent) 36%, var(--border));
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .model-context-pill {
   display: inline-flex;
@@ -403,29 +407,20 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
-  max-width: 120px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
-  background: color-mix(in srgb, var(--accent-bg) 72%, transparent);
-  color: var(--accent);
-  font-size: 10.5px;
-  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--secondary);
+  font-size: 11px;
   line-height: 1.35;
-  white-space: nowrap;
 }
 .model-plan-badge > svg {
   flex-shrink: 0;
 }
 .model-plan-badge > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .model-plan-badge.is-locked {
-  border-color: color-mix(in srgb, var(--amber) 42%, var(--border));
-  background: color-mix(in srgb, var(--amber) 14%, transparent);
   color: var(--amber);
 }
 @media (max-width: 440px) {
@@ -449,11 +444,6 @@
   .model-picker-popover .model-picker-select {
     padding: 8px;
     gap: 8px;
-  }
-  .model-plan-badge {
-    max-width: 96px;
-    padding: 1px 6px;
-    font-size: 10px;
   }
 }
 
