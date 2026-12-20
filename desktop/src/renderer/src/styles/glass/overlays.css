@@ -1,31 +1,90 @@
+dialog.modal,
 .prime-popover,
 .file-context-menu,
-.select-options {
-  background: var(--glass-overlay);
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float);
-  backdrop-filter: var(--glass-blur-strong);
-}
+.select-options,
 .composer .suggestions {
-  background: var(--glass-solid);
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float);
-}
-.prime-popover.model-picker-popover {
-  background: color-mix(in srgb, var(--surface) 96%, var(--bg));
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float);
-  overflow: hidden;
-  padding: 8px;
-}
-.composer .suggestions {
+  background: var(--surface);
+  border-color: var(--ui-border);
+  box-shadow: var(--glass-shadow-float);
   border-radius: 14px;
-  padding: 6px;
+  color: var(--text);
 }
+dialog.modal,
+dialog.modal.command-palette,
+dialog.modal.settings-modal {
+  border-radius: 16px;
+}
+dialog.modal[open]::backdrop {
+  background: color-mix(in srgb, #110f0d 48%, transparent);
+  backdrop-filter: blur(3px);
+}
+:root[data-theme='light'] dialog.modal[open]::backdrop {
+  background: #241e163d;
+}
+.modal > header {
+  min-height: 56px;
+  padding: 10px 14px 10px 22px;
+  border-bottom-color: var(--border);
+}
+.modal > header h2 {
+  font-size: 16px;
+  letter-spacing: -0.035em;
+}
+.modal .primary,
+.modal .quiet {
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.modal .primary {
+  color: var(--on-accent);
+  background: var(--accent-strong);
+  border-color: transparent;
+  font-weight: 600;
+}
+.modal .primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-strong) 90%, var(--text));
+  box-shadow: none;
+}
+.modal .quiet {
+  background: var(--raised);
+  border-color: var(--border);
+  font-weight: 500;
+}
+.modal .quiet:hover:not(:disabled) {
+  border-color: var(--ui-border);
+  background: color-mix(in srgb, var(--raised) 93%, var(--text));
+}
+:is(.modal, .file-context-menu, .prime-popover, .select-options) button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.prime-popover,
+.file-context-menu,
+.select-options,
+.composer .suggestions {
+  padding: 5px;
+  font-size: 13px;
+}
+.prime-popover > .select-options {
+  padding: 0;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.prime-popover [role='menuitem'],
+.file-context-menu button,
+.select-options button,
 .composer .suggestions > button {
-  min-height: 34px;
+  min-height: 36px;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: 8px;
+  font-size: 13px;
   gap: 10px;
 }
 .composer .suggestions > button strong {
@@ -34,18 +93,28 @@
   white-space: nowrap;
   font-weight: 500;
 }
+:is(.prime-popover, .file-context-menu, .composer .suggestions) button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.select-options button[aria-selected='true'],
 .composer .suggestions > button[aria-selected='true'],
-.composer .suggestions > button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+.prime-popover .permission-menu > button[aria-checked='true'] {
+  background: var(--raised);
+  border-color: transparent;
+  box-shadow: none;
   color: var(--text);
 }
-.composer .suggestions > button[aria-selected='true'] strong {
+.select-options button[aria-selected='true'] svg,
+.composer .suggestions > button[aria-selected='true'] > svg {
   color: var(--accent);
 }
-.prime-popover button:hover:not(:disabled),
-.file-context-menu button:hover:not(:disabled),
-.select-options button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+:is(.prime-popover, .file-context-menu, .select-options) button:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.prime-popover.model-picker-popover {
+  padding: 8px;
+  background: var(--surface);
 }
 .prime-popover.model-picker-popover .model-picker-tab.active,
 .prime-popover.model-picker-popover .model-picker-tab.active:hover:not(:disabled) {
@@ -53,91 +122,98 @@
   color: var(--text);
 }
 .prime-popover.model-picker-popover .model-picker-tab.is-orchestrator-tab:not(.active),
-.prime-popover.model-picker-popover .model-picker-tab.is-orchestrator-tab:not(.active):hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent-bg) 52%, transparent);
-  color: var(--accent);
-}
-.prime-popover.model-picker-popover .model-picker-tab.is-orchestrator-tab.active,
-.prime-popover.model-picker-popover .model-picker-tab.is-orchestrator-tab.active:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent-bg) 85%, var(--surface));
-  color: var(--accent);
-}
-.prime-popover.model-picker-popover .model-picker-orch-pill,
-.prime-popover.model-picker-popover .model-picker-orch-pill:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent-bg) 88%, var(--surface));
+.prime-popover.model-picker-popover .model-picker-orch-pill {
+  background: var(--accent-bg);
   color: var(--accent);
 }
 .prime-popover.model-picker-popover .model-picker-select:hover:not(:disabled) {
   background: transparent;
 }
 .prime-popover.model-picker-popover .picker-footer {
-  background: color-mix(in srgb, var(--surface) 96%, var(--bg));
+  background: var(--surface);
 }
 
-dialog.modal {
-  background: var(--glass-solid);
-  border-color: var(--glass-edge-strong);
-  box-shadow: var(--glass-rim), var(--glass-shadow-float);
+dialog.modal.command-palette {
+  width: min(620px, calc(100vw - 48px));
+  margin-top: min(13vh, 132px);
 }
-dialog.modal::backdrop,
-dialog.modal[open]::backdrop {
-  background: color-mix(in srgb, var(--shell) 55%, transparent);
-  backdrop-filter: blur(10px) saturate(120%);
-}
-.modal > header {
-  border-bottom-color: var(--glass-edge);
-}
-.settings-modal .settings-layout > nav {
-  background: color-mix(in srgb, var(--text) 3%, transparent);
-  border-color: var(--glass-edge);
-}
-.settings-modal .settings-body {
-  background: transparent;
-}
-.settings-modal .settings-layout > nav button:hover:not(.active) {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-.settings-modal .settings-layout > nav button.active {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--accent) 20%, transparent),
-    color-mix(in srgb, var(--accent) 6%, transparent)
-  );
-}
-.settings-body .theme-options > button,
-.settings-body .density-options > button {
-  background: color-mix(in srgb, var(--text) 3%, transparent);
-  border-color: var(--glass-edge);
-}
-
-.command-results > button:hover,
-.command-results > button[aria-selected='true'] {
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.command-icon {
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-
-.prime-popover > .select-options {
-  padding: 2px;
+.modal.command-palette > header {
+  position: absolute;
+  inset: 12px 12px auto auto;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
   border: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-  animation: none;
 }
-.select-options button[aria-selected='true'],
-.select-options button[aria-selected='true']:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 15%, var(--surface));
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+.command-palette > header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.command-palette .command-search {
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 60px 8px 20px;
+  color: var(--secondary);
+}
+.command-search:focus-within {
+  border-bottom-color: var(--accent);
+}
+.command-search:focus-within > svg {
   color: var(--accent);
 }
-.prime-popover .permission-menu > button[aria-checked='true'],
-.prime-popover .permission-menu > button[aria-checked='true']:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--accent) 15%, var(--surface)),
-    color-mix(in srgb, var(--accent) 7%, var(--surface))
-  );
+.command-palette .command-search input {
+  padding: 5px 0;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  border-radius: 0;
+  caret-color: var(--accent);
+  box-shadow: none;
+  outline: none;
+}
+.command-results > button {
+  border-radius: 8px;
+  border: 0;
+  min-height: 40px;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.command-results > button[aria-selected='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.command-results .command-icon {
+  width: 20px;
+  height: 20px;
+  background: transparent;
+  border: 0;
+}
+.command-results > button[aria-selected='true'] .command-icon {
+  color: var(--accent);
+}
+.command-palette kbd {
+  font-size: 11px;
+  font-family: inherit;
+  color: var(--secondary);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.command-footer {
+  font-size: 12px;
+  padding: 12px 20px;
+  color: var(--secondary);
+  background: color-mix(in srgb, var(--bg) 60%, var(--surface));
+}
+.command-footer kbd,
+.command-search > kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: 5px;
+  line-height: 16px;
 }

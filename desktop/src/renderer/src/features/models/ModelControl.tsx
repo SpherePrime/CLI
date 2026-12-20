@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '../../i18n'
 import type { Workspace } from '../../app/useWorkspace'
@@ -151,6 +152,7 @@ export function ModelControl({ workspace: w }: { workspace: Workspace }) {
         {orchestratorActive && (
           <span className="model-control-level">{orchestratorPairLabel}</span>
         )}
+        <ChevronDown size={13} aria-hidden="true" />
       </button>
       {open === 'reasoning' && (
         <ReasoningPopover

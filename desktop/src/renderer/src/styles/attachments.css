@@ -28,28 +28,54 @@
   border-color: var(--accent, #ff6b35);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent, #ff6b35) 22%, transparent);
 }
-.attachment-document-card {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+.message .attachment-note {
+  gap: 8px;
+  font-size: 12px;
+}
+.message-body > :is(.attachment-note, .attachment-document-card):not(:first-child) {
+  margin-top: 8px;
+}
+.message-body > :is(.attachment-note, .attachment-document-card) + .markdown {
+  margin-top: 10px;
+}
+.message .message-image-trigger,
+.message .message-image-trigger img,
+.message .tool-gallery .tool-image,
+.message .tool-gallery .tool-image img,
+.message .tool-image-thumb-wrap {
   max-width: 100%;
-  padding: 8px 10px;
   border-radius: 10px;
-  border: 1px solid var(--border, #2c3442);
-  background: var(--surface, rgba(255, 255, 255, 0.03));
+}
+.message .tool-gallery.multi {
+  gap: 8px;
+  max-width: 640px;
+}
+.message .tool-gallery.multi img {
+  height: auto;
+  aspect-ratio: 1.6;
+}
+.message .tool-image-caption {
+  font-size: 11px;
+}
+.attachment-document-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 6px 4px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
   color: var(--text);
   font-size: 12px;
-  margin-top: 6px;
 }
 .attachment-document-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  width: 18px;
   height: 28px;
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--accent, #ff6b35) 14%, transparent);
-  color: var(--accent, #ff6b35);
+  color: var(--accent);
   flex-shrink: 0;
 }
 .attachment-document-meta {
@@ -67,10 +93,9 @@
 .attachment-document-badge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--muted, #9ca3af) 16%, transparent);
-  color: var(--muted, #9ca3af);
+  max-width: 10ch;
+  overflow: hidden;
+  color: var(--secondary);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -87,12 +112,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
-  color: var(--muted, #9ca3af);
+  color: var(--secondary);
   cursor: pointer;
 }
 .attachment-document-action:hover {

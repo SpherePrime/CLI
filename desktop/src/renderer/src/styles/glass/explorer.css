@@ -1,0 +1,213 @@
+.file-explorer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+.inspector .file-explorer .panel-title {
+  flex: none;
+  gap: 2px;
+  min-height: 44px;
+  margin: 0;
+  padding: 2px 0 8px 8px;
+  border-color: var(--ui-border);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+.file-explorer .panel-title > svg {
+  color: var(--accent);
+  flex: none;
+  margin-right: 7px;
+}
+.file-explorer .panel-title span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 6px;
+}
+.file-explorer .panel-title .icon,
+.editor-toolbar .icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--secondary);
+}
+.file-explorer .file-tree-area {
+  min-height: 0;
+  flex: 1;
+  padding-block: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.inspector-content .tree-file {
+  min-height: 34px;
+  margin: 0;
+  padding: 6px 8px;
+  gap: 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--text) 75%, var(--secondary));
+}
+.inspector-content .tree-file[aria-expanded] {
+  font-weight: 500;
+  color: var(--text);
+}
+.inspector-content .tree-file:hover,
+.inspector-footer button:hover:not(:disabled),
+.file-explorer .panel-title .icon:hover {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  color: var(--text);
+  border-color: transparent;
+}
+.inspector-content .tree-file:focus-visible,
+.inspector-content .tree-file:active:not(:disabled) {
+  outline-offset: -2px;
+  background: var(--accent-bg);
+  transform: none;
+}
+.tree-file .tree-spacer,
+.tree-file[aria-expanded] > svg:first-child {
+  flex: 0 0 14px;
+  margin-right: -2px;
+  color: var(--muted);
+}
+.tree-file[aria-expanded='true'] > svg:first-child {
+  color: var(--secondary);
+}
+.tree-file .tree-folder {
+  color: #e6b577;
+  fill: color-mix(in srgb, currentColor 32%, transparent);
+  stroke-width: 1.65;
+}
+.tree-file[aria-expanded='true'] .tree-folder {
+  fill: color-mix(in srgb, currentColor 48%, transparent);
+}
+[data-theme='light'] .tree-file .tree-folder {
+  color: #b67125;
+}
+.file-tree .tree-file {
+  min-width: 100px;
+}
+.file-tree .tree-children {
+  margin-left: 15px;
+  padding-left: 4px;
+  border-color: color-mix(in srgb, var(--secondary) 18%, transparent);
+}
+.file-tree .tree-children:is(:hover, :focus-within) {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.inspector-footer {
+  padding: 8px 12px;
+  border-color: var(--ui-border);
+  align-items: center;
+}
+.inspector-footer button {
+  min-height: 34px;
+  border-radius: 9px;
+  padding: 6px 9px;
+  gap: 9px;
+  color: var(--secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.inspector-footer button svg:last-child {
+  color: var(--muted);
+}
+.inspector-footer button:hover svg {
+  color: var(--accent);
+}
+
+.file-icon[data-tone='mint'] {
+  --file-color: #86c79e;
+}
+.file-icon[data-tone='sky'] {
+  --file-color: #84b2f3;
+}
+.file-icon[data-tone='aqua'] {
+  --file-color: #6bc7d7;
+}
+.file-icon[data-tone='gold'] {
+  --file-color: #e8c072;
+}
+.file-icon[data-tone='coral'] {
+  --file-color: #f49276;
+}
+.file-icon[data-tone='lilac'] {
+  --file-color: #bc9dee;
+}
+.file-icon[data-tone='rose'] {
+  --file-color: #e392b8;
+}
+.tree-file .file-icon,
+.editor-tab > button:first-child .file-icon {
+  color: var(--file-color, var(--secondary));
+}
+[data-theme='light'] .tree-file .file-icon,
+[data-theme='light'] .editor-tab > button:first-child .file-icon {
+  color: color-mix(in srgb, var(--file-color, var(--secondary)) 64%, #251e19);
+}
+
+.editor-tabs {
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  background: transparent;
+  scrollbar-width: thin;
+}
+.editor-tabs .editor-tab {
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  color: var(--secondary);
+}
+.editor-tabs .editor-tab:hover {
+  background: var(--surface);
+}
+.editor-tabs .editor-tab.active {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: none;
+}
+.editor-tabs .editor-tab > button:first-child {
+  padding: 6px 8px 6px 10px;
+  border-radius: 8px;
+  color: inherit;
+  font-weight: 500;
+}
+.editor-tab > button:first-child small {
+  font-size: 11px;
+}
+.editor-tab .unsaved-dot {
+  background: var(--accent);
+}
+.editor-toolbar {
+  height: 44px;
+  border-color: var(--ui-border);
+}
+.editor-toolbar > span {
+  font-size: 12px;
+}
+.editor-toolbar .editor-save {
+  min-height: 30px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.editor-status {
+  min-height: 32px;
+  color: var(--secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border-color: var(--ui-border);
+}
+.editor-status span:last-child {
+  text-align: right;
+}

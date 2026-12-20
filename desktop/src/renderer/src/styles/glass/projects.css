@@ -1,0 +1,165 @@
+.sidebar .sidebar-compose {
+  flex-shrink: 0;
+  min-height: 38px;
+  margin: 10px 12px 0;
+  padding: 0 11px;
+  justify-content: flex-start;
+  gap: 9px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--on-accent);
+  background: var(--accent-gradient);
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: inset 0 1px #ffffff38;
+  transition: box-shadow var(--medium), transform var(--medium) var(--ease-out);
+}
+.sidebar .sidebar-compose:hover:not(:disabled) {
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  box-shadow: inset 0 0 0 30px #ffffff12, 0 4px 16px var(--glow-soft);
+  transform: translateY(-1px);
+}
+.sidebar .sidebar-compose kbd {
+  color: inherit;
+  margin-left: auto;
+  font: 500 10px/18px Inter, sans-serif;
+  opacity: 0.8;
+}
+.project-flyout .sidebar-compose {
+  margin-right: 48px;
+}
+.sidebar .sidebar-scroll {
+  padding-inline: 12px;
+}
+.sidebar .navigation-caption,
+.sidebar .personal-chat-section .navigation-caption {
+  margin: 16px 3px 8px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 1.1px;
+}
+.sidebar .navigation-caption b {
+  color: var(--muted);
+  background: transparent;
+  font-size: 11px;
+  padding: 0;
+}
+.sidebar .navigation-caption .icon {
+  color: var(--secondary);
+}
+.sidebar .project-search-box {
+  min-height: 34px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  border-color: var(--ui-border);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.sidebar .project-search-box input {
+  font-size: 12px;
+}
+.sidebar .project-card-list {
+  gap: 4px;
+}
+.sidebar .project-card,
+.sidebar .project-card.active-group,
+.sidebar .project-card:has(.project-heading:hover) {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sidebar .project-card .project-heading,
+.sidebar .project-card:has(.project-chat-area) .project-heading {
+  border-radius: 9px;
+  transition: background var(--fast) ease;
+}
+.sidebar .project-card .project-close {
+  flex: none;
+}
+.sidebar .project-card .project-item {
+  padding-block: 6px;
+  gap: 7px;
+}
+.sidebar .project-card .project-symbol {
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border-radius: 9px;
+}
+.sidebar .project-card.active-group .project-symbol {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.sidebar .project-symbol .project-connection {
+  width: 9px;
+  height: 9px;
+  border-color: var(--shell);
+}
+.project-identity strong {
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: -0.15px;
+}
+.project-identity small {
+  font-size: 10.5px;
+}
+.sidebar .project-card .project-new-chat {
+  width: 24px;
+  height: 26px;
+  opacity: 1;
+  color: var(--secondary);
+}
+.project-chat-area {
+  border: 0;
+  padding: 0 0 5px;
+}
+.project-chat-list {
+  margin-left: 20px;
+  padding-left: 10px;
+  border-color: var(--border);
+}
+.sidebar .session-row,
+.sidebar .session-row:hover {
+  border-color: transparent;
+}
+.sidebar .session-row .session-link {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--secondary);
+}
+.sidebar .session-row.active,
+.sidebar .session-row.active:hover {
+  background: var(--accent-bg);
+  border-color: transparent;
+}
+.sidebar .session-row.active .session-link {
+  color: var(--accent);
+}
+.sidebar .project-chat-list .session-row.active:not(.project-drop-before)::before {
+  left: -12px;
+  inset-block: 9px;
+  background: var(--accent-strong);
+  border-radius: 2px;
+}
+.sidebar .session-row .row-delete {
+  position: absolute;
+  right: 2px;
+  background: var(--raised);
+}
+.sidebar .session-link {
+  width: 100%;
+}
+.sidebar .session-row:is(:hover, :focus-within) .session-link {
+  padding-right: 29px;
+}
+.sidebar .personal-chat-section {
+  margin-top: 16px;
+  border-top-color: var(--ui-border);
+}
+.sidebar .sidebar-empty {
+  padding: 16px 8px;
+  font-size: 12px;
+  color: var(--secondary);
+  text-align: center;
+}

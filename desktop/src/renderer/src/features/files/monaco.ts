@@ -61,15 +61,16 @@ monaco.editor.defineTheme('prime-dark', {
   inherit: true,
   rules: [],
   colors: {
-    'editor.background': '#151618',
+    'editor.background': '#191919',
     'editor.foreground': '#F5F3EE',
-    'editorLineNumber.foreground': '#969792',
-    'editorLineNumber.activeForeground': '#FFAD85',
+    'editorLineNumber.foreground': '#9C9994',
+    'editorLineNumber.activeForeground': '#FF9566',
     'editor.selectionBackground': '#50382D',
-    'editorCursor.foreground': '#FFAD85',
-    'editor.lineHighlightBackground': '#222327',
-    'editorWidget.background': '#222327',
-    'editorIndentGuide.background1': '#383A40'
+    'editorCursor.foreground': '#FF9566',
+    'editor.lineHighlightBackground': '#222222',
+    'editor.lineHighlightBorder': '#222222',
+    'editorWidget.background': '#222222',
+    'editorIndentGuide.background1': '#393836'
   }
 })
 monaco.editor.defineTheme('prime-light', {
@@ -84,6 +85,7 @@ monaco.editor.defineTheme('prime-light', {
     'editorLineNumber.foreground': '#72736C',
     'editorLineNumber.activeForeground': '#AE4820',
     'editor.lineHighlightBackground': '#EFEEE9',
+    'editor.lineHighlightBorder': '#EFEEE9',
     'editorWidget.background': '#FFFFFF',
     'editorIndentGuide.background1': '#D9D7CF'
   }

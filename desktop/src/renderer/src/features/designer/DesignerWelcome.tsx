@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { shortcutLabel } from '../../../../shared/keybindings'
 import type { Workspace } from '../../app/useWorkspace'
+import { PrimeSignal } from '../../components/PrimeSignal'
 import { useI18n } from '../../i18n'
 import { useShortcuts } from '../shortcuts/shortcutStore'
 import './designer.css'
@@ -59,23 +60,9 @@ export function DesignerWelcome({
   return (
     <section className="welcome designer-welcome">
       <div className="welcome-content">
-        <div className="welcome-wordmark designer-wordmark">
-          <Palette size={22} />
-        </div>
-        <div className="eyebrow">{t('СТУДИЯ ДИЗАЙНА')}</div>
-        <h1>
-          {t('От идеи до макета.')}
-          <br />
-          <em>{t('И сразу в код.')}</em>
-        </h1>
-        <p>
-          {t('Продумывайте интерфейсы, визуальные системы и иллюстрации в отдельном пространстве.')}{' '}
-          <span className="designer-welcome-note">
-            {t('Любая модель может обсуждать концепцию и генерировать изображения через')}{' '}
-            <code>generate_image</code>.{' '}
-            {t('Готовый вариант можно в один клик передать в проект.')}
-          </span>
-        </p>
+        <PrimeSignal />
+        <h1>{t('Новый дизайн')}</h1>
+        <p>{t('Продумывайте интерфейсы, визуальные системы и иллюстрации в отдельном пространстве.')}</p>
         <div className="welcome-actions">
           <button
             className="primary open-project"

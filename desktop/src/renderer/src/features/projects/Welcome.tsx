@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Sparkles
 } from 'lucide-react'
-import { PrimeLogo } from '../../components/PrimeLogo'
+import { PrimeSignal } from '../../components/PrimeSignal'
 import { useI18n } from '../../i18n'
 import type { Workspace } from '../../app/useWorkspace'
 import { DesignerWelcome } from '../designer/DesignerWelcome'
@@ -90,30 +90,16 @@ export function Welcome({
   return (
     <section className="welcome">
       <div className="welcome-content">
-        <div className="welcome-wordmark">
-          <PrimeLogo />
-        </div>
-        <div className="eyebrow">
-          {hasFolder ? t('ПРОСТРАНСТВО ДЛЯ РАБОТЫ') : t('ПРОСТРАНСТВО ДЛЯ ИДЕЙ')}
-        </div>
-        <h1>
-          {hasFolder ? t('Большие идеи.') : t('Меньше рутины.')}
-          <br />
-          <em>{hasFolder ? t('Конкретные шаги.') : t('Больше возможностей.')}</em>
-        </h1>
+        <PrimeSignal />
+        <h1>{t('С чего начнём?')}</h1>
         <p>
           {hasFolder ? (
             <>
-              {t('Проект')} <strong>{projectTitle}</strong> {t('готов к работе.')}
-              <br />
-              {t('Начните с задачи — инструменты уже рядом.')}
+              <FolderOpen size={15} />
+              <strong>{projectTitle}</strong>
             </>
           ) : (
-            <>
-              {t('Выберите модель и начните разговор.')}
-              <br />
-              {t('Папку можно подключить, когда понадобятся файлы проекта.')}
-            </>
+            t('Выберите модель и начните разговор.')
           )}
         </p>
         <div className="welcome-actions">

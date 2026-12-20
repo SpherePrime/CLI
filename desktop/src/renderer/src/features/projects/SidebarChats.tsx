@@ -561,7 +561,6 @@ export function SidebarChats({
                 <Plus size={14} />
               </button>
             </div>
-            <p className="personal-chat-hint">{t('Без проекта')}</p>
             {recentChats.map((session) =>
               personal
                 ? renderSession(personal, session, true)

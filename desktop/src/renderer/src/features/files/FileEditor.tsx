@@ -3,7 +3,8 @@ import { getShortcuts } from '../shortcuts/shortcutStore'
 import { useEffect, useState } from 'react'
 import { CodeEditor, modelUri } from './CodeEditor'
 import { useRef } from 'react'
-import { X, Save, FileCode2, RefreshCw } from 'lucide-react'
+import { X, Save, RefreshCw } from 'lucide-react'
+import { FileIcon } from './FileIcon'
 import { Modal } from '../../components/Modal'
 import { useI18n } from '../../i18n'
 import { monaco, languageFor } from './monaco'
@@ -88,7 +89,7 @@ export default function FileEditor({
               title={item.path}
               onClick={() => state.setActive(item.id)}
             >
-              <FileCode2 size={14} />
+              <FileIcon name={item.name} />
               <span>{item.name}</span>
               {item.source && <small>{item.source}</small>}
               {item.content !== item.savedContent && <span className="unsaved-dot" />}

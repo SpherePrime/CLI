@@ -6,7 +6,7 @@
   min-height: 0;
   height: 100%;
   min-width: 0;
-  background: var(--sidebar);
+  background: transparent;
 }
 
 .agents-header {
@@ -58,9 +58,8 @@
   gap: 6px;
   height: 20px;
   padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-radius: 8px;
+  background: var(--accent-bg);
   color: var(--accent);
   font-size: 11px;
   font-weight: 500;
@@ -180,47 +179,17 @@
   text-align: left;
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--ui-border);
-  border-radius: 12px;
+  border: none;
+  border-radius: 14px;
   cursor: pointer;
   overflow: hidden;
-  transition:
-    border-color 150ms ease,
-    background 150ms ease,
-    box-shadow 150ms ease;
-}
-.agent-worker::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--border);
-  transition: background 150ms ease, top 150ms ease, bottom 150ms ease;
-}
-.agent-worker[data-status='running']::before {
-  background: var(--accent-strong, var(--accent));
-}
-.agent-worker[data-status='done']::before {
-  background: var(--green, #5fb87a);
-}
-.agent-worker[data-status='error']::before,
-.agent-worker[data-status='interrupted']::before {
-  background: var(--red);
+  transition: background 150ms ease;
 }
 .agent-worker[data-status='running'] {
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--ui-border));
-  background: color-mix(in srgb, var(--accent) 4%, var(--surface));
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 .agent-worker:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-  background: color-mix(in srgb, var(--hover) 72%, var(--surface));
-}
-.agent-worker:hover::before {
-  top: 7px;
-  bottom: 7px;
+  background: var(--hover);
 }
 .agent-worker:focus-visible {
   outline: 2px solid var(--accent);
@@ -288,9 +257,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  padding: 2px 0;
   color: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -314,11 +281,8 @@
   min-width: 0;
 }
 .agent-role {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--raised);
   color: var(--secondary);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 500;
   line-height: 1.6;
 }
@@ -354,7 +318,6 @@
 }
 .agent-dot-running {
   background: var(--accent);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent);
   animation: agent-pulse 1.6s ease-out infinite;
 }
 .agent-dot-queued {
@@ -372,11 +335,8 @@
   background: var(--red);
 }
 @keyframes agent-pulse {
-  70% {
-    box-shadow: 0 0 0 5px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
+  50% {
+    opacity: 0.6;
   }
 }
 
@@ -649,7 +609,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .agent-worker,
-  .agent-worker::before,
   .agent-worker-chevron,
   .agent-assignment-chevron,
   .agent-composer {
@@ -661,7 +620,6 @@
 }
 
 [data-motion='reduced'] .agent-worker,
-[data-motion='reduced'] .agent-worker::before,
 [data-motion='reduced'] .agent-worker-chevron,
 [data-motion='reduced'] .agent-assignment-chevron,
 [data-motion='reduced'] .agent-composer {

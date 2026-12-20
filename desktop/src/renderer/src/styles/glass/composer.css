@@ -1,0 +1,84 @@
+.composer {
+  background: var(--surface);
+  border-radius: 18px;
+  border-color: var(--glass-edge-strong);
+  box-shadow: var(--glass-rim), var(--ui-shadow);
+}
+.composer:focus-within:not(.recording) {
+  border-color: color-mix(in srgb, var(--accent) 62%, var(--border));
+  box-shadow: var(--glass-rim), 0 0 0 3px var(--glow-soft), var(--ui-shadow);
+}
+.composer textarea {
+  caret-color: var(--accent);
+}
+.composer textarea::placeholder {
+  color: var(--muted);
+}
+.composer .composer-actions .send {
+  border-radius: 50%;
+  background: var(--accent-gradient);
+  color: var(--on-accent);
+  box-shadow: var(--glass-rim);
+  margin-left: 4px;
+}
+.composer .send:not(:disabled):hover {
+  background: var(--accent-gradient);
+  box-shadow: 0 3px 14px var(--glow-accent);
+}
+.composer .send:disabled {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  opacity: 1;
+  color: var(--muted);
+  box-shadow: none;
+}
+.composer .send.stop {
+  position: relative;
+  overflow: hidden;
+}
+.composer .send.stop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, #ffffff55 50%, transparent 70%);
+  animation: shimmer-sweep 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.composer .permission-trigger,
+.composer .project-picker-trigger,
+.composer .model-control,
+.composer .prime-select {
+  border-radius: 8px;
+  border-color: transparent;
+}
+.composer .prime-select,
+.composer .model-control {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+  min-height: 30px;
+  padding-inline: 9px;
+  gap: 7px;
+}
+.composer .model-control > svg {
+  flex: none;
+  color: var(--secondary);
+  transition: transform var(--medium) var(--ease-out);
+}
+.composer .model-control[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+.composer .permission-trigger:hover,
+.composer .project-picker-trigger:hover,
+.composer .model-control:hover,
+.composer .prime-select:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.composer-toolbar :is(.prime-select, .model-control)[aria-expanded='true'] {
+  color: var(--accent);
+  background: var(--accent-bg);
+}
+@container composer (min-width: 560px) {
+  .composer-options,
+  .composer-actions {
+    gap: 5px;
+  }
+}

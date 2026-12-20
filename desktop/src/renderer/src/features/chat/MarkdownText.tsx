@@ -8,6 +8,7 @@ import {
   isLocalHrefTarget,
   remarkChatPaths
 } from './chatPaths'
+import { MarkdownCode } from './MarkdownCode'
 import { splitMarkdownBlocks } from './markdownBlocks'
 import { WorkspaceVideo } from './video/WorkspaceVideo'
 import { isDirectMediaUrl, isVideoUrl, markdownVideoSource } from './video/videoMedia'
@@ -42,6 +43,22 @@ function markdownUrlTransform(url: string): string {
 
 const remarkPlugins = [remarkGfm, remarkChatPaths]
 const markdownComponents: Components = {
+  table: ({ children }) => (
+    <div className="markdown-table">
+      <table>{children}</table>
+    </div>
+  ),
+  pre: ({ children }) => {
+    const className = isValidElement<{ className?: string }>(children)
+      ? children.props.className
+      : ''
+    const language = className?.match(/\blanguage-(\S+)/)?.[1]
+    return (
+      <MarkdownCode language={language} value={reactNodeText(children)}>
+        {children}
+      </MarkdownCode>
+    )
+  },
   p: ({ node, children }) => {
     const hast = node as HastNode | undefined
     const meaningful = Array.isArray(hast?.children)
@@ -53,7 +70,13 @@ const markdownComponents: Components = {
         const src = typeof only.properties?.src === 'string' ? only.properties.src : ''
         const alt = typeof only.properties?.alt === 'string' ? only.properties.alt : undefined
         if (isVideoUrl(src)) {
-          return <WorkspaceVideo src={markdownVideoSource(src)} title={alt || undefined} variant="chat" />
+          return (
+            <WorkspaceVideo
+              src={markdownVideoSource(src)}
+              title={alt || undefined}
+              variant="chat"
+            />
+          )
         }
         if (src && !isDirectMediaUrl(src)) {
           return (
@@ -104,7 +127,9 @@ const markdownComponents: Components = {
   },
   img: ({ src, alt, node: _node, ...props }) => {
     if (typeof src === 'string' && isVideoUrl(src)) {
-      return <WorkspaceVideo src={markdownVideoSource(src)} title={alt || undefined} variant="chat" />
+      return (
+        <WorkspaceVideo src={markdownVideoSource(src)} title={alt || undefined} variant="chat" />
+      )
     }
     if (typeof src === 'string' && !isDirectMediaUrl(src)) {
       return (

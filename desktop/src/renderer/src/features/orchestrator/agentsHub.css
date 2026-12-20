@@ -1,4 +1,10 @@
 .ah-shell {
+  --border-subtle: var(--ui-border);
+  --panel: var(--surface);
+  --text-secondary: var(--secondary);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--panel-radius);
+  box-shadow: var(--ui-shadow);
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
@@ -13,11 +19,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 12px 20px;
   flex-wrap: wrap;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--surface) 72%, var(--bg));
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--bg);
   flex-shrink: 0;
 }
 
@@ -57,17 +63,19 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px;
-  border-radius: 11px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: color-mix(in srgb, var(--bg) 65%, var(--surface));
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px;
 }
 
 .ah-nav-tab {
+  flex: none;
+  white-space: nowrap;
+  height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
+  gap: 7px;
   padding: 0 11px;
   border-radius: 8px;
   border: none;
@@ -84,9 +92,14 @@
 }
 
 .ah-nav-tab.active {
-  background: color-mix(in srgb, var(--accent, #ffad85) 18%, var(--surface));
-  color: var(--accent, #ffad85);
-  font-weight: 640;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ah-nav-tab:not(.active) .ah-tab-badge {
+  background: var(--raised);
+  color: var(--secondary);
 }
 
 .ah-tab-badge {
@@ -121,12 +134,10 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
-  background: var(--surface);
-  font-size: 11.5px;
-  color: var(--muted);
+  padding: 4px;
+  font-size: 12px;
+  color: var(--secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .ah-metric-pill.is-live {
@@ -210,7 +221,9 @@
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
-  padding: 18px 22px 28px;
+  width: min(100%, 1360px);
+  margin-inline: auto;
+  padding: 24px clamp(16px, 2.4vw, 36px) 28px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -232,22 +245,26 @@
 }
 
 .ah-filter-pill {
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
-  background: var(--surface);
-  color: var(--muted);
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--secondary);
   font-size: 12px;
-  font-weight: 560;
+  font-weight: 500;
   cursor: pointer;
 }
 
 .ah-filter-pill.active {
-  border-color: color-mix(in srgb, var(--accent, #ffad85) 55%, transparent);
-  background: color-mix(in srgb, var(--accent, #ffad85) 14%, var(--surface));
-  color: var(--accent, #ffad85);
-  font-weight: 640;
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ah-search-box:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 .ah-toolbar-right {
@@ -266,7 +283,7 @@
   border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.1));
   background: var(--surface);
   color: var(--muted);
-  min-width: 210px;
+  min-width: 246px;
 }
 
 .ah-search-box.full {
@@ -294,17 +311,18 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 18px;
-  padding: 16px 18px;
-  border-radius: 15px;
-  border: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.09));
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  padding: 20px 22px;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border);
+  background: var(--surface);
+  animation: rise-in 240ms var(--ease-out);
   cursor: pointer;
   transition: border-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
 }
 
 .ah-chain-card:hover {
   border-color: color-mix(in srgb, var(--accent, #ffad85) 45%, transparent);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--ui-shadow);
 }
 
 .ah-chain-card.is-running {
@@ -335,9 +353,12 @@
 }
 
 .ah-chain-title {
+  order: -1;
   margin: 0;
-  font-size: 15px;
-  font-weight: 660;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 
@@ -348,9 +369,9 @@
 
 .ah-chain-desc {
   margin: 0;
-  font-size: 12.5px;
-  color: var(--muted);
-  line-height: 1.45;
+  font-size: 13px;
+  color: var(--secondary);
+  line-height: 1.55;
 }
 
 .ah-state-badge {
@@ -1402,6 +1423,14 @@
   border-bottom: none;
 }
 
+@media (max-width: 1320px) {
+  .ah-topbar-right {
+    flex: 1 1 100%;
+  }
+  .ah-metrics-strip {
+    margin-right: auto;
+  }
+}
 @media (max-width: 980px) {
   .ah-chain-card {
     grid-template-columns: minmax(0, 1fr);

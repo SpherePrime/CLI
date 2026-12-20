@@ -176,7 +176,9 @@
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  border-color: var(--ui-border);
 }
 .terminal-footer > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .terminal-footer > span:last-child { flex-shrink: 0; }
@@ -222,11 +224,11 @@
 .terminal-bar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 42px;
+  gap: 8px;
+  min-height: 44px;
   padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  border-bottom: 1px solid var(--ui-border);
+  background: color-mix(in srgb, var(--bg) 42%, var(--surface));
 }
 .terminal-bar .terminal-tabs {
   flex: 1;
@@ -240,9 +242,9 @@
 }
 .terminal-bar .terminal-tab-wrap {
   max-width: 100%;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding-right: 2px;
+  border: 0;
+  border-radius: 9px;
+  padding-right: 4px;
   transition: background 120ms ease, border-color 120ms ease;
 }
 .terminal-bar .terminal-tab-wrap:hover {
@@ -250,13 +252,30 @@
 }
 .terminal-bar .terminal-tab-wrap.active {
   background: var(--raised);
-  border-color: var(--border);
 }
 .terminal-bar .terminal-tab-wrap.active::after {
   display: none;
 }
 .terminal-bar .terminal-tab {
+  min-width: 0;
+  min-height: 32px;
   padding: 6px 6px 6px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.terminal-bar .terminal-tab[aria-selected='true'] {
+  color: var(--text);
+}
+.terminal-bar .terminal-handover,
+.terminal-bar .terminal-icon-button {
+  border-radius: 8px;
+  min-height: 30px;
+  font-size: 11px;
+}
+.terminal-bar .terminal-handover {
+  background: var(--raised);
+  border: 0;
 }
 .terminal-bar .terminal-tab-close {
   min-height: 22px;
@@ -275,23 +294,18 @@
   flex-shrink: 0;
 }
 .terminal-bar .terminal-owner {
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  padding: 4px 7px;
+  font-size: 11px;
+  border-radius: 8px;
 }
 .terminal-bar.agent-owned .terminal-owner {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   background: var(--accent-bg);
 }
 .terminal-status-dot {
   width: 7px;
   height: 7px;
 }
-.terminal-status-dot.running {
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
-}
-@media (max-width: 760px) {
+@container dock (max-width: 560px) {
   .terminal-bar .terminal-owner {
     display: none;
   }

@@ -86,24 +86,25 @@ export function SettingsDialog({
     { id: 'account', label: t('Аккаунт'), icon: UserRound },
     { id: 'appearance', label: t('Интерфейс'), icon: Monitor },
     { id: 'shortcuts', label: t('Горячие клавиши'), icon: Keyboard },
-    { id: 'providers', label: t('Провайдеры'), icon: Server },
+    { id: 'providers', label: t('Провайдеры'), icon: Server, startsGroup: true },
     { id: 'orchestrator', label: t('Оркестратор'), icon: GitBranch },
     { id: 'voice', label: t('Голос и речь'), icon: AudioLines },
     { id: 'sudo', label: t('Sudo'), icon: KeyRound },
-    { id: 'mcp', label: 'MCP', icon: Boxes },
+    { id: 'mcp', label: 'MCP', icon: Boxes, startsGroup: true },
     { id: 'lsp', label: 'LSP', icon: Code2 },
     { id: 'skills', label: 'Skills', icon: BookOpen },
-    { id: 'advanced', label: t('Настройки Prime'), icon: SlidersHorizontal },
+    { id: 'advanced', label: t('Настройки Prime'), icon: SlidersHorizontal, startsGroup: true },
     { id: 'about', label: t('О приложении'), icon: Info }
   ]
   return (
     <Modal title={t('Настройки')} close={close} wide className="settings-modal">
       <div className="settings-layout">
-        <nav>
+        <nav aria-label={t('Настройки')}>
           {tabs.map((item) => (
             <button
               key={item.id}
               className={tab === item.id ? 'active' : ''}
+              data-group-start={item.startsGroup}
               aria-current={tab === item.id ? 'page' : undefined}
               onClick={() => {
                 setTab(item.id)
@@ -111,7 +112,7 @@ export function SettingsDialog({
               }}
             >
               <span className="settings-nav-icon" aria-hidden="true">
-                <item.icon size={15} />
+                <item.icon size={16} />
               </span>
               <span className="settings-nav-label">{item.label}</span>
             </button>
@@ -135,28 +136,24 @@ export function SettingsDialog({
           {tab === 'sudo' && <SudoSettings />}
           {tab === 'appearance' && (
             <>
-              <h3>{t('Ваше рабочее пространство')}</h3>
+              <h3>{t('Интерфейс')}</h3>
               <p className="muted">{t('Оформление приложения сохраняется на этом устройстве.')}</p>
-              <section className="settings-card">
-                <div className="form-label">
-                  <span id={languageLabelId}>{t('Язык интерфейса')}</span>
-                  <Select
-                    label={t('Язык интерфейса')}
-                    labelledBy={languageLabelId}
-                    value={language}
-                    onChange={(value) => {
-                      void w
-                        .savePreferences({ language: value as 'ru' | 'en' })
-                        .catch(w.errorHandler)
-                    }}
-                    options={[
-                      { value: 'ru', label: t('Русский') },
-                      { value: 'en', label: t('Английский') }
-                    ]}
-                  />
-                </div>
+              <section className="appearance-row">
+                <span id={languageLabelId}>{t('Язык интерфейса')}</span>
+                <Select
+                  label={t('Язык интерфейса')}
+                  labelledBy={languageLabelId}
+                  value={language}
+                  onChange={(value) => {
+                    void w.savePreferences({ language: value as 'ru' | 'en' }).catch(w.errorHandler)
+                  }}
+                  options={[
+                    { value: 'ru', label: t('Русский') },
+                    { value: 'en', label: t('Английский') }
+                  ]}
+                />
               </section>
-              <section className="settings-card">
+              <section className="appearance-themes">
                 <div className="form-label" id={themeLabelId}>
                   {t('Цветовая тема')}
                 </div>
@@ -176,10 +173,14 @@ export function SettingsDialog({
                         void w.savePreferences({ theme: theme.id }).catch(w.errorHandler)
                       }
                     >
-                      <span className={`theme-preview ${theme.id}`} aria-hidden="true">
-                        <i />
-                        <i />
-                        <i />
+                      <span className="theme-preview" aria-hidden="true">
+                        {(theme.id === 'system' ? ['dark', 'light'] : [theme.id]).map((mode) => (
+                          <span className={`theme-sample ${mode}`} key={mode}>
+                            <i className="theme-sample-rail" />
+                            <i className="theme-sample-message" />
+                            <i className="theme-sample-composer" />
+                          </span>
+                        ))}
                       </span>
                       <span className="theme-option-label">
                         <theme.icon size={15} />
@@ -190,8 +191,8 @@ export function SettingsDialog({
                   ))}
                 </div>
               </section>
-              <section className="settings-card settings-note">
-                <strong>{t('Плотность интерфейса')}</strong>
+              <section className="appearance-row">
+                <span>{t('Плотность интерфейса')}</span>
                 <div
                   className="density-options"
                   role="group"
@@ -216,28 +217,25 @@ export function SettingsDialog({
                         <i />
                       </span>
                       {option.label}
-                      {(w.preferences.density || 'comfortable') === option.id && (
-                        <Check size={14} />
-                      )}
                     </button>
                   ))}
                 </div>
-                <label className="setting-toggle motion-setting">
-                  <span>
-                    <strong>{t('Меньше анимаций')}</strong>
-                    <small>{t('Спокойные переходы без движения и пульсации')}</small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    checked={w.preferences.reduceMotion || false}
-                    onChange={(event) =>
-                      void w
-                        .savePreferences({ reduceMotion: event.target.checked })
-                        .catch(w.errorHandler)
-                    }
-                  />
-                </label>
               </section>
+              <label className="setting-toggle motion-setting">
+                <span>
+                  <strong>{t('Меньше анимаций')}</strong>
+                  <small>{t('Спокойные переходы без движения и пульсации')}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={w.preferences.reduceMotion || false}
+                  onChange={(event) =>
+                    void w
+                      .savePreferences({ reduceMotion: event.target.checked })
+                      .catch(w.errorHandler)
+                  }
+                />
+              </label>
             </>
           )}
           {tab === 'shortcuts' && <ShortcutSettings workspace={w} />}
@@ -285,7 +283,9 @@ export function SettingsDialog({
                             ? t('Установлена актуальная версия')
                             : result.state === 'downloaded'
                               ? t('Обновление готово')
-                              : t('Обновление: {value0}', { value0: result.version || result.state }))
+                              : t('Обновление: {value0}', {
+                                  value0: result.version || result.state
+                                }))
                       )
                     } catch (error) {
                       try {

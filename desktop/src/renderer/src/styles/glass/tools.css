@@ -1,0 +1,240 @@
+.automation-panel .automation-header {
+  min-height: 50px;
+  padding: 8px 14px;
+  background: transparent;
+}
+.automation-header h2,
+.agents-heading h3,
+.app-testing-status strong {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.automation-header .automation-actions {
+  flex-wrap: wrap;
+}
+.automation-header .automation-actions svg {
+  color: inherit;
+}
+.automation-panel button {
+  border-color: transparent;
+  min-height: 32px;
+  border-radius: 8px;
+  font-weight: 500;
+}
+.automation-panel button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--hover);
+}
+.automation-rule,
+.automation-editor:not(.launch-editor) {
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: none;
+  padding: 16px;
+}
+.automation-editor textarea,
+.automation-editor select,
+.automation-editor input:not([type='checkbox']) {
+  border-color: var(--ui-border);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.automation-rule-list {
+  gap: 12px;
+}
+.automation-status {
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-weight: 500;
+}
+.automation-status-enabled {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+.automation-notice,
+.automation-rule-prompt,
+.automation-muted {
+  line-height: 1.55;
+}
+.team-task {
+  min-height: 36px;
+  border: none;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.team-task-dot {
+  flex-shrink: 0;
+}
+.team-editor-task {
+  border-radius: 10px;
+}
+.launch-toolbar,
+.launch-url,
+.launch-diagnostics,
+.launch-list,
+.windows-list,
+.github-list,
+.git-history-list {
+  border-color: var(--ui-border);
+}
+.launch-panel .launch-item,
+.github-panel .github-item,
+.automation-panel.windows-panel .windows-item,
+.git-history-panel .git-history-item {
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  line-height: 1.45;
+}
+.launch-panel .launch-item.selected,
+.github-panel .github-item.selected,
+.automation-panel.windows-panel .windows-item.selected,
+.git-history-panel .git-history-item.selected {
+  background: var(--accent-bg);
+  box-shadow: none;
+}
+.launch-item-text strong,
+.launch-toolbar strong {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.launch-item-text,
+.launch-diagnostics ul,
+.windows-search,
+.github-card,
+.github-list > * {
+  min-width: 0;
+}
+.launch-list,
+.windows-list,
+.github-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+.launch-list,
+.windows-list {
+  gap: 4px;
+}
+.launch-dot.is-running,
+.app-testing-dot {
+  box-shadow: none;
+}
+.windows-count,
+.github-filters,
+.github-list-empty {
+  border: none;
+}
+.windows-search input {
+  padding: 0;
+}
+.github-workspace > .github-tabs {
+  margin-bottom: 0;
+  padding: 8px 12px 0;
+}
+.github-panel .github-filters button[aria-pressed='true'],
+.github-panel .github-tabs button[aria-selected='true'] {
+  border-color: transparent;
+  background: var(--raised);
+}
+.github-detail > .empty-state:only-child {
+  min-height: min(100%, 300px);
+}
+.github-body,
+.github-diff {
+  border: none;
+  border-radius: 10px;
+  font-size: 12px;
+}
+.github-body {
+  font-family: inherit;
+}
+.inspector-history > summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 12px 6px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.inspector-history > summary::marker {
+  color: var(--muted);
+}
+.inspector-history > summary:hover {
+  color: var(--accent);
+}
+.inspector-content .panel-help,
+.inspector-content .panel-empty,
+.inspector-content > .quiet {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.inspector-content > .quiet {
+  min-height: 32px;
+  margin-block: 6px;
+  border-radius: 8px;
+}
+.inspector-content .tree-file small {
+  margin-left: auto;
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--secondary);
+  padding: 1px 6px;
+  font-size: 11px;
+}
+.inspector-history .git-history-panel {
+  background: transparent;
+}
+.git-history-panel .automation-header h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.git-history-panel .automation-header .automation-count {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font:
+    12px 'JetBrains Mono',
+    monospace;
+}
+.git-history-panel .automation-header > div {
+  flex: 1;
+}
+.git-history-panel .git-history-actions {
+  flex-wrap: wrap;
+}
+.git-history-detail {
+  padding: 14px;
+}
+.git-history-card h3 {
+  font-size: 14px;
+}
+.git-history-card .patch-file {
+  border-radius: 10px;
+}
+.git-history-card .patch-line-number {
+  flex-basis: 34px;
+  width: 34px;
+}
+@container dock (max-width: 650px) {
+  .workbench-content :is(.launch-layout, .github-layout, .windows-layout) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .workbench-content :is(.launch-list, .github-list, .windows-list) {
+    border-right: 0;
+    border-bottom: 1px solid var(--ui-border);
+    max-height: 176px;
+  }
+  .workbench-content :is(.launch-detail, .github-detail, .windows-detail) {
+    overflow: visible;
+  }
+  .launch-output {
+    min-height: 200px;
+  }
+}

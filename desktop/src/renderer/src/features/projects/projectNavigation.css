@@ -167,20 +167,6 @@
   padding: 0 7px 8px;
   border-top: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
 }
-.project-chat-caption {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 2px 4px 9px;
-  font-size: 9px;
-  letter-spacing: 0.7px;
-  color: var(--muted);
-}
-.project-chat-caption .icon {
-  width: 24px;
-  height: 24px;
-  color: var(--secondary);
-}
 .project-chat-list {
   border-left: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
   margin-left: 10px;
@@ -235,11 +221,6 @@
   margin-top: 12px;
   margin-bottom: 2px;
   letter-spacing: 0.7px;
-}
-.personal-chat-hint {
-  font-size: 10px;
-  color: var(--muted);
-  margin: 0 4px 10px;
 }
 .sidebar .personal-chat-section .session-row {
   margin: 2px 0;

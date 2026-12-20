@@ -1,0 +1,99 @@
+.titlebar-brand {
+  padding-inline: 18px 14px;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.55px;
+}
+.titlebar-brand .prime-logo {
+  width: 24px;
+  height: 24px;
+  color: #ff6a35;
+}
+.titlebar-brand .brand-word-muted {
+  margin-left: 4px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.workspace-topbar .breadcrumbs {
+  font-size: 12.5px;
+  gap: 8px;
+}
+.workspace-topbar .breadcrumbs .dot {
+  width: 6px;
+  height: 6px;
+  margin-inline: 2px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 9%, transparent);
+}
+.workspace-topbar .breadcrumbs strong {
+  font-weight: 500;
+}
+.workspace-topbar .icon {
+  border-radius: 8px;
+}
+.workspace-topbar .header-actions {
+  gap: 4px;
+}
+.workspace-topbar .topbar-account {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  margin: 0 6px 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  border-radius: 50%;
+}
+.workspace-topbar .topbar-limits:not(:hover, .is-open, .is-critical, .is-warn) {
+  border-color: transparent;
+  background: transparent;
+}
+.topbar-search {
+  border-radius: 9px;
+  background: var(--surface);
+  border-color: var(--ui-border);
+  color: var(--secondary);
+  box-shadow: none;
+}
+.topbar-search:hover:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--glass-edge-strong);
+  color: var(--text);
+}
+.topbar-search kbd {
+  border-radius: 5px;
+  font: 500 10px/17px Inter, sans-serif;
+  background: var(--raised);
+  color: var(--secondary);
+}
+@media (max-width: 1240px) {
+  .workspace-topbar .breadcrumb-project,
+  .workspace-topbar .breadcrumbs > svg,
+  .titlebar-brand .brand-word-muted {
+    display: none;
+  }
+  .workspace-topbar .header-actions {
+    gap: 1px;
+  }
+  .titlebar-brand {
+    padding-right: 4px;
+  }
+}
+@media (max-width: 1020px) {
+  .workspace-topbar .topbar-search {
+    flex: none;
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    border-color: transparent;
+  }
+  .topbar-search > span,
+  .topbar-search kbd {
+    display: none;
+  }
+}

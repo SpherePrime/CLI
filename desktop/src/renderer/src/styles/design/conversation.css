@@ -1,95 +1,3 @@
-.welcome {
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    color-mix(in srgb, var(--accent) 7%, transparent),
-    transparent 62%
-  );
-  padding-block: 28px;
-}
-.welcome-wordmark {
-  width: 60px;
-  height: 60px;
-  border-radius: 20px;
-  background: var(--surface);
-  border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
-  box-shadow:
-    inset 0 1px var(--ui-highlight),
-    0 8px 24px color-mix(in srgb, var(--accent) 7%, transparent);
-  margin-bottom: 22px;
-}
-.welcome .eyebrow {
-  width: fit-content;
-  padding: 6px 9px;
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--border));
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--accent-bg) 60%, transparent);
-  color: var(--accent);
-  font-size: 9px;
-  letter-spacing: 1.5px;
-}
-.welcome h1 {
-  font-size: clamp(30px, 4.2cqw, 48px);
-  letter-spacing: -1.9px;
-  font-weight: 600;
-  line-height: 1.12;
-  margin-bottom: 18px;
-}
-.welcome p {
-  color: var(--secondary);
-  font-size: 14px;
-  line-height: 1.75;
-  margin-bottom: 22px;
-}
-.welcome-actions {
-  margin-bottom: 26px;
-}
-.welcome-actions .open-project {
-  min-height: 42px;
-  padding-inline: 16px;
-  border-radius: 12px;
-}
-.starter-grid {
-  gap: 12px;
-}
-.starter-grid button {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 16px;
-  grid-template-rows: 1fr 1fr;
-  min-height: 88px;
-  gap: 5px 12px;
-  padding: 18px;
-  border-radius: 16px;
-  border-color: var(--ui-border);
-  background: var(--surface);
-  box-shadow: inset 0 1px var(--ui-highlight);
-}
-.starter-grid .starter-icon {
-  grid-column: 1;
-  grid-row: 1 / 3;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: var(--accent-bg);
-}
-.starter-grid strong {
-  grid-column: 2;
-  align-self: end;
-  font-size: 12px;
-  font-weight: 600;
-}
-.starter-grid button > span:last-of-type {
-  grid-column: 2;
-  align-self: start;
-  font-size: 11px;
-}
-.starter-grid .starter-arrow {
-  position: static;
-  grid-column: 3;
-  grid-row: 1 / 3;
-  align-self: center;
-}
 .conversation-inner {
   padding-block: 36px 56px;
 }
@@ -113,7 +21,7 @@
   box-shadow: inset 0 1px var(--ui-highlight);
 }
 .composer-area {
-  padding-bottom: 22px;
+  padding-bottom: 18px;
 }
 .composer {
   background: var(--surface);
@@ -124,13 +32,14 @@
     inset 0 1px var(--ui-highlight);
 }
 .composer textarea {
-  min-height: 54px;
-  padding: 20px 20px 14px;
-  font-size: 14px;
+  min-height: 56px;
+  padding: 16px 18px 12px;
+  font-size: 15px;
   line-height: 1.65;
 }
 .composer-toolbar {
-  padding: 6px 12px 12px;
+  padding: 8px 10px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
 }
 .composer .send {
   width: 34px;
@@ -165,17 +74,6 @@
   border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
 }
 @container conversation (max-width: 560px) {
-  .welcome h1 {
-    font-size: 30px;
-    letter-spacing: -1px;
-  }
-  .welcome p {
-    font-size: 13px;
-  }
-  .starter-grid button {
-    padding: 14px;
-    gap: 5px 10px;
-  }
   .composer-area {
     padding-inline: 12px;
     padding-bottom: 14px;
@@ -205,26 +103,5 @@
   }
   .composer-actions > .icon:not(.danger):not(.active) {
     display: inline-flex;
-  }
-}
-@media (max-height: 760px) {
-  .welcome-wordmark {
-    width: 44px;
-    height: 44px;
-    margin-bottom: 12px;
-  }
-  .welcome h1 {
-    font-size: 32px;
-    margin-bottom: 12px;
-  }
-  .welcome p {
-    margin-bottom: 14px;
-  }
-  .welcome-actions {
-    margin-bottom: 16px;
-  }
-  .starter-grid button {
-    min-height: 76px;
-    padding-block: 12px;
   }
 }

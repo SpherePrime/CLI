@@ -64,6 +64,16 @@ export function ProjectCard({
           </span>
           <ChevronRight size={13} className={`project-chevron ${open ? 'expanded' : ''}`} />
         </button>
+        {open && (
+          <button
+            className="icon small project-new-chat"
+            aria-label={t('Новый чат в проекте {name}', { name })}
+            title={t('Новый чат в этом проекте')}
+            onClick={onNewChat}
+          >
+            <Plus size={14} />
+          </button>
+        )}
         <button
           className="icon small project-close"
           title={t('Удалить проект')}
@@ -75,17 +85,6 @@ export function ProjectCard({
       </div>
       {open && (
         <div className="project-chat-area">
-          <div className="project-chat-caption">
-            <span>{t('ЧАТЫ ПРОЕКТА')}</span>
-            <button
-              className="icon small project-new-chat"
-              aria-label={t('Новый чат в проекте {name}', { name })}
-              title={t('Новый чат в этом проекте')}
-              onClick={onNewChat}
-            >
-              <Plus size={13} />
-            </button>
-          </div>
           <div className="project-chat-list">{children}</div>
         </div>
       )}

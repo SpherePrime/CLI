@@ -454,8 +454,7 @@
 }
 .conversation-inner,
 .composer-area,
-.approvals,
-.welcome-content {
+.approvals {
   position: relative;
   left: clamp(calc(-1 * var(--center-room)), var(--center-shift, 0px), var(--center-room));
 }
@@ -464,9 +463,6 @@
 .approvals {
   max-width: var(--chat-width);
   --center-room: max(0px, (100cqw - var(--chat-width)) / 2);
-}
-.welcome-content {
-  --center-room: max(0px, (100cqw - 64px - 640px) / 2);
 }
 .conversation-panel {
   --center-room: max(0px, (100cqw - var(--chat-width)) / 2);

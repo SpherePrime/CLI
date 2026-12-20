@@ -1,11 +1,8 @@
 import { useState } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, ListChecks } from 'lucide-react'
 import { useI18n } from '../../i18n'
 
 type Todo = { content: string; status: string; active_form?: string }
-
-const ringRadius = 13
-const ringLength = 2 * Math.PI * ringRadius
 
 export function TodoPanel({ todos }: { todos: Todo[] }) {
   const { t } = useI18n()
@@ -14,7 +11,6 @@ export function TodoPanel({ todos }: { todos: Todo[] }) {
   const activeIndex = todos.findIndex((todo) => todo.status === 'in_progress')
   const active = activeIndex >= 0 ? todos[activeIndex] : undefined
   const finished = done === todos.length
-  const ratio = todos.length ? done / todos.length : 0
   const caption = finished
     ? t('План выполнен')
     : active
@@ -32,28 +28,20 @@ export function TodoPanel({ todos }: { todos: Todo[] }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="todo-ring" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 32 32">
-            <circle cx="16" cy="16" r={ringRadius} className="todo-ring-track" />
-            <circle
-              cx="16"
-              cy="16"
-              r={ringRadius}
-              className="todo-ring-value"
-              strokeDasharray={ringLength}
-              strokeDashoffset={ringLength * (1 - ratio)}
-            />
-          </svg>
-          <span>{finished ? <Check size={13} strokeWidth={3} /> : `${done}/${todos.length}`}</span>
-        </span>
+        <ListChecks className="todo-symbol" size={17} aria-hidden="true" />
         <span className="todo-panel-text">
           <small>{caption}</small>
-          <span className={active ? 'todo-panel-live' : ''}>{headline}</span>
+          <span>{headline}</span>
         </span>
-        <span className="todo-steps" aria-hidden="true">
-          {todos.map((todo, index) => (
-            <i key={index} className={todo.status} />
-          ))}
+        <span className="todo-progress-cluster">
+          <span className="todo-steps" aria-hidden="true">
+            {todos.map((todo, index) => (
+              <i key={index} className={todo.status} />
+            ))}
+          </span>
+          <span className="todo-count">
+            {done}/{todos.length}
+          </span>
         </span>
         <ChevronDown size={15} className="todo-panel-chevron" />
       </button>

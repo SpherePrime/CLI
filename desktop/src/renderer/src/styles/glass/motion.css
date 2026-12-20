@@ -1,13 +1,13 @@
 .prime-popover,
 .file-context-menu,
 .select-options {
-  animation: glass-pop 260ms var(--ease-spring);
+  animation: glass-pop 185ms var(--ease-out);
 }
 dialog.modal[open] {
-  animation: glass-dialog 320ms var(--ease-out);
+  animation: glass-dialog 240ms var(--ease-out);
 }
 .message.fresh {
-  animation: glass-rise 420ms var(--ease-out);
+  animation: glass-rise 280ms var(--ease-out);
 }
 .inspector-rail.panel-open > .inspector-content,
 .inspector-rail.panel-open > .inspector-header {
@@ -38,6 +38,72 @@ button:active:not(:disabled) {
   animation-delay: 90ms;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) {
+    .project-chat-area {
+      animation: panel-reveal 230ms var(--ease-out);
+    }
+    .welcome-content > :is(h1, p, .welcome-actions),
+    .starter-grid button {
+      animation: glass-rise 430ms var(--ease-out) backwards;
+    }
+    .welcome-content > p {
+      animation-delay: 45ms;
+    }
+    .welcome-content .starter-grid button {
+      animation-delay: calc(70ms + var(--card-index) * 42ms);
+    }
+    .welcome-content > .welcome-actions {
+      animation-delay: 230ms;
+    }
+    .prime-signal .prime-logo rect {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: signal-strike 590ms var(--ease-spring) backwards;
+    }
+    .prime-signal .prime-logo rect:nth-child(2) {
+      animation-delay: 70ms;
+    }
+    .prime-signal .prime-logo rect:nth-child(3) {
+      animation-delay: 140ms;
+    }
+    .signal-waves {
+      animation: signal-drift 7s ease-in-out infinite alternate;
+    }
+    .project-rail > .icon > svg,
+    .inspector-tabs > button > svg,
+    .sidebar-compose > svg,
+    .composer .send > svg {
+      transition: transform 280ms var(--ease-spring);
+    }
+    .project-rail > .icon:hover:not(:disabled) > svg,
+    .inspector-tabs > button:hover:not(:disabled) > svg {
+      transform: scale(1.12);
+    }
+    .sidebar-compose:hover:not(:disabled) > svg {
+      transform: rotate(-9deg);
+    }
+    .composer .send:not(:disabled, .stop):hover > svg {
+      transform: translateY(-2px);
+    }
+  }
+}
+@keyframes signal-strike {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scaleY(0.1);
+  }
+}
+@keyframes signal-drift {
+  from {
+    transform: scaleY(0.82) skewY(-1deg);
+    opacity: 0.48;
+  }
+  to {
+    transform: scaleY(1.05) skewY(1deg);
+    opacity: 0.78;
+  }
+}
 @keyframes glass-pop {
   from {
     opacity: 0;
@@ -92,7 +158,7 @@ button:active:not(:disabled) {
   animation: none;
 }
 [data-motion='reduced'] button:active:not(:disabled),
-[data-motion='reduced'] .sidebar-actions .new-chat:hover,
+[data-motion='reduced'] .sidebar .sidebar-compose:hover:not(:disabled),
 [data-motion='reduced'] .composer .send:hover {
   transform: none;
 }

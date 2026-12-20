@@ -10,10 +10,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--raised);
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
   min-width: 0;
 }
 
@@ -94,9 +93,9 @@
   gap: 8px;
   color: var(--secondary);
   font-weight: 600;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+  letter-spacing: -0.01em;
+  min-height: 32px;
 }
 
 .app-testing-score {
@@ -166,7 +165,8 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  padding: 6px 8px;
+  padding: 8px;
+  min-height: 34px;
   border-radius: 8px;
   background: var(--surface);
 }

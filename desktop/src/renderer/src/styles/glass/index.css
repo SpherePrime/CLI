@@ -1,6 +1,9 @@
 @import './tokens.css';
 @import './panels.css';
+@import './titlebar.css';
+@import './projects.css';
 @import './conversation.css';
+@import './composer.css';
 @import './overlays.css';
 @import './settings.css';
 @import './workbench.css';

@@ -157,15 +157,17 @@ export function ProjectRail({
       >
         <FolderOpen size={19} />
       </button>
-      <button
-        className="icon"
-        title={t('Новый чат')}
-        aria-label={t('Новый чат')}
-        disabled={!w.project}
-        onClick={() => void w.createSession()}
-      >
-        <Plus size={19} />
-      </button>
+      {(!expanded || isDesigner || customAgentsOpen) && (
+        <button
+          className="icon rail-compose"
+          title={t('Новый чат')}
+          aria-label={t('Новый чат')}
+          disabled={!w.project}
+          onClick={() => void w.createSession()}
+        >
+          <Plus size={19} />
+        </button>
+      )}
       <button
         className={`icon ${!customAgentsOpen && isPersonalChat ? 'active' : ''}`}
         title={t('Чат без проекта')}

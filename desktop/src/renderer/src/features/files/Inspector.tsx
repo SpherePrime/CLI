@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import type { Workspace } from '../../app/useWorkspace'
 import { useI18n } from '../../i18n'
+import { FileIcon } from './FileIcon'
 import { FileContextMenu, type MenuItem } from './FileContextMenu'
 import { EntryDeleteDialog, EntryNameDialog } from './EntryDialogs'
 import { shouldRefreshTreeOnBusyChange } from './treeRefresh'
@@ -334,16 +335,37 @@ export function Inspector({
             />
           )}
           {tab === 'files' && (
-            <>
+            <div className="file-explorer">
               <div className="panel-title">
-                <span>{projectName(w.project) || t('ПРОЕКТ')}</span>
+                <Files size={17} aria-hidden="true" />
+                <span title={projectName(w.project)}>{projectName(w.project) || t('ПРОЕКТ')}</span>
+                {w.project && (
+                  <>
+                    <button
+                      className="icon small"
+                      title={t('Новый файл')}
+                      aria-label={t('Новый файл')}
+                      onClick={() => setCreating({ kind: 'file', parent: '' })}
+                    >
+                      <FilePlus size={15} />
+                    </button>
+                    <button
+                      className="icon small"
+                      title={t('Новая папка')}
+                      aria-label={t('Новая папка')}
+                      onClick={() => setCreating({ kind: 'folder', parent: '' })}
+                    >
+                      <FolderPlus size={15} />
+                    </button>
+                  </>
+                )}
                 <button
                   className="icon small"
                   title={t('Обновить дерево')}
                   aria-label={t('Обновить дерево')}
                   onClick={() => setTreeKey((key) => key + 1)}
                 >
-                  <RefreshCw size={13} />
+                  <RefreshCw size={15} />
                 </button>
               </div>
               {w.project ? (
@@ -365,7 +387,7 @@ export function Inspector({
                   <p>{t('Файлы выбранного проекта')}</p>
                 </div>
               )}
-            </>
+            </div>
           )}
           {tab === 'changes' && (
             <>
@@ -399,7 +421,7 @@ export function Inspector({
                 : [...new Set(history.map((item) => item.path))]
               ).map((path) => (
                 <button className="tree-file" key={path} onClick={() => void diffFile(path)}>
-                  <FileDiff size={14} />
+                  <FileIcon name={path} />
                   <span title={path}>{path}</span>
                   {source === 'git' && (
                     <small>{changes.find((item) => item.path === path)?.status}</small>
@@ -448,8 +470,8 @@ export function Inspector({
       {w.project && !w.project.remote && tab !== 'browser' && tab !== 'agents' && tab !== 'app' && (
         <div className="inspector-footer">
           <button onClick={() => void window.prime.reveal(w.project!.id)}>
-            <FolderOpen size={13} /> {t('Открыть в проводнике')}
-            <ArrowUpRight size={12} />
+            <FolderOpen size={16} /> {t('Открыть в проводнике')}
+            <ArrowUpRight size={15} />
           </button>
         </div>
       )}
@@ -526,46 +548,49 @@ function Tree({
   }, [workspaceId, path, refresh])
   return (
     <div className="file-tree">
-      {entries.map((entry) => (
-        <div key={entry.path}>
-          <button
-            className="tree-file"
-            onClick={() => (entry.directory ? onToggle(entry.path) : onFile(entry.path))}
-            onContextMenu={(event) => onMenu(event, entry)}
-          >
-            {entry.directory ? (
-              <>
-                {opened.includes(entry.path) ? (
-                  <ChevronDown size={12} />
-                ) : (
-                  <ChevronRight size={12} />
-                )}
-                <Folder size={14} />
-              </>
-            ) : (
-              <>
-                <span className="tree-spacer" />
-                <File size={14} />
-              </>
+      {entries.map((entry) => {
+        const expanded = entry.directory && opened.includes(entry.path)
+        const Chevron = expanded ? ChevronDown : ChevronRight
+        const FolderIcon = expanded ? FolderOpen : Folder
+        return (
+          <div key={entry.path}>
+            <button
+              className="tree-file"
+              title={entry.path}
+              aria-expanded={entry.directory ? expanded : undefined}
+              onClick={() => (entry.directory ? onToggle(entry.path) : onFile(entry.path))}
+              onContextMenu={(event) => onMenu(event, entry)}
+            >
+              {entry.directory ? (
+                <>
+                  <Chevron size={14} aria-hidden="true" />
+                  <FolderIcon className="tree-folder" size={17} aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  <span className="tree-spacer" />
+                  <FileIcon name={entry.name} />
+                </>
+              )}
+              <span>{entry.name}</span>
+            </button>
+            {expanded && (
+              <div className="tree-children">
+                <Tree
+                  workspaceId={workspaceId}
+                  path={entry.path}
+                  refresh={refresh}
+                  opened={opened}
+                  onToggle={onToggle}
+                  onFile={onFile}
+                  onMenu={onMenu}
+                  onError={onError}
+                />
+              </div>
             )}
-            <span>{entry.name}</span>
-          </button>
-          {entry.directory && opened.includes(entry.path) && (
-            <div className="tree-children">
-              <Tree
-                workspaceId={workspaceId}
-                path={entry.path}
-                refresh={refresh}
-                opened={opened}
-                onToggle={onToggle}
-                onFile={onFile}
-                onMenu={onMenu}
-                onError={onError}
-              />
-            </div>
-          )}
-        </div>
-      ))}
+          </div>
+        )
+      })}
     </div>
   )
 }

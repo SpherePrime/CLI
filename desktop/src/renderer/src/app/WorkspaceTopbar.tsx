@@ -184,11 +184,10 @@ export function WorkspaceTopbar({
             )
           }
         >
-          <UserRound size={14} aria-hidden="true" />
-          {w.account.email && (
-            <span className="topbar-account-email">
-              {w.account.email}
-            </span>
+          {w.account.email ? (
+            <span aria-hidden="true">{w.account.email.slice(0, 1).toLocaleUpperCase()}</span>
+          ) : (
+            <UserRound size={16} aria-hidden="true" />
           )}
         </button>
       </div>

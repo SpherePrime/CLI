@@ -2,7 +2,7 @@ import { shortcutLabel } from '../../../../shared/keybindings'
 import { useShortcuts } from '../shortcuts/shortcutStore'
 import { useI18n } from '../../i18n'
 import '../../styles/jobs.css'
-import { Settings2, Puzzle, TerminalSquare, ListChecks } from 'lucide-react'
+import { Settings2, Puzzle, TerminalSquare, ListChecks, SquarePen } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from '../../app/useWorkspace'
 import { SidebarChats } from './SidebarChats'
@@ -47,6 +47,17 @@ export function Sidebar({
   }, [w.info.runtime])
   return (
     <aside className="sidebar">
+      {w.project && w.project.kind !== 'designer' && (
+        <button
+          className="sidebar-compose"
+          disabled={w.loading || w.info.runtime !== 'ready'}
+          onClick={() => void w.createSession()}
+        >
+          <SquarePen size={16} />
+          {t('Новый чат')}
+          <kbd>{shortcutLabel(shortcuts.newChat)}</kbd>
+        </button>
+      )}
       <div className="sidebar-scroll">
         <SidebarChats workspace={w} onRemote={onRemote} />
       </div>

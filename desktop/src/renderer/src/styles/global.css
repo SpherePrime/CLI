@@ -293,7 +293,6 @@ kbd {
 }
 .brand-symbol span,
 .prime-avatar span,
-.welcome-mark span,
 .about-symbol span {
   color: var(--accent);
 }
@@ -671,14 +670,6 @@ kbd {
   align-items: center;
   justify-content: center;
   padding: 25px 35px 30px;
-}
-.welcome-wordmark {
-  margin-bottom: 23px;
-}
-.welcome-mark {
-  font-size: 51px;
-  letter-spacing: -8px;
-  font-weight: 500;
 }
 .eyebrow {
   font-size: 9px;
