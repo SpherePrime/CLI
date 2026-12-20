@@ -17,6 +17,7 @@ import { Select } from '../../components/Select'
 import { ProjectPicker } from './ProjectPicker'
 import { useI18n } from '../../i18n'
 import { CommandRunner } from './CommandRunner'
+import { AttachmentChip } from './AttachmentChip'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowUp, Mic, Paperclip, Square, X, LoaderCircle } from 'lucide-react'
 import type { Workspace } from '../../app/useWorkspace'
@@ -615,25 +616,17 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
         {attachments.length > 0 && (
           <div className="attachment-chips">
             {attachments.map((item) => (
-              <span key={item.id} className={item.preview ? 'attachment-image' : ''}>
-                {item.preview ? (
-                  <img src={item.preview} alt={item.name} />
-                ) : (
-                  <Paperclip size={12} />
-                )}
-                {item.name}
-                <button
-                  className="icon small"
-                  aria-label={t('Удалить вложение')}
-                  disabled={sending || importing}
-                  onClick={() => {
-                    setAttachments((items) => items.filter((file) => file.id !== item.id))
-                    void window.prime.releaseAttachments([item.id]).catch(w.errorHandler)
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              </span>
+              <AttachmentChip
+                key={item.id}
+                name={item.name}
+                preview={item.preview}
+                disabled={sending || importing}
+                removeLabel={t('Удалить вложение')}
+                onRemove={() => {
+                  setAttachments((items) => items.filter((file) => file.id !== item.id))
+                  void window.prime.releaseAttachments([item.id]).catch(w.errorHandler)
+                }}
+              />
             ))}
           </div>
         )}

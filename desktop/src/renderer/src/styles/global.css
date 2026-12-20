@@ -902,10 +902,24 @@ kbd {
   gap: 5px;
   max-width: 100%;
   min-width: 0;
+  overflow: hidden;
   overflow-wrap: anywhere;
   background: var(--raised);
   border-radius: 4px;
   padding: 3px 6px;
+}
+.attachment-file-chip .attachment-file-name {
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment-file-chip > svg,
+.attachment-file-chip > button {
+  flex: 0 0 auto;
 }
 .suggestions {
   position: absolute;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nProvider } from '../../src/renderer/src/i18n'
+import { AttachmentChip } from '../../src/renderer/src/features/chat/AttachmentChip'
 import { WorkspaceMediaProvider } from '../../src/renderer/src/features/chat/WorkspaceMediaContext'
 import { MessageAttachment } from '../../src/renderer/src/features/chat/MessageAttachment'
 import { clipboardFiles, fileUploads } from '../../src/renderer/src/features/chat/pasteImages'
@@ -15,6 +16,25 @@ function makeTransfer(files: File[], items: Array<{ kind: string; file?: File }>
   } as unknown as DataTransfer
 }
 
+describe('Composer attachment chips', () => {
+  it('renders long attachment names in a bounded chip with a full-name tooltip', () => {
+    const longName = 'C:\\Users\\KALINOV\\AppData\\Roaming\\io.sphereprime.native-preview\\Chats\\girl_full_character.png'
+    const markup = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <AttachmentChip
+          name={longName}
+          disabled={false}
+          removeLabel="Удалить вложение"
+          onRemove={() => {}}
+        />
+      </I18nProvider>
+    )
+
+    expect(markup).toContain('attachment-file-chip')
+    expect(markup).toContain('attachment-file-name')
+    expect(markup).toContain(`title="${longName}"`)
+  })
+})
 describe('clipboardFiles and fileUploads', () => {
   it('extracts documents and images while ignoring text-only paste', async () => {
     const docx = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'Отчёт.docx', {
