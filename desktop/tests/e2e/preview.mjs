@@ -22,6 +22,28 @@ try {
   await target.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => window.prime && !document.querySelector('.startup-screen'), null, { timeout: 30000 })
   const composer = page.getByRole('textbox', { name: 'Сообщение Prime', exact: true })
+  await composer.fill('Draft with several words that wrap when the conversation panel narrows.')
+  const resize = await page.evaluate(async () => {
+    const field = document.querySelector('.composer textarea[aria-label]')
+    const errors = []
+    const onError = event => errors.push(event.message)
+    window.addEventListener('error', onError)
+    const layout = async () => {
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame)
+    }
+    await layout()
+    const initial = field.clientHeight
+    field.style.width = '240px'
+    await layout()
+    const narrow = field.clientHeight
+    field.style.removeProperty('width')
+    await layout()
+    window.removeEventListener('error', onError)
+    return { initial, narrow, restored: field.clientHeight, errors }
+  })
+  assert.deepEqual(resize.errors, [])
+  assert.ok(resize.narrow > resize.initial)
+  assert.equal(resize.restored, resize.initial)
   await composer.fill('CDP preview')
   await expect(composer).toHaveValue('CDP preview')
   const settings = page.getByRole('button', { name: 'Настройки', exact: true })
@@ -35,7 +57,7 @@ try {
   await expect(dialog).toHaveCount(0)
   await expect(composer).toHaveValue('CDP preview')
   assert.deepEqual(errors, [])
-  console.log('PASS desktop preview: draft, settings, theme, Escape')
+  console.log('PASS desktop preview: composer resize, draft, settings, theme, Escape')
 } finally {
   await Promise.all([browser?.close(), server.close()])
 }

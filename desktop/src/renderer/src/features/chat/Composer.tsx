@@ -526,15 +526,20 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     const el = textarea.current
     if (!el || typeof ResizeObserver === 'undefined') return
     let previousWidth = el.clientWidth
+    let frame = 0
     const observer = new ResizeObserver(() => {
       if (el.hidden) return
       const width = el.clientWidth
       if (width === previousWidth) return
       previousWidth = width
-      syncTextareaHeight()
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(syncTextareaHeight)
     })
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
   }, [])
   useEffect(() => {
     const onInsertCmd = (e: Event) => {
