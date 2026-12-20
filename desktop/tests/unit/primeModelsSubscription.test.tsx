@@ -30,7 +30,7 @@ describe('PrimeAI subscription model badges and locking', () => {
     )
 
     expect(html).toMatch(/model-plan-badge[^>]*><span>Plus \/ Max \/ MaxX \/ Ultra<\/span><\/span>/)
-    expect(html).toMatch(/model-token-multiplier[^>]*aria-label="Коэффициент потребления: ×2\.5"[^>]*>×2\.5<\/span>/)
+    expect(html).toMatch(/model-token-multiplier[^>]*aria-label="Коэффициент потребления: ×2\.5"[^>]*><span aria-hidden="true">×<\/span>2\.5<\/span>/)
   })
 
   it('shows the token multiplier without a plan badge when no plan is set', () => {
@@ -50,7 +50,7 @@ describe('PrimeAI subscription model badges and locking', () => {
     )
 
     expect(html).not.toContain('model-plan-badge')
-    expect(html).toMatch(/model-token-multiplier[^>]*>×0\.5<\/span>/)
+    expect(html).toMatch(/model-token-multiplier[^>]*><span aria-hidden="true">×<\/span>0\.5<\/span>/)
   })
 
   it('renders plan badge for available PrimeAI model and allows selection', () => {

@@ -142,7 +142,7 @@ export function ModelPickerRow({
             title={t('Коэффициент потребления')}
             aria-label={t('Коэффициент потребления: ×{multiplier}', { multiplier })}
           >
-            ×{multiplier}
+            <span aria-hidden="true">×</span>{multiplier}
           </span>
         )}
       </button>
