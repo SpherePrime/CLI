@@ -260,9 +260,8 @@
   background: var(--hover);
 }
 .model-picker-row.selected {
-  background: var(--accent-bg);
-  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
-  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .model-picker-popover .model-picker-select {
   display: flex;
@@ -317,18 +316,25 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--secondary);
+  color: var(--muted);
 }
+.model-picker-favorite:not(:disabled):is(:hover, :focus-visible),
 .model-picker-favorite.active {
+  color: var(--text);
+}
+.model-picker-row.selected .model-picker-favorite.active {
   color: var(--accent);
 }
 .model-picker-detail {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 8px;
   min-width: 0;
-  margin-top: 3px;
+  margin-top: 4px;
+  color: var(--secondary);
+  font-size: 11px;
+  line-height: 1.35;
 }
 .model-picker-detail small {
   margin-top: 0;
@@ -341,46 +347,32 @@
 .model-token-multiplier {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   flex-shrink: 0;
-  min-width: 46px;
-  padding: 3px 7px;
-  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--accent) 9%, transparent);
-  color: var(--accent);
+  min-width: 48px;
+  color: var(--text);
   font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 1.35;
   white-space: nowrap;
 }
 .model-picker-row.selected .model-token-multiplier {
-  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+}
+.model-picker-row.is-locked .model-token-multiplier {
+  color: var(--secondary);
 }
 .model-context-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--secondary);
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
-  line-height: 1.35;
+  white-space: nowrap;
 }
 .model-reason-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--secondary);
-}
-.model-picker-row.selected .model-reason-badge {
-  color: var(--accent);
+  color: var(--muted);
 }
 .model-picker-row.is-locked .model-picker-select {
   cursor: not-allowed;
@@ -409,9 +401,6 @@
   gap: 4px;
   min-width: 0;
   max-width: 100%;
-  color: var(--secondary);
-  font-size: 11px;
-  line-height: 1.35;
 }
 .model-plan-badge > svg {
   flex-shrink: 0;
