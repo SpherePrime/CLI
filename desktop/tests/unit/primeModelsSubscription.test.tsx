@@ -7,30 +7,50 @@ import type { ModelCapability } from '../../src/renderer/src/features/models/use
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 
 describe('PrimeAI subscription model badges and locking', () => {
-  it('renders token multiplier badge for PrimeAI models but not other providers', () => {
-    const renderModel = (provider_id: string) =>
-      renderToStaticMarkup(
-        <I18nProvider language="ru">
-          <ModelPickerRow
-            model={{
-              provider_id,
-              model_id: 'flash',
-              name: 'Gemini Flash',
-              token_multiplier: 0.5
-            }}
-            active={false}
-            favorite={false}
-            disabled={false}
-            favoriteDisabled={false}
-            showProvider={false}
-            select={vi.fn()}
-            toggleFavorite={vi.fn()}
-          />
-        </I18nProvider>
-      )
+  it('renders token multiplier with the plan badge for any provider', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ModelPickerRow
+          model={{
+            provider_id: 'google',
+            model_id: 'flash',
+            name: 'Gemini Flash',
+            token_multiplier: 0.5,
+            plan_label: 'Pro'
+          }}
+          active={false}
+          favorite={false}
+          disabled={false}
+          favoriteDisabled={false}
+          showProvider={false}
+          select={vi.fn()}
+          toggleFavorite={vi.fn()}
+        />
+      </I18nProvider>
+    )
 
-    expect(renderModel('primeai')).toContain('×0.5')
-    expect(renderModel('google')).not.toContain('×0.5')
+    expect(html).toMatch(/model-plan-badge[^>]*>[\s\S]*?>Pro<\/span>[\s\S]*?model-token-multiplier/)
+    expect(html).not.toMatch(/model-picker-detail[^]*?model-token-multiplier/)
+  })
+
+  it('renders token multiplier beside the model name when no plan is set', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <ModelPickerRow
+          model={{ provider_id: 'google', model_id: 'flash', token_multiplier: 0.5 }}
+          active={false}
+          favorite={false}
+          disabled={false}
+          favoriteDisabled={false}
+          showProvider={false}
+          select={vi.fn()}
+          toggleFavorite={vi.fn()}
+        />
+      </I18nProvider>
+    )
+
+    expect(html).toContain('model-plan-badge')
+    expect(html).toContain('×0.5')
   })
 
   it('renders plan badge for available PrimeAI model and allows selection', () => {
@@ -97,7 +117,6 @@ describe('PrimeAI subscription model badges and locking', () => {
     expect(ruHtml).toContain('model-plan-badge is-locked')
     expect(ruHtml).toContain('>Ultra<')
     expect(ruHtml).toContain('aria-disabled="true"')
-    expect(ruHtml).toContain('aria-disabled="true"')
     expect(ruHtml).toContain('Доступно в подписке: Ultra')
 
     const enHtml = renderToStaticMarkup(
@@ -134,7 +153,7 @@ describe('PrimeAI subscription model badges and locking', () => {
     const ref = { provider: 'primeai', model: 'claude-opus-4.5' }
     const groups = buildModelGroups(dynamicModels, [ref], [ref], '')
 
-    expect(groups.map((g) => g.kind)).toEqual(['favorites', 'provider', 'recent'])
+    expect(groups.map((group) => group.kind)).toEqual(['favorites', 'provider', 'recent'])
     for (const group of groups) {
       expect(group.models[0]?.locked).toBe(true)
       expect(group.models[0]?.plan_label).toBe('Ultra')
@@ -149,10 +168,12 @@ describe('PrimeAI subscription model badges and locking', () => {
       const prime = (globalThis as { window: { prime: any } }).window.prime
       const signedInModels = await prime.call('ws-prime', 'models')
       const pro = signedInModels.find(
-        (m: ModelCapability) => m.provider_id === 'primeai' && m.model_id === 'gpt-5.4-pro'
+        (model: ModelCapability) =>
+          model.provider_id === 'primeai' && model.model_id === 'gpt-5.4-pro'
       )
       const ultra = signedInModels.find(
-        (m: ModelCapability) => m.provider_id === 'primeai' && m.model_id === 'claude-opus-4.5'
+        (model: ModelCapability) =>
+          model.provider_id === 'primeai' && model.model_id === 'claude-opus-4.5'
       )
       expect(pro).toBeDefined()
       expect(pro.plan_label).toBe('Pro')
@@ -165,7 +186,9 @@ describe('PrimeAI subscription model badges and locking', () => {
       installPreviewHost()
       const primeSignedOut = (globalThis as { window: { prime: any } }).window.prime
       const signedOutModels = await primeSignedOut.call('ws-prime', 'models')
-      expect(signedOutModels.some((m: ModelCapability) => m.provider_id === 'primeai')).toBe(false)
+      expect(
+        signedOutModels.some((model: ModelCapability) => model.provider_id === 'primeai')
+      ).toBe(false)
     } finally {
       if (previousWindow === undefined) delete (globalThis as { window?: unknown }).window
       else (globalThis as { window?: unknown }).window = previousWindow

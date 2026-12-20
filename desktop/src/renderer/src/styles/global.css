@@ -1568,6 +1568,16 @@ dialog.image-lightbox.gallery {
   max-width: 100%;
   max-height: 300px;
 }
+.message-image-trigger {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.message-image-trigger img {
+  display: block;
+}
 .approvals {
   max-height: min(36vh, 320px);
   overflow-y: auto;

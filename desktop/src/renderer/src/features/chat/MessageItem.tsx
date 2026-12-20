@@ -10,7 +10,7 @@ import {
   Cpu,
   Sparkles
 } from 'lucide-react'
-import { MessageAttachment } from './MessageAttachment'
+import { MessageAttachment, messageImages } from './MessageAttachment'
 import { MarkdownText } from './MarkdownText'
 import { PrimeLogo } from '../../components/PrimeLogo'
 import { ToolCard } from './ToolCard'
@@ -60,15 +60,12 @@ export const MessageItem = memo(function MessageItem({
   useEffect(() => () => clearTimeout(copiedTimer.current), [])
   const text = textContent(message)
   const parts = message.parts || []
+  const images = useMemo(() => messageImages(message), [message])
   const segments = useMemo(() => partitionMessageParts(parts), [parts])
   const messageFinished = parts.some((part) => part.type === 'finish')
   const phase = message.role === 'assistant' ? message.orchestrator_phase : undefined
   const showOrchestratorPhase = Boolean(phase && phase !== previousOrchestratorPhase)
-  const canImplementPhoto = canImplementMessagePhoto(
-    message.role,
-    live,
-    Boolean(onImplementDesign)
-  )
+  const canImplementPhoto = canImplementMessagePhoto(message.role, live, Boolean(onImplementDesign))
   if (message.is_summary_message) {
     const finish = parts.find((part) => part.type === 'finish')
     const isError = finish?.data?.reason === 'error'
@@ -123,32 +120,33 @@ export const MessageItem = memo(function MessageItem({
     <article
       className={`message ${message.role} ${continued ? 'continued' : ''} ${fresh ? 'fresh' : ''} ${matched ? 'search-match' : ''}`}
     >
-      {author ?? (!continued && (
-        <div className="message-author">
-          {message.role === 'user' ? (
-            <span className="user-avatar">{t('Вы').slice(0, 1)}</span>
-          ) : (
-            <span className="prime-avatar">
-              <PrimeLogo />
-            </span>
-          )}
-          <strong>
-            {message.role === 'user'
-              ? t('Вы')
-              : message.role === 'tool'
-                ? t('Инструмент')
-                : 'Prime'}
-          </strong>
-          {message.created_at && (
-            <time>
-              {new Date(message.created_at * 1000).toLocaleTimeString(locale, {
-                hour: '2-digit',
-                minute: '2-digit'
-              })}
-            </time>
-          )}
-        </div>
-      ))}
+      {author ??
+        (!continued && (
+          <div className="message-author">
+            {message.role === 'user' ? (
+              <span className="user-avatar">{t('Вы').slice(0, 1)}</span>
+            ) : (
+              <span className="prime-avatar">
+                <PrimeLogo />
+              </span>
+            )}
+            <strong>
+              {message.role === 'user'
+                ? t('Вы')
+                : message.role === 'tool'
+                  ? t('Инструмент')
+                  : 'Prime'}
+            </strong>
+            {message.created_at && (
+              <time>
+                {new Date(message.created_at * 1000).toLocaleTimeString(locale, {
+                  hour: '2-digit',
+                  minute: '2-digit'
+                })}
+              </time>
+            )}
+          </div>
+        ))}
       <div className="message-body">
         {showOrchestratorPhase && phase && (
           <div className={`orchestrator-phase-chip phase-${phase}`}>
@@ -171,7 +169,9 @@ export const MessageItem = memo(function MessageItem({
             const groupCaptions: string[] = []
             for (const groupPart of segment.parts) {
               const result =
-                groupPart.type === 'tool_result' ? groupPart.data : (groupPart.data.result as unknown)
+                groupPart.type === 'tool_result'
+                  ? groupPart.data
+                  : (groupPart.data.result as unknown)
               const partImages = collectToolImages(result)
               const partCaptions = toolImageCaptions(result)
               partImages.forEach((image, idx) => {
@@ -183,7 +183,9 @@ export const MessageItem = memo(function MessageItem({
             const groupKey =
               firstPart?.data?.id ||
               firstPart?.data?.tool_call_id ||
-              (firstPart?.type === 'shell_command' ? `shell-${segment.index}` : `group-${segment.index}`)
+              (firstPart?.type === 'shell_command'
+                ? `shell-${segment.index}`
+                : `group-${segment.index}`)
             return (
               <div className="tool-part" key={`tool-group-${groupKey}`}>
                 <ToolExecutionGroup
@@ -209,7 +211,9 @@ export const MessageItem = memo(function MessageItem({
                 />
                 {segment.parts.map((groupPart, offset) => {
                   const result =
-                    groupPart.type === 'tool_result' ? groupPart.data : (groupPart.data.result as unknown)
+                    groupPart.type === 'tool_result'
+                      ? groupPart.data
+                      : (groupPart.data.result as unknown)
                   return <ToolVideos key={offset} result={result} />
                 })}
               </div>
@@ -318,11 +322,11 @@ export const MessageItem = memo(function MessageItem({
           if (part.type === 'binary') {
             const preferred = extractBinaryImage(part.data)
             if (!canImplementPhoto || !onImplementDesign || !preferred) {
-              return <MessageAttachment key={index} data={part.data} />
+              return <MessageAttachment key={index} data={part.data} images={images} />
             }
             return (
               <div key={index} className="photo-attachment-block">
-                <MessageAttachment data={part.data} />
+                <MessageAttachment data={part.data} images={images} />
                 <div className="photo-design-actions">
                   <button
                     type="button"

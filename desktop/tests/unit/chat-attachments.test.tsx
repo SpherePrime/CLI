@@ -3,10 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { I18nProvider } from '../../src/renderer/src/i18n'
 import { AttachmentChip } from '../../src/renderer/src/features/chat/AttachmentChip'
 import { WorkspaceMediaProvider } from '../../src/renderer/src/features/chat/WorkspaceMediaContext'
-import { MessageAttachment } from '../../src/renderer/src/features/chat/MessageAttachment'
+import {
+  MessageAttachment,
+  messageImages
+} from '../../src/renderer/src/features/chat/MessageAttachment'
 import { clipboardFiles, fileUploads } from '../../src/renderer/src/features/chat/pasteImages'
 
-function makeTransfer(files: File[], items: Array<{ kind: string; file?: File }> = []): DataTransfer {
+function makeTransfer(
+  files: File[],
+  items: Array<{ kind: string; file?: File }> = []
+): DataTransfer {
   return {
     files,
     items: items.map((entry) => ({
@@ -18,7 +24,8 @@ function makeTransfer(files: File[], items: Array<{ kind: string; file?: File }>
 
 describe('Composer attachment chips', () => {
   it('renders long attachment names in a bounded chip with a full-name tooltip', () => {
-    const longName = 'C:\\Users\\KALINOV\\AppData\\Roaming\\io.sphereprime.native-preview\\Chats\\girl_full_character.png'
+    const longName =
+      'C:\\Users\\KALINOV\\AppData\\Roaming\\io.sphereprime.native-preview\\Chats\\girl_full_character.png'
     const markup = renderToStaticMarkup(
       <I18nProvider language="ru">
         <AttachmentChip
@@ -35,6 +42,7 @@ describe('Composer attachment chips', () => {
     expect(markup).toContain(`title="${longName}"`)
   })
 })
+
 describe('clipboardFiles and fileUploads', () => {
   it('extracts documents and images while ignoring text-only paste', async () => {
     const docx = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], 'Отчёт.docx', {
@@ -47,12 +55,15 @@ describe('clipboardFiles and fileUploads', () => {
       type: 'image/png'
     })
 
-    const mixed = makeTransfer([docx], [
-      { kind: 'file', file: docx },
-      { kind: 'file', file: pdf },
-      { kind: 'file', file: png },
-      { kind: 'string' }
-    ])
+    const mixed = makeTransfer(
+      [docx],
+      [
+        { kind: 'file', file: docx },
+        { kind: 'file', file: pdf },
+        { kind: 'file', file: png },
+        { kind: 'string' }
+      ]
+    )
     const extracted = clipboardFiles(mixed)
     expect(extracted.map((file) => file.name)).toEqual(['Отчёт.docx', 'contract.pdf', 'screen.png'])
 
@@ -64,6 +75,41 @@ describe('clipboardFiles and fileUploads', () => {
 
     const textOnly = makeTransfer([], [{ kind: 'string' }])
     expect(clipboardFiles(textOnly)).toEqual([])
+  })
+})
+
+describe('MessageAttachment image gallery', () => {
+  it('preserves image order while excluding document attachments', () => {
+    const first = {
+      type: 'binary',
+      data: { mime_type: 'image/png', data: 'first', path: '/first.png' }
+    }
+    const document = { type: 'binary', data: { mime_type: 'application/pdf', path: '/paper.pdf' } }
+    const second = {
+      type: 'binary',
+      data: { mime_type: 'image/jpeg', data: 'second', path: '/second.jpg' }
+    }
+
+    expect(
+      messageImages({ id: 'm', session_id: 's', role: 'user', parts: [first, document, second] })
+    ).toEqual([
+      { mime_type: 'image/png', data: 'first', path: '/first.png' },
+      { mime_type: 'image/jpeg', data: 'second', path: '/second.jpg' }
+    ])
+  })
+
+  it('renders image attachments as openable gallery controls', () => {
+    const image = { mime_type: 'image/png', data: 'cG5n', path: '/images/screen.png' }
+    const markup = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <WorkspaceMediaProvider workspaceId="ws-1">
+          <MessageAttachment data={image} images={[image]} />
+        </WorkspaceMediaProvider>
+      </I18nProvider>
+    )
+
+    expect(markup).toContain('Открыть изображение')
+    expect(markup).toContain('data:image/png;base64,cG5n')
   })
 })
 

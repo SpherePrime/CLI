@@ -80,10 +80,11 @@ export function ModelPickerRow({
   const planText =
     model.plan_label ||
     (isLocked && model.allowed_tariffs?.length ? model.allowed_tariffs.join(', ') : '')
-  const badgeLabel =
-    isLocked
-      ? model.plan_label || (model.allowed_tariffs?.length ? model.allowed_tariffs[0] : '')
-      : model.plan_label
+  const badgeLabel = isLocked
+    ? model.plan_label || (model.allowed_tariffs?.length ? model.allowed_tariffs[0] : '')
+    : model.plan_label
+  const multiplier =
+    model.token_multiplier && model.token_multiplier !== 1 ? model.token_multiplier : undefined
   const lockTitle = planText
     ? t('Доступно в подписке: {plan}', { plan: planText })
     : t('Модель недоступна на текущем тарифе')
@@ -110,14 +111,25 @@ export function ModelPickerRow({
         <span className="model-description">
           <span className="model-picker-title-row">
             <strong>{model.name || model.model_id}</strong>
-            {badgeLabel && (
+            {(badgeLabel || multiplier) && (
               <span className={`model-plan-badge${isLocked ? ' is-locked' : ''}`}>
                 {isLocked && <Lock size={11} aria-hidden="true" />}
-                <span>{badgeLabel}</span>
+                {badgeLabel && <span>{badgeLabel}</span>}
+                {multiplier && (
+                  <span
+                    className="model-token-multiplier"
+                    title={t('Коэффициент потребления')}
+                    aria-label={t('Коэффициент потребления: ×{multiplier}', {
+                      multiplier
+                    })}
+                  >
+                    ×{multiplier}
+                  </span>
+                )}
               </span>
             )}
           </span>
-          {(showProvider || model.context_window || model.can_reason || (model.provider_id === 'primeai' && model.token_multiplier && model.token_multiplier !== 1)) && (
+          {(showProvider || model.context_window || model.can_reason) && (
             <span className="model-picker-detail">
               {showProvider && <small>{model.provider_name || model.provider_id}</small>}
               {model.context_window ? (
@@ -125,17 +137,6 @@ export function ModelPickerRow({
                   {Math.round(model.context_window / 1000)}k
                 </span>
               ) : null}
-              {model.token_multiplier && model.token_multiplier !== 1 && model.provider_id === 'primeai' && (
-                <span
-                  className="model-token-multiplier"
-                  title={t('Коэффициент потребления')}
-                  aria-label={t('Коэффициент потребления: ×{multiplier}', {
-                    multiplier: model.token_multiplier
-                  })}
-                >
-                  ×{model.token_multiplier}
-                </span>
-              )}
               {model.can_reason && (
                 <span
                   className="model-reason-badge"
