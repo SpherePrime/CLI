@@ -385,6 +385,7 @@ export interface DesktopApi {
   browserView(sessionId?: string | null, inspectorOpen?: boolean): Promise<BrowserState>
   browserPreview?(): Promise<string>
   update(action: 'check' | 'readiness' | 'install', force?: boolean): Promise<Json>
+  appearance(): Promise<{ newYearMode: boolean }>
   account(action: 'status' | 'restore' | 'login' | 'logout'): Promise<AccountState>
   account(action: 'limits' | 'refreshLimits'): Promise<PrimeAILimits>
   account(action: AccountAction): Promise<AccountState | PrimeAILimits>

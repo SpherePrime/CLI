@@ -557,6 +557,9 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
             let force = args.get(1).and_then(Value::as_bool).unwrap_or(false);
             crate::updater::handle(app, &state, action, force)
         }
+        "appearance" => state
+            .require_engine()?
+            .request("GET", "/v1/desktop/appearance", None),
         "account" => {
             let action = string(args, 0)?;
             let (http_method, route) = match action {

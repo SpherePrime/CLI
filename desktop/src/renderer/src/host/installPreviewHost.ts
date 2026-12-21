@@ -1727,6 +1727,7 @@ export function installPreviewHost() {
       if (action === 'readiness') return { busy: false, dirty: false, terminals: 0 }
       return { state: 'current', version: '0.4.105' }
     },
+    appearance: async () => ({ newYearMode: new URLSearchParams(location.search).has('newYear') }),
     account,
     billing,
     async customAgents(request: CustomAgentsRequest) {

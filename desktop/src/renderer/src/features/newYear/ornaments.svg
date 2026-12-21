@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 56">
+  <defs>
+    <radialGradient id="glass" cx=".34" cy=".25" r=".8"><stop stop-color="#fff9e0"/><stop offset=".28" stop-color="#ffab70"/><stop offset=".7" stop-color="#d94735"/><stop offset="1" stop-color="#912928"/></radialGradient>
+    <linearGradient id="star" x2=".5" y2="1"><stop stop-color="#fff8ce"/><stop offset="1" stop-color="#e79741"/></linearGradient>
+    <g id="orb">
+      <rect x="-3" y="-12" width="6" height="5" rx="1" fill="url(#star)"/>
+      <circle r="10" fill="url(#glass)"/>
+      <path d="M-9 0Q0 6 9 0M-9 3Q0 9 9 3" fill="none" stroke="#ffe0ac" stroke-width="1"/>
+    </g>
+    <path id="spark" d="M0 -12L3 -4L12 -3L5 3L7 12L0 7L-7 12L-5 3L-12 -3L-3 -4Z" fill="url(#star)"/>
+  </defs>
+  <path d="M10 0V15M32 0V32M56 0V14M80 0V25M102 0V12" stroke="#d5ab73" stroke-width="1"/>
+  <use href="#spark" transform="translate(10 19) scale(.55)"/>
+  <use href="#orb" transform="translate(32 40)"/>
+  <use href="#spark" transform="translate(56 22) scale(.88)"/>
+  <use href="#orb" transform="translate(80 34) scale(.8)"/>
+  <use href="#spark" transform="translate(102 16) scale(.5)"/>
+</svg>

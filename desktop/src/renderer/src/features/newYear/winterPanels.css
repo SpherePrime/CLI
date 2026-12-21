@@ -1,0 +1,120 @@
+[data-new-year] :is(.sidebar, .inspector-panel, .main-workspace, dialog.modal, .welcome, .project-rail, .inspector-rail, .approval-card, .command-search, .jobs-toolbar) {
+  background-image: radial-gradient(ellipse 280px 130px at 0 0, #ffae6314, transparent),
+    radial-gradient(ellipse 350px 170px at 100% 100%, #6ddccb14, transparent);
+}
+
+[data-new-year] :is(.sidebar, .inspector-panel, .welcome) {
+  isolation: isolate;
+}
+
+[data-new-year] :is(.sidebar, .inspector-panel, .welcome)::after {
+  z-index: -1;
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 88px;
+  background: url('./pines.svg') bottom center / 100% auto no-repeat;
+  opacity: .24;
+  pointer-events: none;
+}
+
+[data-new-year] .inspector.inspector-panel::after {
+  bottom: 48px;
+  opacity: .19;
+}
+
+[data-new-year] :is(dialog.modal:not(.bare) > header, .welcome, .approval-card, .jobs-list) {
+  position: relative;
+}
+
+[data-new-year] dialog.modal:not(.bare) > header::after,
+[data-new-year] .welcome::before,
+[data-new-year] section.approval-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 68px;
+  width: min(22%, 100px);
+  height: 50px;
+  background: url('./ornaments.svg') center top / contain no-repeat;
+  pointer-events: none;
+  transform-origin: top;
+  animation: winter-sway 4.5s ease-in-out infinite alternate;
+  animation-play-state: var(--winter-play);
+}
+
+[data-new-year] section.approval-card::after {
+  right: 16px;
+  width: min(18%, 72px);
+  height: 36px;
+}
+
+[data-new-year] section.approval-card h3 {
+  padding-inline-end: min(20%, 76px);
+}
+
+@keyframes winter-sway {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+
+[data-new-year] .jobs-modal .jobs-list > .job:only-child {
+  background-image: url('./pines.svg');
+  background-position: bottom center;
+  background-size: 100% min(28%, 84px);
+  background-repeat: no-repeat;
+  background-blend-mode: soft-light;
+}
+
+[data-new-year] .welcome::after {
+  height: 160px;
+  background-size: min(100%, 550px) auto;
+}
+
+[data-new-year] :is(.composer, .project-card.active-group, dialog.modal[open], .prime-popover, .select-options, .approval-card) {
+  border-color: color-mix(in srgb, #f8b775 38%, transparent);
+}
+
+[data-new-year] :is(.sidebar, .inspector-panel)::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: -1px;
+  left: calc(50% - 35px);
+  width: 70px;
+  height: 24px;
+  background: url('./sprig.svg') center / contain no-repeat;
+}
+
+[data-new-year] .composer::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: -11px;
+  inset-inline: -1px;
+  height: 32px;
+  background: url('./snow.svg') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 2px 3px #589bc534);
+}
+
+[data-new-year] .command-footer {
+  background-image: url('./sprig.svg');
+  background-position: center;
+  background-size: 70px auto;
+  background-repeat: no-repeat;
+}
+
+[data-new-year] :is(dialog.modal > header h2, .approval-card h3)::after {
+  content: '❄︎';
+  display: inline-block;
+  margin-left: 8px;
+  color: #82b8d1;
+  font: 18px/1 system-ui;
+  animation: winter-glow 3s ease-in-out infinite alternate;
+  animation-play-state: var(--winter-play);
+}
+
+@keyframes winter-glow {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}

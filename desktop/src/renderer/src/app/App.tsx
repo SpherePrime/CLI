@@ -1,3 +1,4 @@
+import { NewYear } from '../features/newYear/NewYear'
 import { PanelBoundary } from '../components/PanelBoundary'
 import { CreateProjectDialog } from '../features/projects/CreateProjectDialog'
 import { chatCenterShift, panelGeometry, panelGutter, railWidth } from './panelGeometry'
@@ -96,6 +97,7 @@ export function App() {
   const showAuthGate = runtimeReady && w.accountLoaded && !canEnterWorkspace
   return (
     <I18nProvider language={w.preferences.language}>
+      {runtimeReady && <NewYear />}
       <ToastStack
         openProviders={() =>
           window.dispatchEvent(new CustomEvent('prime:open-settings', { detail: { tab: 'providers' } }))

@@ -19,6 +19,13 @@ func (c *controllerV1) endpoints() []apigen.Endpoint {
 		apigen.Get("/v1/workspaces/{id}/stt").Summary("Speech recognition status").Tags("stt").PathParam("id", "Workspace ID").Responds(proto.SttCatalog{}).Fails(404).Handle(c.handleGetSttCatalog),
 		apigen.Post("/v1/workspaces/{id}/stt/select").Summary("Set speech recognition language").Tags("stt").PathParam("id", "Workspace ID").Accepts(proto.SttModelRequest{}).Responds(proto.SttSelection{}).Fails(400, 404).Handle(c.handleSttSelect),
 		apigen.Post("/v1/workspaces/{id}/config/reasoning").Summary("Set selected model reasoning mode").Tags("config").PathParam("id", "Workspace ID").Fails(400, 404).Handle(c.handlePostReasoning),
+		apigen.Get("/v1/desktop/appearance").
+			Summary("Get Desktop appearance settings").
+			Tags("desktop").
+			Responds(desktopAppearance{}).
+			Fails(502).
+			Handle(c.handleGetDesktopAppearance),
+
 		apigen.Get("/v1/account").
 			Summary("Get Prime account state").
 			Tags("account").

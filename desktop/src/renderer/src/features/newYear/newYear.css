@@ -1,0 +1,82 @@
+[data-new-year] {
+  --winter-play: running;
+}
+
+:root[data-new-year='paused'], :root[data-new-year][data-motion='reduced'] {
+  --winter-play: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-new-year] {
+    --winter-play: paused;
+  }
+}
+
+.winter-frame {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 100;
+  user-select: none;
+}
+
+.winter-lights {
+  display: block;
+  transform: translateY(-2px);
+}
+
+.winter-lamp {
+  color: #ffba68;
+  animation: winter-wave 8s linear infinite;
+  animation-play-state: var(--winter-play);
+}
+
+@keyframes winter-wave {
+  0%, 100% { color: #ff5149; }
+  14% { color: #ff9a49; }
+  25% { color: #ffeb87; }
+  38% { color: #52eda0; }
+  50% { color: #54efff; }
+  64% { color: #6899ff; }
+  78% { color: #ce94ff; }
+  90% { color: #ff80ac; }
+}
+
+.winter-frame i {
+  position: absolute;
+  top: -5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #d3ecff;
+  box-shadow: 0 0 4px #d3ecff99;
+  animation: winter-fall linear infinite;
+  animation-play-state: var(--winter-play);
+}
+
+[data-theme='light'] .winter-frame i {
+  background: #688fae;
+}
+
+[data-new-year] .titlebar-brand {
+  position: relative;
+}
+
+[data-new-year] .titlebar-brand::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 18px;
+  width: 26px;
+  height: 20px;
+  background: url('./hat.svg') center / contain no-repeat;
+  pointer-events: none;
+}
+
+@keyframes winter-fall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: .42; }
+  43% { transform: translate(26px, 44vh); opacity: .18; }
+  75% { opacity: .32; }
+  100% { transform: translate(-12px, 103vh); opacity: 0; }
+}

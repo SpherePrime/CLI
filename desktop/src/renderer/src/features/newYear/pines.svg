@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 92">
+  <defs>
+    <linearGradient id="pine" x2="0" y2="1"><stop stop-color="#b1dccc"/><stop offset="1" stop-color="#407674"/></linearGradient>
+    <g id="tree">
+      <path fill="url(#pine)" d="M0 0Q-3 14 -9 19L-5 18Q-9 27 -14 30L-8 29Q-12 38 -18 42L-10 41L-22 55Q0 59 22 55L10 41L18 42Q12 38 8 29L14 30Q9 27 5 18L9 19Q3 14 0 0"/>
+      <path fill="#eefaff" d="M0 0L-8 18L-1 14L6 15ZM-5 19L-13 30L0 25L8 27L-4 23ZM-8 31L-17 42L-4 37L9 39L-6 34Z"/>
+    </g>
+  </defs>
+  <path d="M0 58Q80 66 137 80T320 52V92H0" fill="#b7daec" opacity=".4"/>
+  <g opacity=".55"><use href="#tree" transform="translate(48 32) scale(.9)"/><use href="#tree" transform="translate(69 49) scale(.64)"/><use href="#tree" transform="translate(266 40) scale(.7)"/><use href="#tree" transform="translate(315 22)"/></g>
+  <use href="#tree" transform="translate(19 8) scale(1.35)"/><use href="#tree" transform="translate(288 19) scale(1.15)"/>
+  <path fill="#d5edff" d="M0 80Q43 73 120 86T320 74V92H0"/>
+  <path stroke="#ffe0a7" stroke-linecap="round" stroke-width="3" d="M13 44h0m12-16h0m1 28h0M288 36h0m-6 13h0m15 9h0M47 58h0"/>
+</svg>
