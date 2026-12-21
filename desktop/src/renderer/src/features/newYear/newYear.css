@@ -21,13 +21,23 @@
   user-select: none;
 }
 
+:root[data-new-year] {
+  --topbar-height: 64px;
+}
+
+[data-new-year] .titlebar {
+  padding-bottom: 16px;
+}
+
 .winter-lights {
-  display: block;
-  transform: translateY(-2px);
+  position: absolute;
+  top: calc(var(--topbar-height) - 28px);
+  left: 0;
 }
 
 .winter-lamp {
   color: #ffba68;
+  filter: drop-shadow(0 1px 4px currentColor);
   animation: winter-wave 8s linear infinite;
   animation-play-state: var(--winter-play);
 }
