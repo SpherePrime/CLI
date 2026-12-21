@@ -237,9 +237,24 @@ type sseUsageEvent struct {
 	CachedInputTokens int64  `json:"cachedInputTokens"`
 }
 
+type completionError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *completionError) UnmarshalJSON(data []byte) error {
+	if len(data) > 0 && data[0] == '"' {
+		return json.Unmarshal(data, &e.Message)
+	}
+	type fields completionError
+	return json.Unmarshal(data, (*fields)(e))
+}
+
 type sseErrorEvent struct {
-	Type      string `json:"type"`
-	Code      string `json:"code"`
-	Retryable bool   `json:"retryable"`
-	Detail    string `json:"detail"`
+	Type      string          `json:"type"`
+	Code      string          `json:"code"`
+	Retryable bool            `json:"retryable"`
+	Detail    string          `json:"detail"`
+	Message   string          `json:"message"`
+	Error     completionError `json:"error"`
 }

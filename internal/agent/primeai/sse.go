@@ -285,7 +285,7 @@ func (m *languageModel) openCompletionStream(ctx context.Context, call fantasy.C
 func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []byte) error {
 	var payload struct {
 		Code           string          `json:"code"`
-		Error          string          `json:"error"`
+		Error          completionError `json:"error"`
 		Window         string          `json:"window"`
 		ResetInSeconds int64           `json:"resetInSeconds"`
 		Limits         json.RawMessage `json:"limits"`
@@ -298,12 +298,13 @@ func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []by
 		}
 	}
 
+	payload.Code = cmp.Or(payload.Error.Code, payload.Code)
 	title := cmp.Or(payload.Code, "PrimeAI Error")
-	msg := cmp.Or(payload.Error, payload.Code, fmt.Sprintf("HTTP %d", statusCode))
-	if statusCode == http.StatusTooManyRequests && payload.Code == "PLUGIN_LIMIT_EXCEEDED" && payload.Error == "" {
+	msg := cmp.Or(payload.Error.Message, payload.Code, fmt.Sprintf("HTTP %d", statusCode))
+	if statusCode == http.StatusTooManyRequests && payload.Code == "PLUGIN_LIMIT_EXCEEDED" && payload.Error.Message == "" {
 		msg = fmt.Sprintf("PrimeAI %s limit exceeded (reset in %ds)", cmp.Or(payload.Window, "tariff"), payload.ResetInSeconds)
 	}
-	if statusCode == http.StatusServiceUnavailable && payload.Code == "MAINTENANCE_MODE" && payload.Error == "" {
+	if statusCode == http.StatusServiceUnavailable && payload.Code == "MAINTENANCE_MODE" && payload.Error.Message == "" {
 		msg = "PrimeAI is temporarily in maintenance mode"
 	}
 
@@ -357,7 +358,7 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 	}
 
 	dispatchFrame := func() bool {
-		if eventName == "" || len(dataLines) == 0 {
+		if len(dataLines) == 0 {
 			eventName = ""
 			dataLines = dataLines[:0]
 			return true
@@ -488,18 +489,25 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 			}
 			return true
 
-		case "error":
+		case "", "error":
 			var ev sseErrorEvent
 			if err := json.Unmarshal([]byte(rawData), &ev); err != nil {
+				if name == "" {
+					return true
+				}
 				yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: fmt.Errorf("invalid error event: %w", err)})
 				return false
 			}
+			if name == "" && ev.Type != "error" && ev.Error == (completionError{}) {
+				return true
+			}
+			code := cmp.Or(ev.Error.Code, ev.Code)
 			_ = closeOpenBlocks()
 			yield(fantasy.StreamPart{
 				Type: fantasy.StreamPartTypeError,
 				Error: classifyCompletionError(&fantasy.ProviderError{
-					Title:          cmp.Or(ev.Code, "PrimeAI Error"),
-					Message:        cmp.Or(ev.Detail, ev.Code, "PrimeAI stream error"),
+					Title:          cmp.Or(code, "PrimeAI Error"),
+					Message:        cmp.Or(ev.Error.Message, ev.Detail, ev.Message, code, "PrimeAI stream error"),
 					TransientError: ev.Retryable,
 				}),
 			})
@@ -568,10 +576,8 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 		return
 	}
 
-	if eventName != "" && len(dataLines) > 0 {
-		if !dispatchFrame() && completed {
-			return
-		}
+	if len(dataLines) > 0 && !dispatchFrame() {
+		return
 	}
 
 	if !completed {
