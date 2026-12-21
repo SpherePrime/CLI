@@ -1844,12 +1844,16 @@ func (a *sessionAgent) Summarize(ctx context.Context, sessionID string, opts fan
 
 	appendTodosToContextSummary(a.dataDir, sessionID, currentSession.Todos)
 	summaryMsgs := readSessionContextSummaryMessages(a.dataDir, sessionID, aiMsgs)
+	preserveSummaryLead := 0
 	if compacted && len(msgs) > 0 && msgs[0].ID == currentSession.SummaryMessageID {
 		if fileSummary, readErr := readSessionContextSummary(a.dataDir, sessionID); readErr == nil && fileSummary != "" {
 			summaryMsgs = append(msgs[0].ToAIMessage(), summaryMsgs...)
+			preserveSummaryLead = 1
 		}
 	}
 	summaryMsgs = sanitizeMessagesForModel(summaryMsgs, collectHistoryAssistantModels(msgs), summaryModel)
+	summaryPromptText := buildSummaryPromptWithOptions(currentSession.Todos, compacted)
+	summaryMsgs = fitSummaryTranscript(summaryMsgs, summaryTranscriptBudget(summaryModel, systemPromptPrefix, summaryPromptText), preserveSummaryLead)
 
 	agent := fantasy.NewAgent(
 		summaryModel.Model,
@@ -1865,8 +1869,6 @@ func (a *sessionAgent) Summarize(ctx context.Context, sessionID string, opts fan
 	if err != nil {
 		return err
 	}
-
-	summaryPromptText := buildSummaryPromptWithOptions(currentSession.Todos, compacted)
 
 	streamSummarize := func(promptText string) (*fantasy.AgentResult, error) {
 		return agent.Stream(genCtx, fantasy.AgentStreamCall{

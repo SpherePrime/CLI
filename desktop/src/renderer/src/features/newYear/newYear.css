@@ -37,7 +37,6 @@
 
 .winter-lamp {
   color: #ffba68;
-  filter: drop-shadow(0 1px 4px currentColor);
   animation: winter-wave 8s linear infinite;
   animation-play-state: var(--winter-play);
 }

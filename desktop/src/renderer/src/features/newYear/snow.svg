@@ -1,20 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 32" preserveAspectRatio="none">
   <defs>
-    <filter id="powder" x="-2%" y="-30%" width="104%" height="160%" color-interpolation-filters="sRGB">
-      <feTurbulence type="fractalNoise" baseFrequency=".56 .84" numOctaves="3" seed="14" result="grain"/>
-      <feDisplacementMap in="SourceGraphic" in2="grain" scale="4.2" xChannelSelector="R" yChannelSelector="G" result="rough"/>
-      <feColorMatrix in="grain" type="saturate" values="0"/>
-      <feComponentTransfer><feFuncA type="linear" slope=".38"/></feComponentTransfer>
-      <feComposite in2="rough" operator="in"/>
-      <feBlend in2="rough" mode="multiply"/>
-    </filter>
     <path id="crystal" d="M0 -5V5M-4.33 -2.5L4.33 2.5M-4.33 2.5L4.33 -2.5M-1.6 -4L0 -2.5L1.6 -4M-1.6 4L0 2.5L1.6 4" fill="none" stroke="#eff9ff" stroke-width="1.1" stroke-linecap="round"/>
   </defs>
-  <g filter="url(#powder)">
-    <path fill="#a9bfd1" d="M2 25Q10 10 34 10L601 10Q631 11 638 24L621 18L612 19L580 16L560 20L534 18L518 19L490 15L448 16L425 14L395 16L354 15L325 18L295 17L277 19L245 16L210 17L180 14L140 15L115 14L92 17L80 16L47 20L36 18L19 19Z"/>
-    <path fill="#e2eef6" d="M3 22Q14 9 35 9Q47 5 64 7Q76 3 97 8Q130 12 168 10Q189 8 214 10Q243 12 265 8Q293 4 315 8Q345 11 363 10Q406 7 430 10Q488 13 509 9Q535 4 547 6Q571 2 601 9Q629 10 637 22L616 16L585 15L563 18L524 16L489 13L444 14L417 12L380 14L333 14L304 16L284 15L271 17L227 13L195 15L159 12L121 13L92 14L54 18L36 15L18 17Z"/>
-    <path fill="#fff" d="M11 16Q27 8 46 8Q74 2 99 8L141 11L109 10L86 13L62 11L42 14L28 12ZM182 11L214 9Q230 13 265 7Q286 3 316 8L365 11L323 10L296 13L257 11L240 14ZM453 12L507 9Q525 4 547 6Q570 1 601 9L623 13L589 11L559 14L541 10L503 13Z"/>
-  </g>
+  <path fill="#a9bfd1" d="M2 25Q10 10 34 10L601 10Q631 11 638 24L621 18L612 19L580 16L560 20L534 18L518 19L490 15L448 16L425 14L395 16L354 15L325 18L295 17L277 19L245 16L210 17L180 14L140 15L115 14L92 17L80 16L47 20L36 18L19 19Z"/>
+  <path fill="#e2eef6" d="M3 22Q14 9 35 9Q47 5 64 7Q76 3 97 8Q130 12 168 10Q189 8 214 10Q243 12 265 8Q293 4 315 8Q345 11 363 10Q406 7 430 10Q488 13 509 9Q535 4 547 6Q571 2 601 9Q629 10 637 22L616 16L585 15L563 18L524 16L489 13L444 14L417 12L380 14L333 14L304 16L284 15L271 17L227 13L195 15L159 12L121 13L92 14L54 18L36 15L18 17Z"/>
+  <path fill="#fff" d="M11 16Q27 8 46 8Q74 2 99 8L141 11L109 10L86 13L62 11L42 14L28 12ZM182 11L214 9Q230 13 265 7Q286 3 316 8L365 11L323 10L296 13L257 11L240 14ZM453 12L507 9Q525 4 547 6Q570 1 601 9L623 13L589 11L559 14L541 10L503 13Z"/>
+  <path fill="#f4faff" fill-opacity=".45" d="M72 15l2-3 2 3zM120 12l2-3 2 3zM184 12l2-3 2 3zM252 12l2-3 2 3zM300 13l2-3 2 3zM356 13l2-3 2 3zM418 13l2-3 2 3zM482 13l2-3 2 3zM552 14l2-3 2 3zM604 14l2-3 2 3z"/>
   <use href="#crystal" transform="translate(72 19) scale(.8)"/>
   <use href="#crystal" transform="translate(300 16) scale(.65)"/>
   <use href="#crystal" transform="translate(552 19)"/>

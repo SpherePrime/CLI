@@ -6,9 +6,19 @@ const angles = [-18, 8, -9, 16, -12, 12]
 export function Garland() {
   const [width, setWidth] = useState(window.innerWidth)
   useEffect(() => {
-    const resize = () => setWidth(window.innerWidth)
+    let frame = 0
+    const resize = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        setWidth(window.innerWidth)
+      })
+    }
     window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
+    return () => {
+      window.removeEventListener('resize', resize)
+      if (frame) cancelAnimationFrame(frame)
+    }
   }, [])
   const available = width - 46
   const spans = Math.max(1, Math.round(available / 265))
@@ -21,6 +31,11 @@ export function Garland() {
           <stop offset=".55" stopColor="white" stopOpacity="0" />
           <stop offset="1" stopColor="#501c2b" stopOpacity=".32" />
         </linearGradient>
+        <radialGradient id="winter-halo">
+          <stop stopColor="currentColor" stopOpacity=".42" />
+          <stop offset=".55" stopColor="currentColor" stopOpacity=".16" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
         <path id="winter-bulb" d="M-2 2C-6 7 -3.4 12 0 12C3.4 12 6 7 2 2Z" />
       </defs>
       {Array.from({ length: spans }, (_, group) => (
@@ -36,6 +51,7 @@ export function Garland() {
                 <rect x="-2.6" y="-.5" width="5.2" height="4" rx="1" fill="#957649" />
                 <path d="M-2 1H2" stroke="#e3be80" />
                 <g className="winter-lamp" style={{ animationDelay: `${-8 + (number % 18) * 8 / 18}s` }}>
+                  <circle cy="7" r="11" fill="url(#winter-halo)" />
                   <use href="#winter-bulb" fill="currentColor" />
                   <use href="#winter-bulb" fill="url(#winter-glass)" />
                   <path d="M-1.6 6Q-2.1 8 -1 9" stroke="#fffde6" strokeWidth="1.4" strokeLinecap="round" />

@@ -3,6 +3,7 @@ package primeai
 import (
 	"cmp"
 	"context"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -65,11 +66,23 @@ type Provider struct {
 	client *Client
 }
 
+// newProviderHTTPClient bounds only connection setup and response headers, not
+// the response body: chat completions stream over SSE and a long turn can
+// legitimately stay open for many minutes. A total client timeout would abort
+// it mid-stream; idle detection is handled by the agent request timeout.
+func newProviderHTTPClient() *http.Client {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext
+	transport.TLSHandshakeTimeout = 15 * time.Second
+	transport.ResponseHeaderTimeout = 10 * time.Minute
+	return &http.Client{Transport: transport}
+}
+
 func NewProvider(opts ...ProviderOption) (fantasy.Provider, error) {
 	cfg := providerConfig{
 		baseURL:      BaseURL,
 		accountToken: DefaultAccountToken,
-		httpClient:   &http.Client{Timeout: 5 * time.Minute},
+		httpClient:   newProviderHTTPClient(),
 		limits:       defaultLimitsStore,
 	}
 	for _, opt := range opts {

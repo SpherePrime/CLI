@@ -389,6 +389,20 @@ func TestMapPublicModels_PreservesArbitraryCapabilitiesAndAutoContext(t *testing
 	require.Equal(t, "medium", models[1].DefaultReasoningEffort)
 }
 
+func TestNewProvider_DefaultClientHasNoTotalTimeout(t *testing.T) {
+	t.Parallel()
+
+	prov, err := NewProvider()
+	require.NoError(t, err)
+	p := prov.(*Provider)
+	require.NotNil(t, p.client)
+	require.NotNil(t, p.client.httpClient)
+	require.Zero(t, p.client.httpClient.Timeout, "streaming chat responses must not be cut off by a total client timeout")
+	transport, ok := p.client.httpClient.Transport.(*http.Transport)
+	require.True(t, ok, "default provider transport should be an *http.Transport")
+	require.Positive(t, transport.ResponseHeaderTimeout)
+}
+
 func TestNormalizeBaseURL_StripsSuffixes(t *testing.T) {
 	t.Parallel()
 
