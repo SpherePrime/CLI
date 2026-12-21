@@ -23,29 +23,23 @@ func summaryTranscriptBudget(model Model, systemPromptPrefix, promptText string)
 	if contextWindow <= 0 {
 		contextWindow = 200_000
 	}
-	reserve := int64(model.CatwalkCfg.DefaultMaxTokens)
-	if reserve <= 0 {
-		reserve = 8192
+	reserve := contextWindow * 15 / 100
+	if contextWindow >= 32000 {
+		reserve = max(reserve, 16000)
 	}
-	if reserve > 32_000 {
-		reserve = 32_000
-	}
-	overhead := int64(len(summaryPrompt)) + approxTokenCount(systemPromptPrefix) + approxTokenCount(promptText)
-	budget := contextWindow*8/10 - reserve - overhead
-	if budget < 2000 {
-		budget = 2000
-	}
-	return budget
+	overhead := approxTokenCount(string(summaryPrompt)) + approxTokenCount(systemPromptPrefix) + approxTokenCount(promptText) + approxTokenCount(emptySummaryNudgePrompt)
+	return max(1, contextWindow-reserve-overhead)
 }
 
-// fitSummaryTranscript keeps the history verbatim when it fits the summary
-// model's budget and otherwise sends a flattened, progressively shortened
-// transcript (oldest exchanges lose detail first; the newest exchange is kept).
 func fitSummaryTranscript(messages []fantasy.Message, budget int64, preserve int) []fantasy.Message {
 	if budget <= 0 || estimateMessageTokens(messages) <= budget {
 		return messages
 	}
 
+	return flattenSummaryTranscript(messages, budget, preserve)
+}
+
+func flattenSummaryTranscript(messages []fantasy.Message, budget int64, preserve int) []fantasy.Message {
 	var lead []fantasy.Message
 	rest := messages
 	for len(rest) > 0 && rest[0].Role == fantasy.MessageRoleSystem {
@@ -60,7 +54,7 @@ func fitSummaryTranscript(messages []fantasy.Message, budget int64, preserve int
 		rest = rest[preserve:]
 	}
 	if len(rest) == 0 {
-		return messages
+		return nil
 	}
 
 	var groups [][]fantasy.Message
@@ -88,7 +82,7 @@ func fitSummaryTranscript(messages []fantasy.Message, budget int64, preserve int
 		}
 	}
 	if len(renders) == 0 {
-		return messages
+		return nil
 	}
 
 	note := func(omitted int) string {
@@ -139,10 +133,8 @@ func fitSummaryTranscript(messages []fantasy.Message, budget int64, preserve int
 		}
 		parts = append(parts, text)
 	}
-	for total > room && len(parts) > 1 {
-		total -= size(parts[0]) + approxTokenCount(note(len(renders)))
-		parts = parts[1:]
-		omitted++
+	if total > room {
+		return nil
 	}
 	text := strings.Join(parts, "\n\n")
 

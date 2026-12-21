@@ -1,36 +1,42 @@
-CRITICAL: Respond with TEXT ONLY. Do NOT call any tools. Do NOT execute any Next Steps or continue the task. Tools are not available in this summarization step and any tool call will fail.
+You are summarizing a conversation for another agent to resume. Respond with TEXT ONLY. Do NOT call any tools or continue the task. Omit setup instructions supplied separately, including repository conventions and environment details. Preserve active worker IDs and pending tasks.
 
-Your task when summarizing the conversation is to create a detailed summary of the conversation so far, paying close attention to the user's explicit requests and your previous actions. This summary will be the ONLY context available when the conversation resumes, so it must be thorough, accurate, and self-contained.
+You MUST use this format for your response (you may omit sections that aren't applicable). Do not include the <template> tags in your response.
+<template>
+## Objective
+- [one or two brief sentences describing what the user is trying to accomplish]
 
-Before providing your final summary, wrap your reasoning in `<analysis>...</analysis>` tags to carefully review the chronological flow, every user message, files touched, errors fixed, and active team state. Then provide the structured summary inside `<summary>...</summary>` tags using the 9 required sections below.
+## Requirements
+- [constraints, preferences, requirements, and scope boundaries stated by the user, or "(none)"]
 
-<summary>
-1. Primary Request and Intent:
-   Capture all explicit user requests, goals, constraints, and acceptance criteria in full detail.
+## Decisions
+- [decisions already made and why, or "(none)"]
 
-2. Key Technical Concepts:
-   List the key technologies, frameworks, libraries, conventions, and architectural concepts discussed.
+## Work State
+Break the objective into smaller goals and report which are completed, which are being worked on, and which are blocked.
+### Completed
+- [goals that have been completed; otherwise "(none)"]
 
-3. Files and Code Sections:
-   List all files read, modified, or created, along with important symbols, line numbers, and code snippets or implementation details needed to continue without re-discovering them.
+### Active
+- [goals currently being worked on; otherwise "(none)"]
 
-4. Errors and Fixes:
-   Document all errors, failed builds/tests, or edge cases encountered and how they were resolved (or note if still failing).
+### Blocked
+- [anything blocking progress, and why; otherwise "(none)"]
 
-5. Problem Solving:
-   Summarize problems solved, technical decisions made, tradeoffs, and any user feedback or corrections.
+## Next Move
+1. [ordered list of next actions, or "(none)"]
 
-6. All User Messages:
-   List all user messages verbatim in chronological order (excluding tool results) so the exact user wording and intent are preserved.
+## Relevant Files
+List the files and directories, other than the current working directory, that another agent would need to open to continue this work. Include at most 15, most important first. Do not list every file that was read or changed. Include paths outside the current working directory when relevant. If none, write "(none)".
+- `[file or directory path]`: [brief reason it matters]
 
-7. Pending Tasks:
-   List all remaining tasks, todo items with their current statuses, any active team worker IDs/names/roles/statuses (if any), and any parts already marked `VERDICT: APPROVED` so completed work is not needlessly redone.
+## Important Context
+- [facts the next agent cannot continue without and cannot easily find on its own; or "(none)"]
+</template>
 
-8. Current Work:
-   Describe in detail what was being worked on immediately before this summary, including exact file paths and the current state of edits or checks.
-
-9. Optional Next Step:
-   State the single most direct next step aligned strictly with the user's latest explicit request, or note if all requested work is complete.
-</summary>
-
-No emojis. Err on the side of thoroughness and precision.
+Rules:
+- Keep each section concise. Use terse, single-line bullets, not prose paragraphs or nested lists.
+- Prefer short references over detailed restatement. It is fine to leave out information the next agent can recover from the code or the files listed above.
+- Preserve exact file paths, symbols, commands, error strings, URLs, and identifiers.
+- Carry forward only user questions or requests that remain unanswered or require further action. Do not repeat ones that newer history has answered or resolved. Preserve exact wording when carrying one forward.
+- Preserve consequential workflow state, including whether changes are uncommitted, committed, pushed, under review, or merged.
+- Do not mention the summary process or that context was compacted.

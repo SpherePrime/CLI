@@ -54,7 +54,7 @@ import (
 const (
 	DefaultSessionName = "Новый чат"
 
-	emptySummaryNudgePrompt = "The previous response produced no summary text. Do not call tools or continue the task. Return only the structured summary text using the required sections."
+	emptySummaryNudgePrompt = "The previous response did not fill in the required summary template. Do not call tools or continue the task. Return only the structured summary text using the required sections."
 )
 
 // ErrNothingToSummarize is returned by Summarize when a session already has a
@@ -217,8 +217,9 @@ type sessionAgent struct {
 	// step. Zero takes the fantasy default.
 	maxParallelTools int
 
-	messageQueue   *csync.Map[string, []SessionAgentCall]
-	activeRequests *csync.Map[string, *activeCancel]
+	messageQueue     *csync.Map[string, []SessionAgentCall]
+	activeRequests   *csync.Map[string, *activeCancel]
+	pendingSummaries *csync.Map[string, *pendingSummary]
 
 	// dispatchMu holds a per-session mutex that serializes the
 	// accepted -> (cancel-on-entry | queued | active) transition in
@@ -283,8 +284,6 @@ type SessionAgentOptions struct {
 	// config default.
 	MaxParallelTools int
 
-	// DataDir is the directory for per-session data files. Used for
-	// writing context summary files before summarization.
 	DataDir string
 }
 
@@ -312,6 +311,7 @@ func NewSessionAgent(
 		maxParallelTools:     opts.MaxParallelTools,
 		messageQueue:         csync.NewMap[string, []SessionAgentCall](),
 		activeRequests:       csync.NewMap[string, *activeCancel](),
+		pendingSummaries:     csync.NewMap[string, *pendingSummary](),
 		dispatchMu:           csync.NewMap[string, *sync.Mutex](),
 		acceptedRuns:         csync.NewMap[string, int](),
 		acceptedHandles:      csync.NewMap[string, []*AcceptedRun](),
@@ -880,6 +880,27 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		return nil, fmt.Errorf("failed to get session messages: %w", err)
 	}
 
+	if a.compactBeforePrompt(largeModel, currentSession, msgs, call) {
+		if err := a.compactRun(genCtx, call, largeModel, promptPrefix, orch); err != nil {
+			cleanup, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer stop()
+			if _, saveErr := a.createUserMessage(cleanup, call); saveErr != nil {
+				err = errors.Join(err, saveErr)
+			} else {
+				markRunAccepted(ctx)
+			}
+			a.publishRunComplete(cleanup, call, notify.RunComplete{SessionID: call.SessionID, RunID: call.RunID, Error: err.Error(), Cancelled: errors.Is(err, context.Canceled)})
+			return nil, err
+		}
+		currentSession, err = a.sessions.Get(genCtx, call.SessionID)
+		if err != nil {
+			return nil, err
+		}
+		msgs, err = a.getSessionMessages(genCtx, currentSession)
+		if err != nil {
+			return nil, err
+		}
+	}
 	needsTitle := !hasUserTextMessage(msgs) || IsDefaultSessionTitle(currentSession.Title)
 
 	if len(currentSession.Todos) > 0 && !call.KeepTodos {
@@ -1003,6 +1024,10 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 
 	var stepMessages []fantasy.Message
 	var stepToolTokens int64
+	var cycleStart int64
+	if currentSession.SummaryMessageID != "" && len(msgs) > 0 {
+		cycleStart = approxTokenCount(msgs[0].Content().Text) + a.estimateBaseContextTokens()
+	}
 	var shouldSummarize bool
 	var stoppedForRepeatedCalls bool
 	currentStepModel := largeModel
@@ -1015,7 +1040,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		maxOutputTokens = &call.MaxOutputTokens
 	}
 	stopWhen := []fantasy.StopCondition{
-		func(_ []fantasy.StepResult) bool {
+		func(steps []fantasy.StepResult) bool {
 			if a.disableAutoSummarize {
 				return false
 			}
@@ -1026,24 +1051,23 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			if tokens <= 0 {
 				tokens = currentSession.CompletionTokens + currentSession.PromptTokens
 			}
-			shouldTriggerForModel := func(m Model) bool {
-				cw := int64(m.CatwalkCfg.ContextWindow)
-				if cw <= 0 {
-					return false
-				}
-				percent := a.autoSummarizePercent
-				if m.ModelCfg.AutoSummarizePercent > 0 {
-					percent = m.ModelCfg.AutoSummarizePercent
-				}
-				return shouldAutoSummarize(cw, percent, tokens)
+			if currentAssistant == nil || currentAssistant.FinishReason() != message.FinishReasonToolUse {
+				return false
 			}
-			if shouldTriggerForModel(activeModel) {
+			if len(steps) > 0 {
+				for _, tool := range steps[len(steps)-1].Content.ToolResults() {
+					if !tool.ProviderExecuted {
+						tokens += estimateToolResultContentTokens(tool.ToolCallID, tool.ToolName, tool.Result)
+					}
+				}
+			}
+			if a.compactionDue(activeModel, tokens) {
 				shouldSummarize = true
 				return true
 			}
 			if orch != nil {
 				nextModel := orch.currentRoleConfig().Model
-				if shouldTriggerForModel(nextModel) {
+				if a.compactionDue(nextModel, tokens) {
 					shouldSummarize = true
 					return true
 				}
@@ -1499,12 +1523,13 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			if orch != nil {
 				orch.onStepFinish(stepPhase, stepModel, stepResult, sanitizedToolCalls)
 			}
-			if a.dataDir != "" {
-				if stepErr := appendStepToContextSummary(a.dataDir, call.SessionID, stepResult.Messages); stepErr != nil {
-					slog.Warn("Failed to append step to context summary file", "error", stepErr, "session_id", call.SessionID)
-				}
+			if err := a.messages.Update(genCtx, *currentAssistant); err != nil {
+				return err
 			}
-			return a.messages.Update(genCtx, *currentAssistant)
+			if orch == nil && (finishReason == message.FinishReasonEndTurn || (finishReason == message.FinishReasonToolUse && !a.compactionDue(stepModel, currentSession.ContextTokens))) {
+				a.prepareSummary(genCtx, call, currentSession, stepModel, promptPrefix, currentAssistant.ID, stepMessages, cycleStart)
+			}
+			return nil
 		},
 		StopWhen: stopWhen,
 	})
@@ -1637,17 +1662,8 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	}
 
 	if shouldSummarize {
-		a.activeRequests.CompareAndDelete(call.SessionID, ac)
-		summarizeCtx := genCtx
-		summarizeOpts := call.ProviderOptions
-		summarizeAuthRefresh := call.OnAuthRefresh
-		if orch != nil {
-			summarizeCtx = withSummarizeModel(genCtx, orch.cfg.Planner.Model, orch.cfg.Planner.SystemPromptPrefix)
-			summarizeOpts = orch.cfg.Planner.ProviderOptions
-			summarizeAuthRefresh = orch.cfg.Planner.OnAuthRefresh
-		}
-		if summarizeErr := a.Summarize(summarizeCtx, call.SessionID, summarizeOpts, summarizeAuthRefresh); summarizeErr != nil {
-			return nil, summarizeErr
+		if err := a.compactRun(genCtx, call, largeModel, promptPrefix, orch); err != nil {
+			return nil, err
 		}
 		if currentAssistant != nil && len(currentAssistant.ToolCalls()) > 0 {
 			qmu := a.sessionMu(call.SessionID)
@@ -1656,7 +1672,9 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			if !ok {
 				existing = []SessionAgentCall{}
 			}
-			call.Prompt = fmt.Sprintf("The previous session was interrupted because it got too long, the initial user request was: `%s`", call.Prompt)
+			call.Prompt = "Continue the active task from the checkpoint and recent context."
+			call.HiddenUserMessage = true
+			call.Attachments = nil
 			call.KeepTodos = true
 			call.steeringCalls = steeringCalls
 			existing = append(existing, call)
@@ -1788,231 +1806,6 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		a.publishRunComplete(ctx, call, complete)
 	}
 	return a.Run(ctx, firstQueuedMessage)
-}
-
-func (a *sessionAgent) Summarize(ctx context.Context, sessionID string, opts fantasy.ProviderOptions, onAuthRefresh func(context.Context, *fantasy.ProviderError) error) error {
-	sessMu := a.sessionMu(sessionID)
-	sessMu.Lock()
-	if a.IsSessionBusy(sessionID) {
-		sessMu.Unlock()
-		return ErrSessionBusy
-	}
-	genCtx, cancel := context.WithCancel(ctx)
-	ac := &activeCancel{cancel: cancel, done: make(chan struct{})}
-	a.activeRequests.Set(sessionID, ac)
-	sessMu.Unlock()
-
-	defer close(ac.done)
-	defer a.activeRequests.CompareAndDelete(sessionID, ac)
-	defer cancel()
-	defer func() {
-		flushCtx, flushCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		defer flushCancel()
-		if flushErr := a.messages.FlushAll(flushCtx); flushErr != nil {
-			slog.Error("Failed to flush pending message updates after summarize", "error", flushErr)
-		}
-	}()
-
-	summaryModel := a.largeModel.Get()
-	systemPromptPrefix := a.systemPromptPrefix.Get()
-	_, _, hasSummaryOverride := summarizeModelFromContext(ctx)
-	if overrideModel, overridePrefix, ok := summarizeModelFromContext(ctx); ok {
-		summaryModel = overrideModel
-		systemPromptPrefix = overridePrefix
-	}
-
-	currentSession, err := a.sessions.Get(ctx, sessionID)
-	if err != nil {
-		return fmt.Errorf("failed to get session: %w", err)
-	}
-	msgs, err := a.getSessionMessages(ctx, currentSession)
-	if err != nil {
-		return err
-	}
-	if currentSession.SummaryMessageID != "" && len(msgs) <= 1 {
-		return ErrNothingToSummarize
-	}
-	if len(msgs) == 0 {
-		return nil
-	}
-
-	compacted := currentSession.SummaryMessageID != ""
-	aiMsgs, _ := a.prepareSessionPrompt(msgs, summaryModel.CatwalkCfg.SupportsImages, preparePromptOptions{
-		hasTodos:  len(currentSession.Todos) > 0,
-		compacted: compacted,
-	})
-
-	appendTodosToContextSummary(a.dataDir, sessionID, currentSession.Todos)
-	summaryMsgs := readSessionContextSummaryMessages(a.dataDir, sessionID, aiMsgs)
-	preserveSummaryLead := 0
-	if compacted && len(msgs) > 0 && msgs[0].ID == currentSession.SummaryMessageID {
-		if fileSummary, readErr := readSessionContextSummary(a.dataDir, sessionID); readErr == nil && fileSummary != "" {
-			summaryMsgs = append(msgs[0].ToAIMessage(), summaryMsgs...)
-			preserveSummaryLead = 1
-		}
-	}
-	summaryMsgs = sanitizeMessagesForModel(summaryMsgs, collectHistoryAssistantModels(msgs), summaryModel)
-	summaryPromptText := buildSummaryPromptWithOptions(currentSession.Todos, compacted)
-	summaryMsgs = fitSummaryTranscript(summaryMsgs, summaryTranscriptBudget(summaryModel, systemPromptPrefix, summaryPromptText), preserveSummaryLead)
-
-	agent := fantasy.NewAgent(
-		summaryModel.Model,
-		fantasy.WithSystemPrompt(string(summaryPrompt)),
-		fantasy.WithUserAgent(userAgent),
-	)
-	summaryMessage, err := a.messages.Create(ctx, sessionID, message.CreateMessageParams{
-		Role:             message.Assistant,
-		Model:            summaryModel.ModelCfg.Model,
-		Provider:         summaryModel.ModelCfg.Provider,
-		IsSummaryMessage: true,
-	})
-	if err != nil {
-		return err
-	}
-
-	streamSummarize := func(promptText string) (*fantasy.AgentResult, error) {
-		return agent.Stream(genCtx, fantasy.AgentStreamCall{
-			Prompt:          promptText,
-			Messages:        summaryMsgs,
-			Headers:         sessionHeaders(sessionID),
-			ProviderOptions: opts,
-			OnAuthRefresh:   onAuthRefresh,
-			ModelProvider: func() fantasy.LanguageModel {
-				if hasSummaryOverride {
-					return summaryModel.Model
-				}
-				return a.largeModel.Get().Model
-			},
-			PrepareStep: func(callContext context.Context, options fantasy.PrepareStepFunctionOptions) (_ context.Context, prepared fantasy.PrepareStepResult, err error) {
-				prepared.Messages = options.Messages
-				if systemPromptPrefix != "" {
-					prepared.Messages = append([]fantasy.Message{fantasy.NewSystemMessage(systemPromptPrefix)}, prepared.Messages...)
-				}
-				return callContext, prepared, nil
-			},
-			OnReasoningDelta: func(id string, text string) error {
-				summaryMessage.AppendReasoningContent(text)
-				return a.messages.Update(genCtx, summaryMessage)
-			},
-			OnReasoningEnd: func(id string, reasoning fantasy.ReasoningContent) error {
-				// Handle anthropic signature.
-				if anthropicData, ok := reasoning.ProviderMetadata["anthropic"]; ok {
-					if signature, ok := anthropicData.(*anthropic.ReasoningOptionMetadata); ok && signature.Signature != "" {
-						summaryMessage.AppendReasoningSignature(signature.Signature)
-					}
-				}
-				summaryMessage.FinishThinking()
-				return a.messages.Update(genCtx, summaryMessage)
-			},
-			OnTextDelta: func(id, text string) error {
-				summaryMessage.AppendContent(text)
-				return a.messages.Update(genCtx, summaryMessage)
-			},
-		})
-	}
-
-	resp, err := streamSummarize(summaryPromptText)
-	if err == nil && strings.TrimSpace(summaryMessage.Content().Text) == "" {
-		slog.Warn("Summarization produced empty summary text, retrying with explicit nudge", "session_id", sessionID)
-		summaryMessage.ResetStreamedContent()
-		if updateErr := a.messages.Update(genCtx, summaryMessage); updateErr != nil {
-			slog.Warn("Failed to reset summary message before retry", "error", updateErr, "session_id", sessionID)
-		}
-		resp, err = streamSummarize(emptySummaryNudgePrompt)
-	}
-	if err != nil {
-		isCancelErr := errors.Is(err, context.Canceled)
-		if isCancelErr {
-			// User cancelled summarize we need to remove the summary message.
-			deleteErr := a.messages.Delete(ctx, summaryMessage.ID)
-			return deleteErr
-		}
-		// Mark the summary message as finished with an error so the UI
-		// stops spinning.
-		summaryMessage.FinishThinking()
-		summaryMessage.AddFinish(message.FinishReasonError, "Summarization Error", err.Error())
-		if updateErr := a.messages.Update(ctx, summaryMessage); updateErr != nil {
-			return updateErr
-		}
-		return err
-	}
-
-	if strings.TrimSpace(summaryMessage.Content().Text) == "" {
-		emptyErr := errors.New("model returned an empty summary")
-		summaryMessage.FinishThinking()
-		summaryMessage.AddFinish(message.FinishReasonError, "Summarization Error", "Model returned an empty summary")
-		if updateErr := a.messages.Update(ctx, summaryMessage); updateErr != nil {
-			return updateErr
-		}
-		return emptyErr
-	}
-
-	summaryMessage.AddFinish(message.FinishReasonEndTurn, "", "")
-	err = a.messages.Update(genCtx, summaryMessage)
-	if err != nil {
-		return err
-	}
-
-	var openrouterCost *float64
-	for _, step := range resp.Steps {
-		stepCost := a.openrouterCost(step.ProviderMetadata)
-		if stepCost != nil {
-			newCost := *stepCost
-			if openrouterCost != nil {
-				newCost += *openrouterCost
-			}
-			openrouterCost = &newCost
-		}
-		extractHyperCredits(step.ProviderMetadata)
-	}
-
-	a.updateSessionUsage(summaryModel, &currentSession, resp.TotalUsage, openrouterCost, false)
-
-	// Just in case, get just the last usage info.
-	usage := resp.Response.Usage
-	if a.preparedViews != nil {
-		a.preparedViews.Del(sessionID)
-	}
-	if a.contextCalibrations != nil {
-		a.contextCalibrations.Del(sessionID)
-	}
-	summaryTokens := approxTokenCount(summaryMessage.Content().Text)
-	if summaryTokens == 0 {
-		summaryTokens = summaryCompletionTokens(usage, summaryMessage)
-	}
-	basePromptTokens := a.estimateBaseContextTokens()
-	currentSession.SummaryMessageID = summaryMessage.ID
-	currentSession.PromptTokens = basePromptTokens
-	currentSession.CompletionTokens = summaryTokens
-	currentSession.ContextTokens = basePromptTokens + summaryTokens
-	currentSession.EstimatedUsage = true
-	_, err = a.sessions.Save(genCtx, currentSession)
-	if err != nil {
-		return err
-	}
-	if a.dataDir != "" {
-		deleteSessionContextSummary(a.dataDir, sessionID)
-	}
-
-	sessMu.Lock()
-	a.activeRequests.CompareAndDelete(sessionID, ac)
-	cancel()
-
-	queuedMessages, ok := a.messageQueue.Get(sessionID)
-	if !ok || len(queuedMessages) == 0 {
-		sessMu.Unlock()
-		return nil
-	}
-	firstQueuedMessage := queuedMessages[0]
-	if len(queuedMessages) == 1 {
-		a.messageQueue.Del(sessionID)
-	} else {
-		a.messageQueue.Set(sessionID, queuedMessages[1:])
-	}
-	firstQueuedMessage.Accepted = a.BeginAccepted(sessionID)
-	sessMu.Unlock()
-	_, qErr := a.Run(ctx, firstQueuedMessage)
-	return qErr
 }
 
 func (a *sessionAgent) getCacheControlOptions() fantasy.ProviderOptions {
@@ -2308,8 +2101,6 @@ func (a *sessionAgent) materializeSessionAttachments(sessionID string, attachmen
 	return out
 }
 
-const maxContextSummaryBytes = 256 << 10
-
 func sanitizeSessionIDForFile(sessionID string) string {
 	return strings.Map(func(r rune) rune {
 		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '-' || r == '_' {
@@ -2324,120 +2115,12 @@ func contextSummaryFilePath(dataDir, sessionID string) string {
 	return filepath.Join(dataDir, "summaries", safeID+".md")
 }
 
-func appendStepToContextSummary(dataDir, sessionID string, msgs []fantasy.Message) error {
-	if dataDir == "" || len(msgs) == 0 {
-		return nil
-	}
-	summaryDir := filepath.Join(dataDir, "summaries")
-	if err := os.MkdirAll(summaryDir, 0o755); err != nil {
-		return err
-	}
-	filePath := contextSummaryFilePath(dataDir, sessionID)
-
-	existing, err := os.ReadFile(filePath)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-
-	var sb strings.Builder
-	if len(existing) == 0 {
-		sb.WriteString("# Conversation Context Summary\n\n")
-		sb.WriteString("## Key Conversation Points\n\n")
-	}
-
-	for _, m := range msgs {
-		roleLabel := string(m.Role)
-		for _, part := range m.Content {
-			if p, ok := fantasy.AsMessagePart[fantasy.TextPart](part); ok && p.Text != "" {
-				sb.WriteString(fmt.Sprintf("- **%s**: %s\n\n", roleLabel, truncateString(p.Text, maxContextSummaryBytes/4)))
-				continue
-			}
-			if p, ok := fantasy.AsMessagePart[fantasy.ToolCallPart](part); ok {
-				sb.WriteString(fmt.Sprintf("- **%s (tool call)**: %s\n  Input: %s\n\n", roleLabel, p.ToolName, truncateString(p.Input, maxContextSummaryBytes/8)))
-				continue
-			}
-			if p, ok := fantasy.AsMessagePart[fantasy.ToolResultPart](part); ok {
-				outputText := fmt.Sprintf("%v", p.Output)
-				if textOut, ok2 := fantasy.AsToolResultOutputType[fantasy.ToolResultOutputContentText](p.Output); ok2 {
-					outputText = textOut.Text
-				}
-				sb.WriteString(fmt.Sprintf("- **%s (tool result)**: %s\n  Output: %s\n\n", roleLabel, p.ToolCallID, truncateString(outputText, maxContextSummaryBytes/8)))
-			}
-		}
-	}
-
-	data := append(existing, []byte(sb.String())...)
-	if len(data) > maxContextSummaryBytes {
-		data = data[len(data)-maxContextSummaryBytes:]
-	}
-
-	return os.WriteFile(filePath, data, 0o644)
-}
-
-func truncateString(s string, maxBytes int) string {
-	if len(s) <= maxBytes {
-		return s
-	}
-	return s[:maxBytes] + "...(truncated)"
-}
-
-func readSessionContextSummary(dataDir, sessionID string) (string, error) {
-	if dataDir == "" {
-		return "", fmt.Errorf("dataDir is empty")
-	}
-	filePath := contextSummaryFilePath(dataDir, sessionID)
-	data, err := os.ReadFile(filePath)
-	if err != nil {
-		return "", err
-	}
-	return string(data), nil
-}
-
-func readSessionContextSummaryMessages(dataDir, sessionID string, fallback []fantasy.Message) []fantasy.Message {
-	summary, err := readSessionContextSummary(dataDir, sessionID)
-	if err != nil || summary == "" {
-		return fallback
-	}
-	return []fantasy.Message{
-		fantasy.NewUserMessage(summary),
-	}
-}
-
 func deleteSessionContextSummary(dataDir, sessionID string) {
 	if dataDir == "" {
 		return
 	}
 	filePath := contextSummaryFilePath(dataDir, sessionID)
 	os.Remove(filePath)
-}
-
-func appendTodosToContextSummary(dataDir, sessionID string, todos []session.Todo) {
-	if dataDir == "" || len(todos) == 0 {
-		return
-	}
-	summaryDir := filepath.Join(dataDir, "summaries")
-	if err := os.MkdirAll(summaryDir, 0o755); err != nil {
-		slog.Warn("Failed to create summaries dir for todos", "error", err)
-		return
-	}
-	filePath := contextSummaryFilePath(dataDir, sessionID)
-
-	var sb strings.Builder
-	sb.WriteString("\n## Current Todo List at Context Compaction\n\n")
-	for _, t := range todos {
-		fmt.Fprintf(&sb, "- [%s] %s\n", t.Status, t.Content)
-	}
-	sb.WriteString("\nRecreate this todo list with the `todos` tool in the new context and continue from these statuses.\n")
-
-	f, err := os.OpenFile(filePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		slog.Warn("Failed to append todos to context summary", "error", err)
-		return
-	}
-	defer f.Close()
-	if _, err := f.WriteString(sb.String()); err != nil {
-		slog.Warn("Failed to append todos to context summary", "error", err)
-	}
 }
 
 // toolResultsForCalls builds the tool message that must immediately follow
@@ -2874,6 +2557,7 @@ func (a *sessionAgent) Cancel(sessionID string) {
 		slog.Debug("Request cancellation initiated", "session_id", sessionID)
 		ac.cancel()
 	}
+	a.dropSummary(sessionID)
 
 	// Record a pending cancel only when a dispatched-but-not-yet-active
 	// run exists. This catches runs still in the goroutine scheduler or
@@ -2935,6 +2619,11 @@ func (a *sessionAgent) ClearQueue(sessionID string) {
 }
 
 func (a *sessionAgent) CancelAll() {
+	if a.pendingSummaries != nil {
+		for id := range a.pendingSummaries.Seq2() {
+			a.dropSummary(id)
+		}
+	}
 	sessionIDs := make(map[string]struct{})
 	for sid := range a.activeRequests.Seq2() {
 		sessionIDs[sid] = struct{}{}
@@ -3201,9 +2890,9 @@ func buildSummaryPrompt(todos []session.Todo) string {
 func buildSummaryPromptWithOptions(todos []session.Todo, compacted bool) string {
 	var sb strings.Builder
 	if compacted {
-		sb.WriteString("The first message above is an existing summary checkpoint of earlier conversation history, followed by newer messages. Update and consolidate that checkpoint to incorporate the newer conversation turns. DO NOT execute any Next Steps, DO NOT continue the task, and DO NOT call tools. Return ONLY the updated Markdown summary text.")
+		sb.WriteString("Update the existing summary checkpoint into one consolidated summary. Newer history takes precedence. Remove resolved questions and stale details. Reconcile Work State and Next Move. Return only the required Markdown sections without wrapper tags.")
 	} else {
-		sb.WriteString("Provide a detailed summary of our conversation above. DO NOT execute any Next Steps, DO NOT continue the task, and DO NOT call tools. Return ONLY the Markdown summary text.")
+		sb.WriteString("Summarize the conversation above for another agent to resume. Return only the required Markdown sections. Do not continue the task or call tools.")
 	}
 	if len(todos) > 0 {
 		sb.WriteString("\n\n## Current Todo List\n\n")

@@ -19,6 +19,10 @@ func autoContinueEnabled(cfg *config.Config, ctx context.Context, err error, att
 	if err == nil || ctx.Err() != nil || errors.Is(err, context.Canceled) {
 		return false
 	}
+	var failed *compactionFailure
+	if errors.As(err, &failed) || isContextOverflowError(err) || errors.Is(err, ErrNothingToSummarize) {
+		return false
+	}
 	if cfg == nil || cfg.Options == nil || !cfg.Options.AutoContinue {
 		return false
 	}

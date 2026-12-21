@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
-	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/internal/session"
+	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
+	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 
 	_ "github.com/SpherePrime/CLI/vendordeps/joho/godotenv/autoload"
@@ -932,64 +932,12 @@ func TestProviderRetryLogFields(t *testing.T) {
 	})
 }
 
-func TestAppendStepToContextSummary_CreatesFileWithKeyPoints(t *testing.T) {
-	tmpDir := t.TempDir()
-	sessionID := "test-session"
-
-	msgs := []fantasy.Message{
-		fantasy.NewUserMessage("user prompt one"),
-		{Role: fantasy.MessageRoleAssistant, Content: []fantasy.MessagePart{
-			fantasy.TextPart{Text: "assistant response one"},
-			fantasy.ToolCallPart{ToolCallID: "call-1", ToolName: "edit", Input: `{"file":"auth.go"}`},
-		}},
+func appendStepToContextSummary(dataDir, sessionID string, msgs []fantasy.Message) error {
+	path := contextSummaryFilePath(dataDir, sessionID)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		return err
 	}
-
-	err := appendStepToContextSummary(tmpDir, sessionID, msgs)
-	require.NoError(t, err)
-
-	filePath := contextSummaryFilePath(tmpDir, sessionID)
-	data, err := os.ReadFile(filePath)
-	require.NoError(t, err)
-	summary := string(data)
-	require.Contains(t, summary, "# Conversation Context Summary")
-	require.Contains(t, summary, "user prompt one")
-	require.Contains(t, summary, "assistant response one")
-	require.Contains(t, summary, "tool call")
-
-	err = appendStepToContextSummary(tmpDir, sessionID, []fantasy.Message{
-		fantasy.NewUserMessage("user prompt two"),
-	})
-	require.NoError(t, err)
-	data, err = os.ReadFile(filePath)
-	require.NoError(t, err)
-	require.Contains(t, string(data), "user prompt one")
-	require.Contains(t, string(data), "user prompt two")
-}
-
-func TestReadSessionContextSummaryMessages_ReturnsSingleMessage(t *testing.T) {
-	tmpDir := t.TempDir()
-	sessionID := "test-session-2"
-
-	require.NoError(t, appendStepToContextSummary(tmpDir, sessionID, []fantasy.Message{
-		fantasy.NewUserMessage("hello world"),
-	}))
-
-	result := readSessionContextSummaryMessages(tmpDir, sessionID, nil)
-	require.Len(t, result, 1)
-	require.Equal(t, fantasy.MessageRoleUser, result[0].Role)
-	text, ok := fantasy.AsMessagePart[fantasy.TextPart](result[0].Content[0])
-	require.True(t, ok)
-	require.Contains(t, text.Text, "hello world")
-	require.Contains(t, text.Text, "# Conversation Context Summary")
-}
-
-func TestReadSessionContextSummaryMessages_FallbackOnMissingFile(t *testing.T) {
-	aiMsgs := []fantasy.Message{
-		fantasy.NewUserMessage("original prompt"),
-	}
-
-	result := readSessionContextSummaryMessages(t.TempDir(), "test-session-3", aiMsgs)
-	require.Equal(t, aiMsgs, result)
+	return os.WriteFile(path, []byte(transcriptText(msgs[0])), 0600)
 }
 
 func TestDeleteSessionContextSummary_RemovesFile(t *testing.T) {
@@ -1013,36 +961,13 @@ func TestSanitizeSessionIDForFile(t *testing.T) {
 	require.Equal(t, "abc-DEF_123", sanitizeSessionIDForFile("abc-DEF_123"))
 }
 
-
-
-
-func TestAppendTodosToContextSummary(t *testing.T) {
-	tmpDir := t.TempDir()
-	sessionID := "test-session-todos"
-	require.NoError(t, appendStepToContextSummary(tmpDir, sessionID, []fantasy.Message{
-		fantasy.NewUserMessage("key point"),
-	}))
-
-	appendTodosToContextSummary(tmpDir, sessionID, []session.Todo{
-		{Status: session.TodoStatusCompleted, Content: "Fix login bug"},
-		{Status: session.TodoStatusPending, Content: "Add tests"},
-	})
-
-	data, err := os.ReadFile(contextSummaryFilePath(tmpDir, sessionID))
-	require.NoError(t, err)
-	content := string(data)
-	require.Contains(t, content, "[completed] Fix login bug")
-	require.Contains(t, content, "[pending] Add tests")
-	require.Contains(t, content, "Recreate this todo list")
-}
-
 func TestSummarize_UpdatesBasePromptTokensAndClearsCaches(t *testing.T) {
 	t.Parallel()
 
 	env := testEnv(t)
 	ctx := t.Context()
 
-	summaryText := "compacted summary of conversation"
+	summaryText := "## Objective\ncompacted summary of conversation"
 	model := &scriptLanguageModel{
 		streamFn: func(_ context.Context, _ fantasy.Call) (fantasy.StreamResponse, error) {
 			return func(yield func(fantasy.StreamPart) bool) {

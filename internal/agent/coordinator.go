@@ -640,7 +640,7 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 	result, originalErr := run()
 	recoverFromOverflow := func(stepPrompt string) {
 		if isContextOverflowError(originalErr) && !c.cfg.Config().Options.DisableAutoSummarize {
-			summarizeCtx := ctx
+			summarizeCtx := withSummarizeModel(ctx, model, providerCfg.SystemPromptPrefix)
 			summarizeOpts := mergedOptions
 			summarizeAuthRefresh := c.makeAuthRefreshCallback(providerCfg)
 			if orchCall != nil {
@@ -648,7 +648,9 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 				summarizeOpts = orchCall.Planner.ProviderOptions
 				summarizeAuthRefresh = orchCall.Planner.OnAuthRefresh
 			}
+			summarizeCtx = context.WithValue(summarizeCtx, overflowCompactionKey{}, true)
 			if summarizeErr := agent.Summarize(summarizeCtx, sessionID, summarizeOpts, summarizeAuthRefresh); summarizeErr != nil {
+				originalErr = summarizeErr
 				slog.Warn("Failed to summarize after context overflow", "error", summarizeErr, "session_id", sessionID)
 			} else {
 				result, originalErr = continueRun(contextOverflowContinuation(stepPrompt))
@@ -1961,7 +1963,11 @@ func (c *coordinator) Summarize(ctx context.Context, sessionID string) error {
 		return agent.Summarize(summarizeCtx, sessionID, getProviderOptions(plannerModel, plannerProviderCfg), c.makeAuthRefreshCallback(plannerProviderCfg))
 	}
 
-	providerCfg, ok := cfg.Providers.Get(agent.Model().ModelCfg.Provider)
+	model := agent.Model()
+	if override := c.sessionModel(ctx, sessionID); override != nil {
+		model = *override
+	}
+	providerCfg, ok := cfg.Providers.Get(model.ModelCfg.Provider)
 	if !ok {
 		return errModelProviderNotConfigured
 	}
@@ -1970,7 +1976,7 @@ func (c *coordinator) Summarize(ctx context.Context, sessionID string) error {
 		slog.Error("Failed to refresh OAuth2 token before summarize. Proceeding with existing token.", "error", err)
 	}
 
-	return agent.Summarize(ctx, sessionID, getProviderOptions(agent.Model(), providerCfg), c.makeAuthRefreshCallback(providerCfg))
+	return agent.Summarize(withSummarizeModel(ctx, model, providerCfg.SystemPromptPrefix), sessionID, getProviderOptions(model, providerCfg), c.makeAuthRefreshCallback(providerCfg))
 }
 
 // GenerateTitle generates a session title using the current agent.

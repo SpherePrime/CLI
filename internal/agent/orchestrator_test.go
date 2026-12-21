@@ -1536,7 +1536,7 @@ func TestOrchestrator_SummarizeUsesPlannerAndSanitizesCrossModelHistory(t *testi
 			modelID:  "planner-model",
 			steps: []func(context.Context, fantasy.Call) ([]fantasy.StreamPart, error){
 				func(_ context.Context, _ fantasy.Call) ([]fantasy.StreamPart, error) {
-					return textStopParts("Compacted summary.", fantasy.Usage{InputTokens: 200, OutputTokens: 50, TotalTokens: 250}), nil
+					return textStopParts("## Objective\nCompacted summary.", fantasy.Usage{InputTokens: 200, OutputTokens: 50, TotalTokens: 250}), nil
 				},
 			},
 		}
@@ -1728,7 +1728,7 @@ func TestOrchestrator_StopWhenChecksNextRoleWindowAndCompactsWithPlanner(t *test
 			},
 			func(_ context.Context, call fantasy.Call) ([]fantasy.StreamPart, error) {
 				require.Contains(t, systemPromptTextInCall(call), "summarizing")
-				return textStopParts("Compacted context.", fantasy.Usage{InputTokens: 500, OutputTokens: 100, TotalTokens: 600}), nil
+				return textStopParts("## Objective\nCompacted context.", fantasy.Usage{InputTokens: 500, OutputTokens: 100, TotalTokens: 600}), nil
 			},
 			func(_ context.Context, _ fantasy.Call) ([]fantasy.StreamPart, error) {
 				payload, _ := json.Marshal(handoffToExecutorParams{Plan: "Apply edit after compaction"})

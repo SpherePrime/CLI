@@ -8,11 +8,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
-	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/internal/session"
+	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
+	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 )
 
@@ -473,7 +473,7 @@ func TestRun_OutputOnlyUsageEstimatesContextAndAutoCompacts(t *testing.T) {
 					if !yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeTextStart, ID: "sum"}) {
 						return
 					}
-					if !yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeTextDelta, ID: "sum", Delta: "compacted summary"}) {
+					if !yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeTextDelta, ID: "sum", Delta: "## Objective\ncompacted summary"}) {
 						return
 					}
 					if !yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeTextEnd, ID: "sum"}) {

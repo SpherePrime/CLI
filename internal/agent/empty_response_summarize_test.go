@@ -150,7 +150,7 @@ func TestSummarize_EmptyOrReasoningOnlyDoesNotOverwriteSummaryMessageID(t *testi
 		require.Error(t, err)
 		require.Equal(t, 2, model.callCount(), "should retry once with nudge prompt before failing")
 		require.True(t, promptHasText(model.callAt(0).Prompt, "previous checkpoint summary"), "prior checkpoint summary must be sent even when dataDir summary file exists")
-		require.True(t, promptHasText(model.callAt(0).Prompt, "new follow-up turn"), "incremental summary file content must also be sent")
+		require.True(t, promptHasText(model.callAt(0).Prompt, "new follow-up turn"), "the latest user message must be sent")
 		require.True(t, promptHasText(model.callAt(0).Prompt, "existing summary checkpoint"))
 		require.True(t, promptHasText(model.callAt(1).Prompt, emptySummaryNudgePrompt))
 
@@ -229,7 +229,7 @@ func TestSummarize_EmptyOrReasoningOnlyDoesNotOverwriteSummaryMessageID(t *testi
 				}
 				return []fantasy.StreamPart{
 					{Type: fantasy.StreamPartTypeTextStart, ID: "t1"},
-					{Type: fantasy.StreamPartTypeTextDelta, ID: "t1", Delta: "## Current State\nRecovered summary"},
+					{Type: fantasy.StreamPartTypeTextDelta, ID: "t1", Delta: "## Work State\nRecovered summary"},
 					{Type: fantasy.StreamPartTypeTextEnd, ID: "t1"},
 					{Type: fantasy.StreamPartTypeFinish, FinishReason: fantasy.FinishReasonStop},
 				}, nil
@@ -259,7 +259,7 @@ func TestSummarize_EmptyOrReasoningOnlyDoesNotOverwriteSummaryMessageID(t *testi
 		sumMsg, err := env.messages.Get(ctx, after.SummaryMessageID)
 		require.NoError(t, err)
 		require.Equal(t, message.FinishReasonEndTurn, sumMsg.FinishReason())
-		require.Equal(t, "## Current State\nRecovered summary", sumMsg.Content().Text)
+		require.Equal(t, "## Work State\nRecovered summary", sumMsg.Content().Text)
 
 		_, statErr := os.Stat(contextSummaryFilePath(dataDir, sess.ID))
 		require.True(t, os.IsNotExist(statErr), "summaries/<sessionID>.md should be deleted after successful summarize")
@@ -323,7 +323,7 @@ func TestSummarize_FailedSummaryMessagesAreFilteredOut(t *testing.T) {
 		streamFn: func(_ int, _ fantasy.Call) ([]fantasy.StreamPart, error) {
 			return []fantasy.StreamPart{
 				{Type: fantasy.StreamPartTypeTextStart, ID: "t1"},
-				{Type: fantasy.StreamPartTypeTextDelta, ID: "t1", Delta: "updated summary"},
+				{Type: fantasy.StreamPartTypeTextDelta, ID: "t1", Delta: "## Objective\nupdated summary"},
 				{Type: fantasy.StreamPartTypeTextEnd, ID: "t1"},
 				{Type: fantasy.StreamPartTypeFinish, FinishReason: fantasy.FinishReasonStop},
 			}, nil

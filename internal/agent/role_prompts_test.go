@@ -87,10 +87,9 @@ func TestAgentToolAndSummaryPromptsAlignWithAutonomousWorkers(t *testing.T) {
 
 	summary := string(summaryPrompt)
 	require.Contains(t, summary, "Respond with TEXT ONLY. Do NOT call any tools")
-	require.Contains(t, summary, "<analysis>")
-	require.Contains(t, summary, "<summary>")
-	require.Contains(t, summary, "All User Messages")
-	require.Contains(t, summary, "Pending Tasks")
-	require.Contains(t, summary, "VERDICT: APPROVED")
+	require.Contains(t, summary, "## Objective")
+	require.Contains(t, summary, "## Work State")
+	require.Contains(t, summary, "## Next Move")
+	require.NotContains(t, summary, "<analysis>")
 	require.NotContains(t, summary, "code agents write code only and must NOT run tests, builds, linters, dev servers, browsers, or audit scripts")
 }
