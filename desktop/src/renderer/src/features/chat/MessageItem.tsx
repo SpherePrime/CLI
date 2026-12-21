@@ -70,6 +70,11 @@ export const MessageItem = memo(function MessageItem({
     const finish = parts.find((part) => part.type === 'finish')
     const interrupted = !finish || finish.data?.reason === 'canceled'
     const isError = finish?.data?.reason === 'error'
+    const failure = interrupted
+      ? t('Сжатие прервано')
+      : /deadline exceeded|timed out/i.test(finish.data?.details || '')
+        ? t('Время ожидания сжатия истекло. История сохранена.')
+        : finish.data?.message || t('Не удалось сжать контекст')
     return (
       <article
         className={`message assistant summary-message ${fresh ? 'fresh' : ''} ${matched ? 'search-match' : ''}`}
@@ -87,7 +92,7 @@ export const MessageItem = memo(function MessageItem({
           ) : interrupted || isError ? (
             <div className="compaction-status is-error" role="status">
               <AlertCircle size={13} aria-hidden="true" />
-              <span>{interrupted ? t('Сжатие прервано') : finish?.data?.message || t('Не удалось сжать контекст')}</span>
+              <span>{failure}</span>
             </div>
           ) : (
             <div className="compaction-status is-done" role="status">

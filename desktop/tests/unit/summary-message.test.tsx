@@ -76,6 +76,16 @@ describe('MessageItem summary and empty assistant rendering', () => {
     expect(fallbackHtml).toContain('Не удалось сжать контекст')
   })
 
+  it('shows why a summary stopped after the deadline', () => {
+    const html = renderItem(
+      makeMessage('timed-out', [
+        { type: 'finish', data: { reason: 'error', message: 'Summarization Error', details: 'context deadline exceeded' } }
+      ], { is_summary_message: true })
+    )
+    expect(html).toContain('Время ожидания сжатия истекло')
+    expect(html).not.toContain('compaction-progress')
+  })
+
   it('renders .finish-note for finished assistant message with no visible content', () => {
     const html = renderItem(makeMessage('a-empty', [{ type: 'finish', data: { reason: 'end_turn' } }]))
     expect(html).toContain('class="finish-note"')

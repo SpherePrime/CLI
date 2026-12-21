@@ -660,6 +660,7 @@ export const english: Record<string, string> = {
   'Имя': 'Name',
   'Сортировка: {mode}': 'Sort by {mode}',
   'Сжатие контекста…': 'Compacting context…',
+  'Время ожидания сжатия истекло. История сохранена.': 'Compaction timed out. Chat history is intact.',
   'Сжатие прервано': 'Compaction interrupted',
   'Сжать контекст сейчас': 'Compact context now',
   'Размышляет': 'Thinking',

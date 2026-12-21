@@ -1,3 +1,5 @@
+mod timeout;
+
 use crate::{
     error::{HostError, HostResult},
     events,
@@ -153,7 +155,8 @@ impl Engine {
         let result = (|| {
             let mut status = 200;
             let mut data = String::new();
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(120);
+            let seconds = timeout::timeout_seconds(method, path);
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
             loop {
                 if std::time::Instant::now() > deadline {
                     unsafe {
@@ -161,7 +164,7 @@ impl Engine {
                     }
                     return Err(HostError::new(
                         "ENGINE_TIMEOUT",
-                        "Engine request exceeded 120 seconds",
+                        format!("Engine request exceeded {seconds} seconds"),
                     ));
                 }
                 let Some(event) = self.next(id, 250)? else {
