@@ -4,12 +4,12 @@ import (
 	"context"
 	"io"
 	"net/http"
+
+	"github.com/SpherePrime/CLI/internal/agent/streamactivity"
 )
 
-type streamActivityKey struct{}
-
 func withStreamActivity(ctx context.Context, touch func()) context.Context {
-	return context.WithValue(ctx, streamActivityKey{}, touch)
+	return streamactivity.WithCallback(ctx, touch)
 }
 
 type streamActivityTransport struct {
@@ -25,7 +25,7 @@ func (t streamActivityTransport) RoundTrip(req *http.Request) (*http.Response, e
 	if err != nil || resp == nil || resp.Body == nil {
 		return resp, err
 	}
-	if touch, ok := req.Context().Value(streamActivityKey{}).(func()); ok {
+	if touch := streamactivity.Callback(req.Context()); touch != nil {
 		resp.Body = &streamActivityBody{ReadCloser: resp.Body, touch: touch}
 	}
 	return resp, nil

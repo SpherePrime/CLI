@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/SpherePrime/CLI/internal/agent/streamactivity"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
@@ -312,7 +313,7 @@ func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []by
 			payload.Code == "LIMIT_EXCEEDED" ||
 			len(payload.Limits) > 0)
 
-	return &fantasy.ProviderError{
+	return classifyCompletionError(&fantasy.ProviderError{
 		URL:            endpoint,
 		StatusCode:     statusCode,
 		Title:          title,
@@ -320,7 +321,7 @@ func (m *languageModel) parseHTTPError(statusCode int, endpoint string, raw []by
 		AuthError:      statusCode == http.StatusUnauthorized || statusCode == http.StatusForbidden,
 		TransientError: statusCode == http.StatusInternalServerError || statusCode == http.StatusBadGateway || statusCode == http.StatusServiceUnavailable || statusCode == http.StatusGatewayTimeout,
 		NonRetryable:   isLimitExhausted,
-	}
+	})
 }
 
 func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yield func(fantasy.StreamPart) bool) {
@@ -496,11 +497,11 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 			_ = closeOpenBlocks()
 			yield(fantasy.StreamPart{
 				Type: fantasy.StreamPartTypeError,
-				Error: &fantasy.ProviderError{
+				Error: classifyCompletionError(&fantasy.ProviderError{
 					Title:          cmp.Or(ev.Code, "PrimeAI Error"),
 					Message:        cmp.Or(ev.Detail, ev.Code, "PrimeAI stream error"),
 					TransientError: ev.Retryable,
-				},
+				}),
 			})
 			return false
 
@@ -524,7 +525,11 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 		return true
 	}
 
+	touch := streamactivity.Callback(ctx)
 	for scanner.Scan() {
+		if touch != nil {
+			touch()
+		}
 		line := strings.TrimSuffix(scanner.Text(), "\r")
 		if line == "" {
 			if !dispatchFrame() {
