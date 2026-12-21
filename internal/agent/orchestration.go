@@ -337,7 +337,7 @@ func (c *coordinator) sendWorkerMessage(ctx context.Context, source, workerID, t
 		job.params.StrictVerify = enabled
 	}
 	job.updatedAt = time.Now()
-	job.pending = append(job.pending, fmt.Sprintf("%s%s [%s]:\n%s", teamMessagePrefix, senderLabel, job.updatedAt.UTC().Format(time.RFC3339Nano), text))
+	job.pending = append(job.pending, formatTeamMessage(senderLabel, job.updatedAt.UTC().Format(time.RFC3339Nano), text))
 	if job.status == "running" {
 		select {
 		case job.wakeCh <- struct{}{}:

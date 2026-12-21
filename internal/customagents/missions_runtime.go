@@ -787,11 +787,11 @@ func (s *Service) runMissionPlanning(ctx context.Context, missionID string, revi
 		plannerAgent := CustomAgent{
 			ID:            "mission-planner-" + mission.ID,
 			Slug:          "coordinator",
-			Name:          "Координатор планирования",
+			Name:          "Planning coordinator",
 			Role:          RoleOrchestrator,
 			ModelMode:     ModelModeAuto,
 			WorkspacePath: mission.WorkspacePath,
-			SystemPrompt:  "Ты read-only планировщик в стиле Google Antigravity Orchestrator. Составь структурированный план реализации, треки работы и критерии проверки без внесения правок.",
+			SystemPrompt:  "You are a read-only planner inspired by Google Antigravity Orchestrator. Produce a structured implementation plan, work tracks, and verification criteria without making changes.",
 		}
 		if res, sel, execErr := s.executeMissionTrackedRun(ctx, &mission, plannerAgent, planPrompt, mission.PlannerModel, "mission:plan"); execErr == nil {
 			resolvedPlanner = sel.ModelID
@@ -1067,13 +1067,13 @@ func (s *Service) executeStandardMission(ctx context.Context, mission *Mission, 
 	execAgent := CustomAgent{
 		ID:            "mission-executor-" + mission.ID,
 		Slug:          "executor",
-		Name:          "Исполнитель",
+		Name:          "Plan executor",
 		Role:          RoleWorker,
 		ModelMode:     ModelModeAuto,
 		WorkspacePath: mission.WorkspacePath,
-		SystemPrompt:  "Ты быстрый исполнитель оркестратора. Выполни одобренный план строго по шагам и отчитайся о результатах.",
+		SystemPrompt:  "You are a fast orchestrator executor. Follow the approved plan step by step and report the results.",
 	}
-	prompt := fmt.Sprintf("Цель миссии: %s\n\nОдобренный план:\n%s", mission.Goal, plan)
+	prompt := fmt.Sprintf("Mission goal, preserved verbatim:\n%s\n\nApproved plan, preserved verbatim:\n%s\n\nWrite the final execution report in the language used in the mission goal.", mission.Goal, plan)
 	res, sel, err := s.executeMissionTrackedRun(ctx, mission, execAgent, prompt, mission.ExecutorModel, "mission:execute")
 	if sel.ModelID != "" {
 		mission.ExecutorModel = sel.ModelID
@@ -1261,7 +1261,7 @@ func (s *Service) executeBoostMission(ctx context.Context, mission *Mission, pla
 		_, _ = s.store.UpdateMission(ctx, *mission)
 		s.publish(Event{Type: "mission.updated", ChainID: mission.ChainID, Payload: *mission})
 
-		roundPrompt := fmt.Sprintf("Режим /boost (раунд %d/2). Цель: %s\nПлан:\n%s\nПредыдущая попытка:\n%s", round, mission.Goal, plan, currentOutput)
+		roundPrompt := fmt.Sprintf("Mode /boost (round %d/2). Goal (preserved verbatim): %s\nPlan (preserved verbatim):\n%s\nPrevious attempt (preserved verbatim):\n%s", round, mission.Goal, plan, currentOutput)
 		out, err := s.executeStandardMission(ctx, mission, roundPrompt)
 		if err != nil {
 			return "", err
@@ -1298,13 +1298,13 @@ func (s *Service) runMissionVerification(ctx context.Context, mission *Mission, 
 	verAgent := CustomAgent{
 		ID:            "mission-verifier-" + mission.ID,
 		Slug:          "verifier",
-		Name:          "Строгий верификатор",
+		Name:          "Strict verifier",
 		Role:          RoleVerifier,
 		ModelMode:     ModelModeAuto,
 		WorkspacePath: mission.WorkspacePath,
 		SystemPrompt:  defaultVerifierPrompt,
 	}
-	prompt := fmt.Sprintf("Проверь итог миссии.\nЦель: %s\nОтчёт выполнения:\n%s\nВерни краткий вердикт VERDICT: PASS или VERDICT: REWORK.", mission.Goal, summary)
+	prompt := fmt.Sprintf("Review the mission result. Return the verdict and user-facing findings in the language used in the mission goal.\nMission goal, preserved verbatim:\n%s\n\nExecution report, preserved verbatim:\n%s\n\nReturn a concise verdict: VERDICT: PASS or VERDICT: REWORK.", mission.Goal, summary)
 	res, sel, err := s.executeMissionTrackedRun(ctx, mission, verAgent, prompt, mission.VerifierModel, "mission:verify")
 	if sel.ModelID != "" {
 		mission.VerifierModel = sel.ModelID
@@ -1426,9 +1426,9 @@ func collectMemberIDsByStatus(members []MissionMember, status string) []string {
 
 func buildMissionPlanPrompt(m Mission, feedback string) string {
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "Составь чёткий план реализации (3-4 нумерованных пункта) для задачи в режиме %s.\nЦель: %s\n", m.Mode, m.Goal)
+	fmt.Fprintf(&sb, "Create a clear implementation plan (3-4 numbered items) for the task in %s mode. Write the plan in the language used in the mission goal.\nGoal (preserved verbatim):\n%s\n", m.Mode, m.Goal)
 	if feedback != "" {
-		fmt.Fprintf(&sb, "\nОбязательно учти inline-комментарии и правки пользователя:\n%s\n", feedback)
+		fmt.Fprintf(&sb, "\nUser review comments, preserved verbatim:\n%s\n", feedback)
 	}
 	return sb.String()
 }

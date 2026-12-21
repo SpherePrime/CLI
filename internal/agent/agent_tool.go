@@ -22,10 +22,10 @@ type backgroundAgentMetadata struct {
 }
 
 type AgentParams struct {
-	Name   string `json:"name,omitempty" description:"Short descriptive agent name identifying its assignment"`
-	Prompt string `json:"prompt" description:"What the agent has to accomplish, stated as a complete task with its own context and a concrete deliverable. It cannot see this conversation, so anything it needs must be in here."`
-	Agent  string `json:"agent,omitempty" description:"Which configured agent to run. Omit to use the default agent."`
-	Background     bool   `json:"background,omitempty" description:"Return immediately with a job id and let the agent keep running; its result arrives as a team notice. Omit to wait for the result now."`
+	Name           string   `json:"name,omitempty" description:"Short descriptive agent name identifying its assignment"`
+	Prompt         string   `json:"prompt" description:"What the agent has to accomplish, stated as a complete task with its own context and a concrete deliverable. It cannot see this conversation, so anything it needs must be in here."`
+	Agent          string   `json:"agent,omitempty" description:"Which configured agent to run. Omit to use the default agent."`
+	Background     bool     `json:"background,omitempty" description:"Return immediately with a job id and let the agent keep running; its result arrives as a team notice. Omit to wait for the result now."`
 	WaitForMessage bool     `json:"wait_for_message,omitempty" description:"Register the agent without starting it. It makes no model calls until a message arrives (agent_message or an automatic review handoff), then starts with this assignment plus that message. Implies background."`
 	Reviewer       string   `json:"reviewer,omitempty" description:"Optional review agent name for this part. When specified and this agent finishes, its report is routed to that reviewer automatically, and CHANGES_REQUIRED feedback comes back automatically."`
 	ContextFrom    []string `json:"context_from,omitempty" description:"Optional worker names or IDs whose read/edited file context should be preloaded invisibly in background system context (for example, an explore worker for a code agent)."`
@@ -49,7 +49,7 @@ func (c *coordinator) agentTool(_ context.Context) (fantasy.AgentTool, error) {
 		}
 	}
 
-	return fantasy.NewParallelAgentTool(
+	return fantasy.NewAgentTool(
 		AgentToolName,
 		c.agentToolDescription(),
 		func(ctx context.Context, params AgentParams, call fantasy.ToolCall) (fantasy.ToolResponse, error) {
@@ -105,6 +105,20 @@ func (c *coordinator) agentTool(_ context.Context) (fantasy.AgentTool, error) {
 				StrictVerify:   c.isStrictVerifyEnabled(ctx, sessionID),
 				AgentName:      name,
 			}
+			prompt := params.Prompt
+			if name == config.AgentCode {
+				prompt, hasExploreReports, err := c.waitForExploreReports(ctx, sessionID, agentMessageID, prompt)
+				if err != nil {
+					return fantasy.NewTextErrorResponse(fmt.Sprintf("could not wait for Explore reports: %s", err)), nil
+				}
+				if hasExploreReports {
+					return fantasy.WithResponseMetadata(
+						fantasy.ToolResponse{Type: "text", Content: prompt, StopTurn: true},
+						backgroundAgentMetadata{},
+					), nil
+				}
+			}
+			sp.Prompt = prompt
 			if name == config.AgentCode {
 				sp.Reviewer = strings.TrimSpace(params.Reviewer)
 			}

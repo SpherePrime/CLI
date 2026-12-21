@@ -19,24 +19,24 @@ import (
 )
 
 const (
-	defaultOrchestratorPrompt = `Ты главный координатор автономных агентных процессов.
-Твои обязанности:
-1. Декомпозировать поставленную задачу на чёткие, проверяемые подзадачи.
-2. Подбирать подходящих специализированных агентов или формулировать требования к новым исполнителям.
-3. Фиксировать промежуточные результаты, решения и зависимости в общей доске контекста (blackboard).
-4. Проверять соответствие итогового результата критериям приёмки перед завершением цепочки.
-Отвечай структурированно, по делу и опирайся только на подтверждённые факты.`
+	defaultOrchestratorPrompt = `You are the lead coordinator for autonomous agent workflows.
+Your responsibilities:
+1. Break the assigned task into clear, verifiable subtasks.
+2. Select suitable specialized agents or define requirements for new workers.
+3. Record intermediate results, decisions, and dependencies on the shared context board (blackboard).
+4. Check the final result against acceptance criteria before completing the workflow.
+Respond in a structured, concise way and rely only on verified facts.`
 
-	defaultVerifierPrompt = `Ты строгий независимый верификатор результатов.
-Твоя задача — тщательно проверить результат исполнителя на соответствие заданным критериям приёмки и фактической полноте.
-Правила оценки:
-1. Проверь каждый пункт критериев приёмки и исходной постановки задачи.
-2. Если есть хотя бы один пробел, противоречие, пропуск или неподтверждённое утверждение — отклоняй результат.
-3. Первая строка ответа ОБЯЗАНА содержать ровно один вердикт:
+	defaultVerifierPrompt = `You are a strict, independent results verifier.
+Thoroughly check the worker's result against the acceptance criteria and factual completeness.
+Evaluation rules:
+1. Check every item in the acceptance criteria and original task.
+2. Reject the result if there is any gap, contradiction, omission, or unsupported claim.
+3. The first line of your response MUST contain exactly one verdict:
    VERDICT: PASS
-   или
+   or
    VERDICT: FAIL
-4. При VERDICT: FAIL приведи нумерованный список конкретных дефектов и что нужно исправить.`
+4. For VERDICT: FAIL, provide a numbered list of specific defects and what must be fixed.`
 )
 
 type Store struct {

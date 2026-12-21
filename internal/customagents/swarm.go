@@ -219,7 +219,7 @@ func (s *Service) DispatchSwarm(ctx context.Context, req SwarmRequest) (SwarmRes
 				reworkIndices := selectSwarmReworkIndices(workerResults, verifierFeedback)
 				s.consumeSupersededBlackboard(persistCtx, chainID, workerResults, reworkIndices)
 				reworkPromptSuffix := fmt.Sprintf(
-					"Предыдущий результат роя отклонён верификатором (попытка #%d).\nЗамечания:\n%s\n\nИсправь замечания в своей части задачи и предоставь полный обновлённый результат.",
+					"Previous swarm result rejected by the verifier (attempt #%d).\nFeedback, preserved verbatim:\n%s\n\nAddress the feedback within your assigned subtask and provide the complete updated result.",
 					attempt, verifierFeedback,
 				)
 				updated := s.runSwarmWorkersParallel(ctx, persistCtx, chainID, goal, resolvedWorkers, reworkIndices, reworkPromptSuffix, availableModels)
@@ -555,7 +555,7 @@ func (s *Service) executeSwarmWorker(
 	agent := w.agent
 	basePrompt := w.task
 	if w.task != goal {
-		basePrompt = fmt.Sprintf("Общая цель роя:\n%s\n\nТвоя подзадача:\n%s", goal, w.task)
+		basePrompt = fmt.Sprintf("Swarm goal (preserved verbatim):\n%s\n\nYour assigned subtask (preserved verbatim):\n%s", goal, w.task)
 	}
 	if strings.TrimSpace(reworkNote) != "" {
 		basePrompt += "\n\n" + reworkNote
@@ -688,7 +688,7 @@ func (s *Service) executeSwarmWorker(
 				Timestamp: time.Now().Unix(),
 			})
 			if attempt < maxAttempts {
-				currentPrompt = fmt.Sprintf("%s\n\nПредыдущая попытка #%d отклонена проверкой качества.\nЗамечания:\n%s\n\nИсправь замечания и предоставь полный обновлённый результат.", basePrompt, attempt, guardFeedback)
+				currentPrompt = fmt.Sprintf("%s\n\nAttempt #%d was rejected by the output quality check.\nFeedback:\n%s\n\nAddress the feedback and provide the complete updated result.", basePrompt, attempt, guardFeedback)
 				continue
 			}
 			run.Status = RunFailed
@@ -765,7 +765,7 @@ func (s *Service) executeSwarmWorker(
 		run.VerifierVerdict = "FAIL"
 		run.VerifierFeedback = verifierFeedback
 		if attempt < maxAttempts {
-			currentPrompt = fmt.Sprintf("%s\n\nПредыдущая попытка #%d отклонена верификатором.\nЗамечания:\n%s\n\nИсправь все замечания и предоставь полный обновлённый результат.", basePrompt, attempt, verifierFeedback)
+			currentPrompt = fmt.Sprintf("%s\n\nAttempt #%d was rejected by the verifier.\nFeedback:\n%s\n\nAddress every issue and provide the complete updated result.", basePrompt, attempt, verifierFeedback)
 			continue
 		}
 		run.Status = RunFailed
@@ -844,7 +844,7 @@ func (s *Service) resolveSwarmSynthesizer(ctx context.Context, synthesizerID str
 	return CustomAgent{
 		ID:            "swarm-synthesizer",
 		Slug:          "swarm-synthesizer",
-		Name:          "Синтезатор роя",
+		Name:          "Swarm synthesizer",
 		Role:          RoleOrchestrator,
 		SystemPrompt:  defaultOrchestratorPrompt,
 		ModelMode:     ModelModeAuto,
@@ -929,7 +929,7 @@ func selectSwarmReworkIndices(results []SwarmWorkerResult, feedback string) []in
 
 func formatSwarmTopology(goal string, workers []resolvedSwarmWorker) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Цель: %s\nВоркеры (%d):\n", goal, len(workers))
+	fmt.Fprintf(&b, "Goal (preserved verbatim): %s\nWorkers (%d):\n", goal, len(workers))
 	for i, w := range workers {
 		fmt.Fprintf(&b, "%d. %s (%s): %s\n", i+1, w.agent.Name, w.agent.Slug, w.task)
 	}
@@ -947,37 +947,37 @@ func formatSwarmAggregation(results []SwarmWorkerResult) string {
 
 func buildSwarmVerifierPrompt(goal, criteria, detReport string, results []SwarmWorkerResult, bbContext string) string {
 	var b strings.Builder
-	b.WriteString("Проверь совокупный результат работы роя агентов.\n\n")
-	fmt.Fprintf(&b, "Общая цель роя:\n%s\n\n", goal)
+	b.WriteString("Review the combined results from the swarm workers.\n\n")
+	fmt.Fprintf(&b, "Overall swarm goal, preserved verbatim:\n%s\n\n", goal)
 	if strings.TrimSpace(criteria) != "" {
-		fmt.Fprintf(&b, "Критерии приёмки:\n%s\n\n", criteria)
+		fmt.Fprintf(&b, "Acceptance criteria, preserved verbatim:\n%s\n\n", criteria)
 	} else {
 		fmt.Fprintf(&b, "%s\n\n", strictCompletenessChecklist())
 	}
 	if detReport != "" {
-		fmt.Fprintf(&b, "Отчёт детерминированных проверок:\n%s\n\n", detReport)
+		fmt.Fprintf(&b, "Deterministic check report:\n%s\n\n", detReport)
 	}
-	b.WriteString("Результаты воркеров:\n")
+	b.WriteString("Worker results:\n")
 	for _, r := range results {
-		fmt.Fprintf(&b, "### %s (%s) [%s]\nЗадача: %s\nВывод:\n%s\n\n", r.Name, r.Slug, r.Status, r.Task, r.Output)
+		fmt.Fprintf(&b, "### %s (%s) [%s]\nTask (preserved verbatim): %s\nOutput (preserved verbatim):\n%s\n\n", r.Name, r.Slug, r.Status, r.Task, r.Output)
 	}
 	if strings.TrimSpace(bbContext) != "" {
-		fmt.Fprintf(&b, "Содержимое Blackboard:\n%s\n\n", bbContext)
+		fmt.Fprintf(&b, "Blackboard content:\n%s\n\n", bbContext)
 	}
-	b.WriteString("Вынеси строгий вердикт: начни ответ с 'VERDICT: PASS' или 'VERDICT: FAIL'.")
+	b.WriteString("Issue a strict verdict: begin your response with 'VERDICT: PASS' or 'VERDICT: FAIL'.")
 	return b.String()
 }
 
 func buildSwarmSynthesizerPrompt(goal string, results []SwarmWorkerResult, bbContext string) string {
 	var b strings.Builder
-	b.WriteString("Объедини проверенные результаты работы воркеров роя в единый, точный и лаконичный итоговый ответ.\n\n")
-	fmt.Fprintf(&b, "Цель:\n%s\n\n", goal)
-	b.WriteString("Проверенные результаты воркеров:\n")
+	b.WriteString("Combine the verified results from the swarm workers into one accurate, concise final response. Write the final response in the language used in the swarm goal.\n\n")
+	fmt.Fprintf(&b, "Goal, preserved verbatim:\n%s\n\n", goal)
+	b.WriteString("Verified worker results:\n")
 	for _, r := range results {
 		fmt.Fprintf(&b, "### %s (%s)\n%s\n\n", r.Name, r.Slug, r.Output)
 	}
 	if strings.TrimSpace(bbContext) != "" {
-		fmt.Fprintf(&b, "Контекст Blackboard:\n%s\n\n", bbContext)
+		fmt.Fprintf(&b, "Blackboard context:\n%s\n\n", bbContext)
 	}
 	return strings.TrimSpace(b.String())
 }

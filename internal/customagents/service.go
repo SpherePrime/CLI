@@ -503,7 +503,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 						Timestamp: time.Now().Unix(),
 					})
 					currentPrompt = fmt.Sprintf(
-						"%s\n\nПредыдущая попытка #%d отклонена проверкой качества вывода.\nЗамечания:\n%s\n\nИсправь все замечания и предоставь полный обновлённый результат без повторов.",
+						"%s\n\nAttempt #%d was rejected by the output quality check.\nFeedback:\n%s\n\nAddress every issue and provide the complete updated result without repetitions.",
 						prompt, attempt, guardFeedback,
 					)
 					continue
@@ -656,7 +656,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 				Timestamp: time.Now().Unix(),
 			})
 			currentPrompt = fmt.Sprintf(
-				"%s\n\nПредыдущая попытка #%d отклонена верификатором.\nЗамечания:\n%s\n\nИсправь все замечания и предоставь полный обновлённый результат.",
+				"%s\n\nAttempt #%d was rejected by the verifier.\nFeedback:\n%s\n\nAddress every issue and provide the complete updated result.",
 				prompt, attempt, verifierFeedback,
 			)
 			continue
@@ -970,34 +970,34 @@ func computeNextRunAt(agent CustomAgent, fromUnix int64) int64 {
 func buildInitialPrompt(agent CustomAgent, userPrompt, monitorDiff string) string {
 	trimmedPrompt := strings.TrimSpace(userPrompt)
 	if trimmedPrompt != "" && monitorDiff != "" {
-		return trimmedPrompt + "\n\nИзменения мониторинга:\n" + monitorDiff
+		return userPrompt + "\n\nMonitoring changes:\n" + monitorDiff
 	}
 	if trimmedPrompt != "" {
-		return trimmedPrompt
+		return userPrompt
 	}
 	if monitorDiff != "" {
-		return "Обнаружены изменения объекта мониторинга:\n" + monitorDiff + "\n\nАктуальное состояние:\n" + truncateText(agent.MonitorLastSnapshot, 4000)
+		return "Monitoring changes were detected:\n" + monitorDiff + "\n\nCurrent state:\n" + truncateText(agent.MonitorLastSnapshot, 4000)
 	}
 	if agent.MonitorLastSnapshot != "" {
-		return "Первичная проверка объекта мониторинга:\n" + truncateText(agent.MonitorLastSnapshot, 4000)
+		return "Initial monitoring check:\n" + truncateText(agent.MonitorLastSnapshot, 4000)
 	}
-	return "Выполни свою основную задачу согласно системной инструкции."
+	return "Complete your primary task according to your system instructions."
 }
 
 func buildVerifierPrompt(worker CustomAgent, taskPrompt, workerOutput, detReport string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "Проверь результат работы агента %q (%s).\n\n", worker.Name, worker.Slug)
-	fmt.Fprintf(&b, "Исходная задача:\n%s\n\n", taskPrompt)
+	fmt.Fprintf(&b, "Review the result produced by agent %q (%s).\n\n", worker.Name, worker.Slug)
+	fmt.Fprintf(&b, "Original task, preserved verbatim:\n%s\n\n", taskPrompt)
 	if strings.TrimSpace(worker.AcceptanceCriteria) != "" {
-		fmt.Fprintf(&b, "Критерии приёмки:\n%s\n\n", worker.AcceptanceCriteria)
+		fmt.Fprintf(&b, "Acceptance criteria:\n%s\n\n", worker.AcceptanceCriteria)
 	} else if worker.StrictVerify {
 		fmt.Fprintf(&b, "%s\n\n", strictCompletenessChecklist())
 	}
 	if detReport != "" {
-		fmt.Fprintf(&b, "Отчёт детерминированных проверок:\n%s\n\n", detReport)
+		fmt.Fprintf(&b, "Deterministic check report:\n%s\n\n", detReport)
 	}
-	fmt.Fprintf(&b, "Результат исполнителя:\n%s\n\n", workerOutput)
-	b.WriteString("Вынеси строгий вердикт: начни ответ с 'VERDICT: PASS' или 'VERDICT: FAIL'.")
+	fmt.Fprintf(&b, "Worker output, preserved verbatim:\n%s\n\n", workerOutput)
+	b.WriteString("Issue a strict verdict: begin your response with 'VERDICT: PASS' or 'VERDICT: FAIL'.")
 	return b.String()
 }
 

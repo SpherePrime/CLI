@@ -50,6 +50,32 @@ pub enum Handshake {
     Challenge(Challenge),
 }
 
+fn relative_path<'a>(root: &str, path: &'a str) -> HostResult<&'a str> {
+    let relative = if path == root {
+        ""
+    } else if path.starts_with('/') {
+        path.strip_prefix(&format!("{}/", root.trim_end_matches('/')))
+            .ok_or_else(|| HostError::new("REMOTE_PATH", "remote.pathOutside"))?
+    } else {
+        path
+    };
+    if relative.contains('\\')
+        || relative.contains('\0')
+        || relative.split('/').any(|part| part == "..")
+    {
+        return Err(HostError::new("REMOTE_PATH", "remote.pathOutside"));
+    }
+    Ok(relative)
+}
+
+fn ensure_within_root(root: &str, path: &str) -> HostResult<()> {
+    if path == root || path.starts_with(&format!("{}/", root.trim_end_matches('/'))) {
+        Ok(())
+    } else {
+        Err(HostError::new("REMOTE_PATH", "remote.pathOutside"))
+    }
+}
+
 pub struct Connection {
     pub profile: Profile,
     pub session: Arc<Handle<ClientHandler>>,
@@ -466,21 +492,7 @@ impl Connection {
     }
 
     pub fn resolve(&self, relative: &str, missing: bool) -> HostResult<PathBuf> {
-        let relative = if relative == self.root {
-            ""
-        } else if relative.starts_with('/') {
-            relative
-                .strip_prefix(&format!("{}/", self.root.trim_end_matches('/')))
-                .ok_or_else(|| HostError::new("REMOTE_PATH", "remote.pathOutside"))?
-        } else {
-            relative
-        };
-        if relative.contains('\\')
-            || relative.contains('\0')
-            || relative.split('/').any(|part| part == "..")
-        {
-            return Err(HostError::new("REMOTE_PATH", "remote.pathOutside"));
-        }
+        let relative = relative_path(&self.root, relative)?;
         let target = format!("{}/{}", self.root.trim_end_matches('/'), relative);
         let target_path = Path::new(&target);
         let normalized = runtime::block_on(async {
@@ -512,11 +524,7 @@ impl Connection {
                 Err(error) => Err(sftp_failure(error)),
             }
         })?;
-        if normalized != self.root
-            && !normalized.starts_with(&format!("{}/", self.root.trim_end_matches('/')))
-        {
-            return Err(HostError::new("REMOTE_PATH", "remote.pathOutside"));
-        }
+        ensure_within_root(&self.root, &normalized)?;
         Ok(PathBuf::from(normalized))
     }
 
@@ -658,6 +666,54 @@ impl Connection {
                     .await;
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn absolute_destination_inside_root_resolves_to_relative_path() {
+        assert_eq!(
+            relative_path("/project", "/project/media/new.mp4").unwrap(),
+            "media/new.mp4"
+        );
+    }
+
+    #[test]
+    fn absolute_destination_outside_root_is_rejected() {
+        assert!(relative_path("/project", "/outside/new.mp4").is_err());
+    }
+
+    #[test]
+    fn relative_destination_rejects_parent_escape() {
+        assert!(relative_path("/project", "../outside/new.mp4").is_err());
+    }
+
+    #[test]
+    fn canonicalized_symlink_target_outside_root_is_rejected() {
+        assert!(ensure_within_root("/project", "/outside/escape.mp4").is_err());
+    }
+
+    #[test]
+    fn canonicalized_missing_destination_parent_outside_root_is_rejected() {
+        let canonical_parent = "/outside";
+        let resolved_missing_destination = format!("{canonical_parent}/new.mp4");
+
+        assert!(ensure_within_root("/project", &resolved_missing_destination).is_err());
+    }
+
+    #[test]
+    fn containment_rejects_sibling_with_root_prefix() {
+        assert!(ensure_within_root("/project", "/project-old/file.mp4").is_err());
+    }
+
+    #[test]
+    fn absolute_destination_inside_filesystem_root_resolves() {
+        let relative = relative_path("/", "/tmp/new.mp4").unwrap();
+        assert_eq!(relative, "tmp/new.mp4");
+        assert!(ensure_within_root("/", "/tmp/new.mp4").is_ok());
     }
 }
 

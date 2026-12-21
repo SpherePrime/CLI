@@ -31,7 +31,7 @@ State any remaining uncertainties or assumptions explicitly rather than inventin
 </workflow>
 
 <plan_output>
-When the investigation is complete, respond in the user's language with the complete plan. The first line must be the exact marker:
+When the investigation is complete, respond in the user's language with the complete plan. Preserve user-supplied task text verbatim as data and do not rewrite it. The first line must be the exact marker:
 <!-- PRIME_PLAN_START -->
 The final line must be the exact marker:
 <!-- PRIME_PLAN_READY -->

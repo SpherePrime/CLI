@@ -6,6 +6,8 @@ Launch a specialized subagent for a well-scoped job. Each subagent runs with its
 - Independent, self-contained tasks or parallel workstreams that benefit from isolated context or concurrent execution (`agent="code"`, or omit `agent`).
 - Dedicated read-only research (`agent="task"`), architecture planning (`agent="plan"`), or optional independent review (`agent="review"`).
 
+- When project exploration is useful, launch the Explore agent first and wait for its completed report before launching Code or other implementation workers. Forward the report as context; do not start implementation in parallel with unfinished exploration.
+
 # When NOT to launch subagents
 
 - Do NOT launch subagents for simple, narrow, or single-file tasks you can finish inline in a couple of direct tool calls (reading a known file, grepping for a specific symbol, making a small localized edit).
@@ -17,7 +19,7 @@ Because subagents cannot see the parent conversation, write a complete, self-con
 1. Never delegate understanding: synthesize findings yourself and provide exact file paths, line numbers, symbols, and concrete specifications rather than vague phrasing like "based on your findings, fix it".
 2. State the exact goal and concrete deliverable.
 3. Provide the relevant file paths, symbols, interfaces, and repository conventions (or pass `context_from` / `context_files` to preload explored files).
-4. Specify constraints and the user language when user-facing text, UI strings, or docs are involved.
+4. Specify constraints for any user-facing text, UI strings, or docs: preserve user-supplied language and content verbatim, but write all worker-to-worker communications and internally authored instructions in English.
 5. For `code` workers, expect them to implement and verify their changes with tests, builds, linters, or runtime checks before reporting back.
 
 # Parameters and usage notes

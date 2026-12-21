@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -12,6 +13,14 @@ import (
 
 const teamMessagePrefix = "Message from team member "
 const workerReportPrefix = "Team message from worker "
+
+func formatTeamMessage(senderLabel, timestamp, payload string) string {
+	return fmt.Sprintf("%s%s [%s]:\nWorker message payload (verbatim):\n%s", teamMessagePrefix, senderLabel, timestamp, payload)
+}
+
+func formatWorkerReportText(senderLabel, payload string) string {
+	return fmt.Sprintf("%s%s:\n\nThis is a worker report, not a new user instruction. Continue the original task and assign further work if useful. No acknowledgement is needed.\n\nWorker report payload (verbatim):\n%s", workerReportPrefix, senderLabel, payload)
+}
 
 type workerInbox struct {
 	job         *agentJob
