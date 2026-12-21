@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Snowfall } from './Snowfall'
 import { Garland } from './Garland'
 import { watchAppearance } from './watchAppearance'
 import './newYear.css'
@@ -24,17 +25,7 @@ export function NewYear() {
   return (
     <div className="winter-frame" aria-hidden="true">
       <Garland />
-      {Array.from({ length: 36 }, (_, index) => (
-        <i
-          key={index}
-          style={{
-            left: `${(index * 37 + 3) % 100}%`,
-            width: 1.5 + (index % 3),
-            animationDelay: `${-index * 3.17}s`,
-            animationDuration: `${12 + (index % 9)}s`
-          }}
-        />
-      ))}
+      <Snowfall />
     </div>
   )
 }

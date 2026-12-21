@@ -26,12 +26,12 @@
 }
 
 [data-new-year] .titlebar {
-  padding-bottom: 16px;
+  padding-top: 16px;
 }
 
 .winter-lights {
   position: absolute;
-  top: calc(var(--topbar-height) - 28px);
+  top: 0;
   left: 0;
 }
 
@@ -53,19 +53,16 @@
   90% { color: #ff80ac; }
 }
 
-.winter-frame i {
+.winter-flake {
   position: absolute;
-  top: -5px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #d3ecff;
-  box-shadow: 0 0 4px #d3ecff99;
+  top: -20px;
+  color: #d3ecff;
   animation: winter-fall linear infinite;
   animation-play-state: var(--winter-play);
 }
 
-[data-theme='light'] .winter-frame i {
-  background: #688fae;
+[data-theme='light'] .winter-flake {
+  color: #497da6;
 }
 
 [data-new-year] .titlebar-brand {
@@ -86,7 +83,7 @@
 @keyframes winter-fall {
   0% { transform: translate(0, 0); opacity: 0; }
   15% { opacity: .42; }
-  43% { transform: translate(26px, 44vh); opacity: .18; }
+  43% { transform: translate(26px, 44vh) rotate(95deg); opacity: .24; }
   75% { opacity: .32; }
-  100% { transform: translate(-12px, 103vh); opacity: 0; }
+  100% { transform: translate(-12px, 105vh) rotate(210deg); opacity: 0; }
 }

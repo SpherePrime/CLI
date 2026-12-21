@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+const sag = 14
 const angles = [-18, 8, -9, 16, -12, 12]
 
 export function Garland() {
@@ -9,8 +10,9 @@ export function Garland() {
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
-  const spans = Math.max(1, Math.round(width / 310))
-  const span = width / spans
+  const available = width - 46
+  const spans = Math.max(1, Math.round(available / 265))
+  const span = available / spans
   return (
     <svg className="winter-lights" width={width} height="38" fill="none">
       <defs>
@@ -22,15 +24,15 @@ export function Garland() {
         <path id="winter-bulb" d="M-2 2C-6 7 -3.4 12 0 12C3.4 12 6 7 2 2Z" />
       </defs>
       {Array.from({ length: spans }, (_, group) => (
-        <g key={group} transform={`translate(${group * span} 7)`}>
-          <path d={`M0 0Q${span / 2} 18 ${span} 0`} stroke="#456153" strokeWidth="1.5" />
-          <path d={`M0 0Q${span / 2} 18 ${span} 0`} stroke="#c5ac78" strokeWidth=".6" strokeDasharray="3 4" />
+        <g key={group} transform={`translate(${46 + group * span} 0)`}>
+          <path d={`M0 0Q${span / 2} ${2 * sag} ${span} 0`} stroke="#456153" strokeWidth="1.5" />
+          <path d={`M0 0Q${span / 2} ${2 * sag} ${span} 0`} stroke="#c5ac78" strokeWidth=".6" strokeDasharray="3 4" />
           {angles.map((angle, index) => {
             const progress = (index + .5) / angles.length
             const number = group * angles.length + index
-            const y = 36 * progress * (1 - progress)
+            const y = 4 * sag * progress * (1 - progress)
             return (
-              <g key={index} transform={`translate(${span * progress} ${y}) rotate(${angle})`}>
+              <g key={index} transform={`translate(${span * progress} ${y}) rotate(${angle}) scale(.83)`}>
                 <rect x="-2.6" y="-.5" width="5.2" height="4" rx="1" fill="#957649" />
                 <path d="M-2 1H2" stroke="#e3be80" />
                 <g className="winter-lamp" style={{ animationDelay: `${-8 + (number % 18) * 8 / 18}s` }}>
