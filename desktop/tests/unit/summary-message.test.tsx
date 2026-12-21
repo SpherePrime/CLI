@@ -18,14 +18,14 @@ const makeMessage = (
     ...overrides
   }) as Message
 
-function renderItem(message: Message, language: 'ru' | 'en' = 'ru') {
+function renderItem(message: Message, language: 'ru' | 'en' = 'ru', live = false) {
   return renderToStaticMarkup(
     <I18nProvider language={language}>
       <MessageItem
         message={message}
         continued={false}
         fresh={false}
-        live={false}
+        live={live}
         matched={false}
       />
     </I18nProvider>
@@ -34,9 +34,9 @@ function renderItem(message: Message, language: 'ru' | 'en' = 'ru') {
 
 describe('MessageItem summary and empty assistant rendering', () => {
   it('renders .compaction-progress when is_summary_message has no finish part', () => {
-    const html = renderItem(makeMessage('sum-1', [], { is_summary_message: true }))
+    const html = renderItem(makeMessage('sum-1', [], { is_summary_message: true }), 'ru', true)
     expect(html).toContain('compaction-progress')
-    expect(html).toContain('Автоматическое сжатие контекста')
+    expect(html).toContain('Сжатие контекста')
   })
 
   it('renders .compaction-status.is-done with "Контекст сжат" on end_turn finish', () => {
@@ -117,7 +117,8 @@ describe('MessageItem summary and empty assistant rendering', () => {
 
     expect(consolidated.map((item) => item.id)).toEqual(['s-progress', 's-done', 's-error', 'a-empty'])
     const html = consolidated.map((item) => renderItem(item)).join('')
-    expect(html).toContain('compaction-progress')
+    expect(html).not.toContain('compaction-progress')
+    expect(html).toContain('Сжатие прервано')
     expect(html).toContain('compaction-status is-done')
     expect(html).toContain('compaction-status is-error')
     expect(html).toContain('class="finish-note"')

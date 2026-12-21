@@ -74,9 +74,11 @@ export function mergeMessagePage(
   const existing = current?.messages || []
   const incoming = new Map(page.messages.map((message) => [message.id, message]))
   const overlap = existing.some((message) => incoming.has(message.id))
-  const historicalRefresh =
-    direction === 'latest' &&
-    Boolean(current?.has_after || (existing.length && !overlap && page.has_before))
+  const historicalRefresh = direction === 'latest' && current?.has_after
+  if (direction === 'latest' && current && !historicalRefresh && existing.length && !overlap && page.has_before) {
+    if ((existing.at(-1)?.created_at ?? 0) > (page.messages.at(-1)?.created_at ?? 0)) return current
+    return mergeMessagePage(undefined, page, 'latest')
+  }
   let messages: Message[]
   if (!current) messages = page.messages
   else if (historicalRefresh && !overlap) messages = existing

@@ -203,7 +203,10 @@ export function useMessageHistory() {
             })) as MessagePage
             if (request.current !== token || current.current.id !== sessionId) return
             if (!older.messages.length) break
-            merged = mergeMessagePage(merged, older, 'before')
+            const active = current.current.page
+            if (active !== previous && !active.has_after && active.messages.length)
+              merged = mergeMessagePage(merged, active, 'after')
+            merged = mergeMessagePage(older, merged, 'after')
             extraPages += 1
           }
         }

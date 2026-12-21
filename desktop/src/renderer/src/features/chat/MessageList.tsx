@@ -475,7 +475,7 @@ export function MessageList({
                       author={delivered && <TeamMessageHeader info={delivered.info} />}
                       continued={continued}
                       fresh={fresh}
-                      live={busy && last}
+                      live={busy && last && !hasAfter}
                       matched={message.id === matchId}
                       previousOrchestratorPhase={previousOrchestratorPhase}
                       onImplementDesign={handleImplementDesign}

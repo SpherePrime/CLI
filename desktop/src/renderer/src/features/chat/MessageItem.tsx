@@ -68,25 +68,26 @@ export const MessageItem = memo(function MessageItem({
   const canImplementPhoto = canImplementMessagePhoto(message.role, live, Boolean(onImplementDesign))
   if (message.is_summary_message) {
     const finish = parts.find((part) => part.type === 'finish')
+    const interrupted = !finish || finish.data?.reason === 'canceled'
     const isError = finish?.data?.reason === 'error'
     return (
       <article
         className={`message assistant summary-message ${fresh ? 'fresh' : ''} ${matched ? 'search-match' : ''}`}
       >
         <div className="message-body">
-          {!finish ? (
+          {!finish && live ? (
             <div className="compaction-progress" role="status">
               <span className="working-orb" aria-hidden="true">
                 <span />
                 <span />
                 <span />
               </span>
-              <span>{t('Автоматическое сжатие контекста, это может занять несколько минут…')}</span>
+              <span>{t('Сжатие контекста…')}</span>
             </div>
-          ) : isError ? (
+          ) : interrupted || isError ? (
             <div className="compaction-status is-error" role="status">
               <AlertCircle size={13} aria-hidden="true" />
-              <span>{finish.data?.message || t('Не удалось сжать контекст')}</span>
+              <span>{interrupted ? t('Сжатие прервано') : finish?.data?.message || t('Не удалось сжать контекст')}</span>
             </div>
           ) : (
             <div className="compaction-status is-done" role="status">

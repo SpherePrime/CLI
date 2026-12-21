@@ -73,6 +73,24 @@ function buildLongFirstTask(toolSteps: number): Message[] {
 }
 
 describe('messageWindow pagination and tool-heavy turns', () => {
+  it('resumes live replies when the cached tail no longer overlaps the latest page', () => {
+    const cached = {
+      messages: [userMessage('old', 1)],
+      has_before: false,
+      has_after: false,
+      timing: { completed: {} }
+    }
+    const latest = { ...cached, messages: [userMessage('new', 100)], has_before: true }
+    const refreshed = mergeMessagePage(cached, latest, 'latest')
+    const page = updateHistoryMessage(refreshed, assistantText('answer', 'ok', 101), 'created')
+    expect(page.messages.map((item) => item.id)).toEqual(['new', 'answer'])
+    expect(page.has_after).toBe(false)
+    expect(page.has_before).toBe(true)
+    const older = mergeMessagePage({ ...cached, has_after: true }, latest, 'latest')
+    expect(older.messages).toEqual(cached.messages)
+    expect(older.has_after).toBe(true)
+  })
+
   it('keeps the full first task including final text during live updates beyond 180 raw tool rows', () => {
     const all = buildLongFirstTask(105)
     let page: MessagePage = {

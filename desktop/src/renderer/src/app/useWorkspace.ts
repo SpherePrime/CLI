@@ -232,12 +232,16 @@ export function useWorkspace() {
     const active = current.current.project
     if (!active?.id) throw new Error(translate(language.current, 'Сначала откройте проект'))
     try {
+      if (operation === 'summarize' && args?.sessionId && history.getPage().has_after)
+        await history.load(active.id, args.sessionId, 'latest')
       return await window.prime.call(active.id, operation, args)
     } catch (error) {
+      if (operation === 'summarize' && args?.sessionId === current.current.session?.id)
+        void history.load(active.id, args.sessionId, 'latest')
       if (isMissingWorkspaceError(error)) recoverWorkspaceRef.current(active, error)
       throw error
     }
-  }, [])
+  }, [history.getPage, history.load])
   const pendingFetches = useRef(new Map<string, Promise<void>>())
   const openingProject = useRef<Promise<Project | null> | null>(null)
   const workspaceSeq = useRef(0)
@@ -1522,6 +1526,7 @@ export function useWorkspace() {
       limitResume.clear(selected.id)
       const runId = crypto.randomUUID()
       await chatPermissions.prepareSession(targetProject.id, selected.id, chatPermissions.skip)
+      if (history.getPage().has_after) await history.load(targetProject.id, selected.id, 'latest')
       if (
         current.current.project?.id === targetProject.id &&
         current.current.session?.id === selected.id
