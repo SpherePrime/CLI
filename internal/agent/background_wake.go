@@ -112,7 +112,7 @@ func (c *coordinator) wakeOnBackgroundJob(sessionID, shellID, description, comma
 			time.Sleep(backgroundWakeIdlePoll)
 		}
 		if exitCode == tools.BackgroundJobStalledExitCode {
-			if bgShell, ok := shell.GetBackgroundShellManager().Get(shellID); !ok || bgShell.IsDone() {
+			if bgShell, ok := shell.GetBackgroundShellManager().Get(shellID); !ok || bgShell.IsDone() || bgShell.ResultSeen() {
 				return
 			}
 		} else if backgroundJobResultSeen(shellID) {

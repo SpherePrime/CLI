@@ -119,6 +119,20 @@ func TestFastMCPCallReturnsInline(t *testing.T) {
 	require.False(t, strings.Contains(response.Metadata, "background"))
 }
 
+func TestStopSessionBackgroundMCPJobs(t *testing.T) {
+	tool, wakes := slowMCPTool(t, make(chan struct{}))
+	ctx := context.WithValue(t.Context(), SessionIDContextKey, "owner")
+	response, err := tool.Run(ctx, fantasy.ToolCall{ID: "call", Name: tool.Name(), Input: `{}`})
+	require.NoError(t, err)
+	id := mcpJobMetadata(t, response).JobID
+	StopSessionBackgroundMCPJobs("other")
+	require.True(t, MCPJobIsRunning(id))
+	StopSessionBackgroundMCPJobs("owner")
+	require.Eventually(t, func() bool { return !MCPJobIsRunning(id) }, time.Second, time.Millisecond)
+	require.True(t, MCPJobResultSeen(id))
+	require.Empty(t, wakes)
+}
+
 func TestSessionHasRunningMCPJobs(t *testing.T) {
 	require.False(t, SessionHasRunningMCPJobs(""))
 	require.False(t, SessionHasRunningMCPJobs("missing-session"))

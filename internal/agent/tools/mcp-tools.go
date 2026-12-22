@@ -191,7 +191,7 @@ func (m *Tool) Run(ctx context.Context, params fantasy.ToolCall) (fantasy.ToolRe
 	}
 	job.moveToBackground()
 	go job.watch(m.wake)
-	notice := fmt.Sprintf("%s is still running after %s and continues in the background as job %s. You will be woken when it finishes. Continue other work meanwhile. To check whether it is progressing or hung, call %s with op=status and job_id=%s; use op=kill to stop it.", m.Name(), MCPBackgroundAfter.Round(time.Second), job.id, MCPJobToolName, job.id)
+	notice := fmt.Sprintf("%s is still running after %s and continues in the background as job %s. You will be woken when it finishes. Continue other work meanwhile. If yielding for this result, start your waiting message with 'STATUS: WAITING' on its own line. A final report cancels unfinished calls. To check whether it is progressing or hung, call %s with op=status and job_id=%s; use op=kill to stop it.", m.Name(), MCPBackgroundAfter.Round(time.Second), job.id, MCPJobToolName, job.id)
 	response := fantasy.NewTextResponse(notice)
 	response.Outcome = fantasy.ToolOutcomeRunning
 	return fantasy.WithResponseMetadata(response, MCPJobMetadata{Background: true, JobID: job.id, StartTime: job.startedAt.UnixMilli()}), nil

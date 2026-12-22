@@ -736,6 +736,7 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 		}
 	}
 
+	c.finishBackgroundWork(sessionID, result, originalErr)
 	if hasLatest && c.runComplete != nil {
 		c.runComplete.PublishMustDeliver(publishCtx, pubsub.UpdatedEvent, latest)
 		MarkRunCompletePublished(publishCtx)
@@ -1666,6 +1667,7 @@ func (c *coordinator) Cancel(sessionID string) {
 		agent.Cancel(sessionID)
 	}
 	c.cancelBackgroundAgents(sessionID)
+	stopSessionBackgroundWork(sessionID)
 }
 
 // subAgentPrompt builds the system prompt for a configured agent, so a

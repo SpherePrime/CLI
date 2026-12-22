@@ -96,7 +96,7 @@ func (c *coordinator) shouldWaitForSubagentBackgroundJobs(ctx context.Context, j
 	if job == nil || job.sessionID == "" {
 		return false
 	}
-	if job.agent == config.AgentReview && reviewVerdict(output) != "" {
+	if !awaitingBackgroundResult(output) || (job.agent == config.AgentReview && reviewVerdict(output) != "") {
 		return false
 	}
 	hasActive := c.hasActiveSubagentBackgroundJobs(job.sessionID)

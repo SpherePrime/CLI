@@ -260,6 +260,47 @@ func TestWakeOnBackgroundAndMCPJob_NeverResurrectsFinishedSubagent(t *testing.T)
 	}
 }
 
+func TestRootBackgroundCleanupPreservesWait(t *testing.T) {
+	c := newJobCoordinator(t, testEnv(t))
+	server := startSessionBgShell(t, "root", portableSleepCommand(20))
+	c.finishBackgroundWork("root", agentResultWithText("STATUS: WAITING\nСборка выполняется."), nil)
+	require.False(t, server.ResultSeen())
+	c.finishBackgroundWork("root", agentResultWithText("Жду завершения тестов."), nil)
+	require.False(t, server.ResultSeen())
+	c.finishBackgroundWork("root", nil, nil)
+	require.False(t, server.ResultSeen())
+	c.finishBackgroundWork("root", agentResultWithText("Проверки прошли."), nil)
+	require.True(t, server.ResultSeen())
+	require.Eventually(t, server.IsDone, 3*time.Second, 10*time.Millisecond)
+}
+
+func TestWorkerFinalReportStopsOwnedShell(t *testing.T) {
+	env := testEnv(t)
+	c := newJobCoordinator(t, env)
+	parent, err := env.sessions.Create(t.Context(), "parent")
+	require.NoError(t, err)
+	other := startSessionBgShell(t, parent.ID, portableSleepCommand(20))
+	var server *shell.BackgroundShell
+	worker := newMockAgent("job-provider", 1024, func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
+		appendUserMsg(t, env.messages, call.SessionID, call.Prompt)
+		server = startSessionBgShell(t, call.SessionID, portableSleepCommand(20))
+		appendAssistantToolCallMsg(t, env.messages, call.SessionID, "server", tools.BashToolName)
+		appendToolResultMsg(t, env.messages, call.SessionID, "server", tools.BashToolName, tools.BashResponseMetadata{
+			Background: true, ShellID: server.ID,
+		})
+		return agentResultWithText("Finished checking. All tests passed."), nil
+	})
+	job, err := c.startAgentJob(t.Context(), subAgentParams{
+		Agent: worker, SessionID: parent.ID, AgentMessageID: "m", ToolCallID: "c", Prompt: "verify",
+	}, config.AgentTask)
+	require.NoError(t, err)
+	t.Cleanup(job.stop)
+	require.True(t, job.wait(t.Context(), 3*time.Second))
+	require.Eventually(t, server.IsDone, 3*time.Second, 10*time.Millisecond)
+	require.True(t, server.ResultSeen())
+	require.False(t, other.IsDone())
+}
+
 func TestShouldWaitForSubagentBackgroundJobs(t *testing.T) {
 	t.Run("returns false for review agent with final verdict", func(t *testing.T) {
 		env := testEnv(t)

@@ -184,6 +184,24 @@ func MCPJobPendingWake(jobID string) bool {
 	return job.status == "running" || (!job.killed && !job.seen)
 }
 
+func StopSessionBackgroundMCPJobs(sessionID string) {
+	if sessionID == "" {
+		return
+	}
+	for _, job := range sessionMCPJobs(sessionID) {
+		job.mu.Lock()
+		stop := job.background && job.status == "running"
+		if stop {
+			job.seen = true
+			job.killed = true
+		}
+		job.mu.Unlock()
+		if stop {
+			job.cancel()
+		}
+	}
+}
+
 func SessionHasRunningMCPJobs(sessionID string) bool {
 	if sessionID == "" {
 		return false

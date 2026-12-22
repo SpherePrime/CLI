@@ -72,7 +72,7 @@ var (
 
 // backgroundJobNotice tells the agent how to hand a background job over to
 // the wake-up watcher instead of polling it.
-const backgroundJobNotice = "A watcher is tracking this job. If the rest of the task needs its result, tell the user in one short sentence, in their language, that the command is running in the background and that you will continue as soon as it finishes, then end your turn. You will be woken automatically with the job's result; do not poll job_output in a loop. Use job_kill to terminate it."
+const backgroundJobNotice = "A watcher is tracking this job. If the rest of the task needs its result, start your short waiting message with 'STATUS: WAITING' on its own line, then explain in the user's language what you are waiting for and end the turn. A final report stops remaining background commands. You will be woken automatically with the job's result; do not poll job_output in a loop. Use job_kill to terminate it."
 
 const (
 	BashToolName = "bash"

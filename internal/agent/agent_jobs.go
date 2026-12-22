@@ -106,6 +106,7 @@ func (j *agentJob) closeDoneLocked() {
 	select {
 	case <-j.done:
 	default:
+		stopSessionBackgroundWork(j.sessionID)
 		close(j.done)
 	}
 }

@@ -171,6 +171,13 @@ func (m *BackgroundShellManager) List() []string {
 	return ids
 }
 
+func (m *BackgroundShellManager) StopSession(sessionID string) {
+	for _, job := range m.RunningForSession(sessionID) {
+		job.MarkResultSeen()
+		job.cancel()
+	}
+}
+
 func (m *BackgroundShellManager) RunningForSession(sessionID string) []*BackgroundShell {
 	if sessionID == "" {
 		return nil
