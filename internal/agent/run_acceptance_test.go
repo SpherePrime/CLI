@@ -15,8 +15,9 @@ func TestRunAcceptanceConfirmsQueuedPrompt(t *testing.T) {
 	a := NewSessionAgent(SessionAgentOptions{Sessions: env.sessions, Messages: env.messages}).(*sessionAgent)
 	a.activeRequests.Set("parent", &activeCancel{})
 	marker := &runAcceptance{accepted: make(chan struct{})}
-	ctx := context.WithValue(t.Context(), runAcceptanceKey{}, marker)
+	ctx := WithRunCompleteMarker(context.WithValue(t.Context(), runAcceptanceKey{}, marker))
 	_, err := a.Run(ctx, SessionAgentCall{SessionID: "parent", Prompt: "worker failed", HiddenUserMessage: true})
+	require.True(t, RunQueued(ctx))
 	require.NoError(t, err)
 	require.True(t, marker.confirmed())
 	fold, _ := a.drainQueueForStep("parent")

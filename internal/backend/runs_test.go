@@ -2,11 +2,14 @@ package backend
 
 import (
 	"context"
+	"github.com/SpherePrime/CLI/internal/agent"
 	"github.com/SpherePrime/CLI/internal/agent/notify"
 	"github.com/SpherePrime/CLI/internal/db"
+	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/internal/proto"
 	"github.com/SpherePrime/CLI/internal/pubsub"
 	"github.com/SpherePrime/CLI/internal/runregistry"
+	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 	"sync"
 	"testing"
@@ -78,6 +81,45 @@ func TestDurableAcceptanceFailureDoesNotDispatch(t *testing.T) {
 	require.Error(t, b.SendMessage(ws.ID, proto.AgentMessage{SessionID: "s", RunID: "not-durable", Prompt: "work"}))
 	require.Zero(t, coordinator.runCount.Load())
 	require.Empty(t, ws.runs)
+}
+
+type queuedCoordinator struct {
+	*blockingCoordinator
+}
+
+func (c queuedCoordinator) RunAccepted(ctx context.Context, accept *agent.AcceptedRun, sessionID, prompt string, attachments ...message.Attachment) (*fantasy.AgentResult, error) {
+	agent.MarkRunQueued(ctx)
+	close(c.entered)
+	return nil, nil
+}
+
+func TestQueuedRunTracksDelayedCompletion(t *testing.T) {
+	b, _ := newTestBackend(t)
+	c := queuedCoordinator{newBlockingCoordinator()}
+	ws := insertRunCompleteWorkspace(t, b, t.Context(), c)
+	defer ws.cancel()
+	require.NoError(t, b.SendMessage(ws.ID, proto.AgentMessage{SessionID: "s", RunID: "queued", Prompt: "next"}))
+	<-c.entered
+	drained := make(chan struct{})
+	go func() {
+		ws.runWG.Wait()
+		close(drained)
+	}()
+	select {
+	case <-drained:
+		t.Fatal("completion listener exited while run was queued")
+	case <-time.After(50 * time.Millisecond):
+	}
+	ws.RunCompletions().PublishMustDeliver(t.Context(), pubsub.UpdatedEvent, notify.RunComplete{SessionID: "s", RunID: "queued", Text: "finished"})
+	select {
+	case <-drained:
+	case <-time.After(time.Second):
+		t.Fatal("completion listener did not exit")
+	}
+	run, err := b.GetRun(ws.ID, "queued")
+	require.NoError(t, err)
+	require.Equal(t, "completed", run.Status)
+	require.Equal(t, "finished", run.Text)
 }
 
 func TestRunRegistryRetainsAuthoritativeTerminalResult(t *testing.T) {

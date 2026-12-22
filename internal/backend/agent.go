@@ -250,10 +250,11 @@ func (b *Backend) SendMessage(workspaceID string, msg proto.AgentMessage) error 
 	msg.Attachments = attachments
 	go func() {
 		defer ws.runWG.Done()
-		if agentDone != nil {
-			defer close(agentDone)
+		ctx := agent.WithRunCompleteMarker(ws.ctx)
+		b.runAgent(ctx, ws, coord, msg, accept)
+		if agentDone != nil && !agent.RunQueued(ctx) {
+			close(agentDone)
 		}
-		b.runAgent(ws, coord, msg, accept)
 	}()
 	return nil
 }
@@ -316,10 +317,10 @@ func initializeAgent(ctx context.Context, ws *Workspace, interactive bool) error
 // notify.RunComplete event with that correlator. A run-complete marker
 // is also attached so the coordinator can report whether it published
 // the terminal event, letting runAgent avoid a duplicate fallback.
-func (b *Backend) runAgent(ws *Workspace, coord agent.Coordinator, msg proto.AgentMessage, accept *agent.AcceptedRun) {
+func (b *Backend) runAgent(ctx context.Context, ws *Workspace, coord agent.Coordinator, msg proto.AgentMessage, accept *agent.AcceptedRun) {
 	defer accept.Close()
 
-	ctx := agent.WithReasoningMode(ws.ctx, msg.ReasoningMode)
+	ctx = agent.WithReasoningMode(ctx, msg.ReasoningMode)
 	if msg.GameDev != nil {
 		ctx = agent.WithGameDev(ctx, *msg.GameDev)
 	}
@@ -332,9 +333,11 @@ func (b *Backend) runAgent(ws *Workspace, coord agent.Coordinator, msg proto.Age
 	if msg.RunID != "" {
 		ctx = agent.WithRunID(ctx, msg.RunID)
 	}
-	ctx = agent.WithRunCompleteMarker(ctx)
 
 	_, err := coord.RunAccepted(ctx, accept, msg.SessionID, msg.Prompt, proto.AttachmentsToMessage(msg.Attachments)...)
+	if errors.Is(err, context.Canceled) && msg.RunID != "" && !agent.RunCompletePublished(ctx) {
+		ws.finishRun(notify.RunComplete{SessionID: msg.SessionID, RunID: msg.RunID, Cancelled: true})
+	}
 	if err == nil || errors.Is(err, context.Canceled) {
 		return
 	}

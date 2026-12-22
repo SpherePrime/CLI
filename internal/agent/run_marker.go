@@ -21,6 +21,18 @@ type runCompleteMarkerKey struct{}
 // after the call returns.
 type runCompleteMarker struct {
 	published atomic.Bool
+	queued    atomic.Bool
+}
+
+func MarkRunQueued(ctx context.Context) {
+	if marker, ok := ctx.Value(runCompleteMarkerKey{}).(*runCompleteMarker); ok {
+		marker.queued.Store(true)
+	}
+}
+
+func RunQueued(ctx context.Context) bool {
+	marker, ok := ctx.Value(runCompleteMarkerKey{}).(*runCompleteMarker)
+	return ok && marker.queued.Load()
 }
 
 // WithRunCompleteMarker returns ctx carrying a fresh marker the

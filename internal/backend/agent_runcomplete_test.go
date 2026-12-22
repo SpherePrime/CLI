@@ -156,6 +156,10 @@ func TestRunAgent_CancellationPublishesNoErrorTerminal(t *testing.T) {
 	require.NoError(t, err)
 
 	ws.runWG.Wait()
+	run, err := b.GetRun(ws.ID, "run-1")
+	require.NoError(t, err)
+	require.Equal(t, "cancelled", run.Status)
+	require.NotNil(t, run.FinishedAt)
 
 	select {
 	case ev := <-ch:

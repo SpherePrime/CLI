@@ -797,6 +797,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		// back to the default broker publish, which is what existing
 		// subscribers expect.
 		a.enqueueCall(call)
+		MarkRunQueued(ctx)
 		markRunAccepted(ctx)
 		earlySteering = nil
 		if call.Accepted != nil {
