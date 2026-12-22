@@ -34,6 +34,23 @@ var changingTools = map[string]bool{
 	"lsp_replace_symbol": true,
 }
 
+func waitingForTeamNotice(steps []fantasy.StepResult) bool {
+	if len(steps) == 0 {
+		return false
+	}
+	content := steps[len(steps)-1].Content
+	results := content.ToolResults()
+	if len(results) == 0 || len(results) != len(content.ToolCalls()) {
+		return false
+	}
+	for _, result := range results {
+		if result.ToolName != AgentJobsToolName || result.ProviderExecuted || result.ClientMetadata != pendingTeamNotice {
+			return false
+		}
+	}
+	return true
+}
+
 func hasPollingCalls(steps []fantasy.StepResult) bool {
 	window := steps
 	if len(window) > pollingWindowSize {

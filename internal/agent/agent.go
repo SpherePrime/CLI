@@ -1040,6 +1040,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		maxOutputTokens = &call.MaxOutputTokens
 	}
 	stopWhen := []fantasy.StopCondition{
+		waitingForTeamNotice,
 		func(steps []fantasy.StepResult) bool {
 			if a.disableAutoSummarize {
 				return false

@@ -170,7 +170,7 @@ func TestWorkerCompletionWaitsForParentAndSkipsConsumedResult(t *testing.T) {
 			close(a.blockOn)
 			require.True(t, job.wait(t.Context(), time.Second))
 			if consume {
-				require.False(t, c.getAgentJob(agentJobsParams{JobID: job.id}).IsError)
+				require.False(t, c.getAgentJob(parent.ID, agentJobsParams{JobID: job.id}).IsError)
 			}
 			select {
 			case <-wake:

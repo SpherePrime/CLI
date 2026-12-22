@@ -227,6 +227,43 @@ func TestAgentJobsToolOps(t *testing.T) {
 	require.Contains(t, agentJobsCall(t, coord, agentJobsParams{Op: "get", JobID: job.id}).Content, "done-after-release")
 }
 
+func TestAgentJobsGetYieldsUntilTeamNotice(t *testing.T) {
+	env := testEnv(t)
+	coord := newJobCoordinator(t, env)
+	parent, err := env.sessions.Create(t.Context(), "parent")
+	require.NoError(t, err)
+	notices := make(chan string, 2)
+	coord.backgroundWakeRunner = func(ctx context.Context, sessionID, prompt string) {
+		notices <- prompt
+	}
+	agent := newBlockingAgent("job-provider")
+	job, err := coord.startAgentJob(t.Context(), subAgentParams{
+		Agent: agent, SessionID: parent.ID, AgentMessageID: "m", ToolCallID: "c", Prompt: "go",
+	}, "code")
+	require.NoError(t, err)
+	get := func() fantasy.StepResult {
+		response := agentJobsCall(t, coord, agentJobsParams{Op: "get", JobID: job.id})
+		require.False(t, response.IsError)
+		return makeStep(
+			[]fantasy.ToolCallContent{{ToolName: AgentJobsToolName, ToolCallID: "get"}},
+			[]fantasy.ToolResultContent{{ToolName: AgentJobsToolName, ToolCallID: "get", ClientMetadata: response.Metadata, Result: fantasy.ToolResultOutputContentText{Text: response.Content}}},
+		)
+	}
+	pending := get()
+	close(agent.blockOn)
+	require.True(t, waitingForTeamNotice([]fantasy.StepResult{pending}))
+	select {
+	case notice := <-notices:
+		require.Contains(t, notice, "done-after-release")
+	case <-time.After(3 * time.Second):
+		t.Fatal("missing team notice")
+	}
+	finished := get()
+	require.False(t, waitingForTeamNotice([]fantasy.StepResult{pending, finished}))
+	mixed := fantasy.StepResult{Content: append(pending.Content, finished.Content...)}
+	require.False(t, waitingForTeamNotice([]fantasy.StepResult{mixed}))
+}
+
 // A still-running job can be killed and reports "canceled".
 func TestAgentJobKill(t *testing.T) {
 	env := testEnv(t)

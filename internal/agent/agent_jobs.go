@@ -165,7 +165,7 @@ const agentJobsDescription = `Inspect or stop the agents of this team.
 
 Operations:
 - list (default): one line per agent: id, agent name, status, runtime, output size.
-- get: status and output of one agent that already finished.
+- get: read a finished result. A step only checking queued or running background jobs yields the turn until a team notice arrives.
 - kill: stop a running agent.
 
 Do not poll or wait for agents. Their results and messages arrive
@@ -353,9 +353,6 @@ func (c *coordinator) invokeSubAgent(ctx context.Context, params subAgentParams,
 	return result, err
 }
 
-// agentJobsTool builds the agent_jobs tool over the coordinator registry.
-// It is parallel-safe: every read is under the registry lock, and a
-// wait-cap of 2 minutes means it never outlives a step of the parent.
 func (c *coordinator) agentJobsTool() fantasy.AgentTool {
 	return fantasy.NewParallelAgentTool(
 		AgentJobsToolName,
@@ -384,7 +381,7 @@ func (c *coordinator) agentJobsTool() fantasy.AgentTool {
 			case "", "list":
 				return c.listAgentJobs(jobs), nil
 			case "get":
-				return c.getAgentJob(params), nil
+				return c.getAgentJob(source, params), nil
 			case "kill":
 				return c.killAgentJob(params), nil
 			default:
@@ -476,7 +473,9 @@ func (c *coordinator) listAgentJobs(scoped ...[]*agentJob) fantasy.ToolResponse 
 	return fantasy.NewTextResponse(b.String())
 }
 
-func (c *coordinator) getAgentJob(params agentJobsParams) fantasy.ToolResponse {
+const pendingTeamNotice = `{"pending_team_notice":true}`
+
+func (c *coordinator) getAgentJob(source string, params agentJobsParams) fantasy.ToolResponse {
 	if params.JobID == "" {
 		return fantasy.NewTextErrorResponse("job_id is required for get")
 	}
@@ -488,6 +487,7 @@ func (c *coordinator) getAgentJob(params agentJobsParams) fantasy.ToolResponse {
 
 	job.mu.Lock()
 	status, output := job.status, job.output
+	canYield := source == job.rootSessionID && job.wake && !job.seen
 	if !jobActive(status) {
 		job.seen = true
 	}
@@ -504,6 +504,11 @@ func (c *coordinator) getAgentJob(params agentJobsParams) fantasy.ToolResponse {
 		b.WriteString(output)
 	case "queued", "running":
 		b.WriteString("Still working. Its result arrives automatically as a team notice; do not poll.")
+		if canYield {
+			response := fantasy.NewTextResponse(b.String())
+			response.Metadata = pendingTeamNotice
+			return response
+		}
 	case "waiting":
 		b.WriteString("Waiting for a message before it starts. It wakes on agent_message or an automatic review handoff; do not poll.")
 	}
