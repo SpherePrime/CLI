@@ -91,7 +91,7 @@ export function Inspector({
       if (
         !panel.current?.contains(target) &&
         !target.closest?.('[data-inspector-toggle]') &&
-        !target.closest?.('.agent-card') &&
+        !target.closest?.('.agent-card, .message [aria-haspopup="dialog"]') &&
         !target.closest?.('.prime-popover, .file-context-menu, .context-menu, .select-options, dialog')
       )
         setPanelOpen(false)

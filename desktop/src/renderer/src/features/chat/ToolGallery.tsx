@@ -87,6 +87,7 @@ export function ToolGallery({
               key={onImplementImage ? undefined : index}
               type="button"
               className={`tool-image${isOverflowTile ? ' has-overflow' : ''}`}
+              aria-haspopup="dialog"
               onClick={() => setZoomed(index)}
               aria-label={
                 isOverflowTile

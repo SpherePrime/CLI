@@ -93,9 +93,16 @@ describe('MessageAttachment image gallery', () => {
     expect(
       messageImages({ id: 'm', session_id: 's', role: 'user', parts: [first, document, second] })
     ).toEqual([
-      { mime_type: 'image/png', data: 'first', path: '/first.png' },
-      { mime_type: 'image/jpeg', data: 'second', path: '/second.jpg' }
+      { partIndex: 0, mime_type: 'image/png', data: 'first', path: '/first.png' },
+      { partIndex: 2, mime_type: 'image/jpeg', data: 'second', path: '/second.jpg' }
     ])
+  })
+
+  it('distinguishes pasted images even when paths are missing and data repeats', () => {
+    const image = { type: 'binary', data: { mime_type: 'image/png', data: 'cG5n' } }
+    const parts = [image, { type: 'text', data: { text: 'caption' } }, image]
+    const gallery = messageImages({ id: 'm', session_id: 's', role: 'user', parts })
+    expect(gallery.map((entry) => entry.partIndex)).toEqual([0, 2])
   })
 
   it('renders image attachments as openable gallery controls', () => {
@@ -103,7 +110,7 @@ describe('MessageAttachment image gallery', () => {
     const markup = renderToStaticMarkup(
       <I18nProvider language="ru">
         <WorkspaceMediaProvider workspaceId="ws-1">
-          <MessageAttachment data={image} images={[image]} />
+          <MessageAttachment data={image} partIndex={0} images={[{ ...image, partIndex: 0 }]} />
         </WorkspaceMediaProvider>
       </I18nProvider>
     )

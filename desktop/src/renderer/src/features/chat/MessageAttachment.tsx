@@ -19,11 +19,12 @@ import '../../styles/attachments.css'
 export type MessageImage = {
   mime_type: string
   data: string
+  partIndex: number
   path?: string
 }
 
 export function messageImages(message: Message): MessageImage[] {
-  return message.parts.flatMap((part) => {
+  return message.parts.flatMap((part, partIndex) => {
     if (part.type !== 'binary') return []
     const data = part.data as Record<string, unknown>
     const mime = String(data.mime_type ?? data.MIMEType ?? '')
@@ -31,15 +32,17 @@ export function messageImages(message: Message): MessageImage[] {
     const filePath =
       typeof (data.path ?? data.Path) === 'string' ? String(data.path ?? data.Path) : undefined
     if (!/^image\/(png|jpeg|jpg|gif|webp)$/i.test(mime) || typeof content !== 'string') return []
-    return [{ mime_type: mime, data: content, path: filePath }]
+    return [{ partIndex, mime_type: mime, data: content, path: filePath }]
   })
 }
 
 export function MessageAttachment({
   data,
+  partIndex,
   images = []
 }: {
   data: Record<string, any>
+  partIndex?: number
   images?: MessageImage[]
 }) {
   const { t } = useI18n()
@@ -51,11 +54,9 @@ export function MessageAttachment({
     typeof (data.path ?? data.Path) === 'string' ? String(data.path ?? data.Path) : ''
   const name = filePath || t('Вложенное изображение')
   if (/^image\/(png|jpeg|jpg|gif|webp)$/i.test(mime) && typeof content === 'string') {
-    const currentIndex = images.findIndex(
-      (image) => image.data === content && image.path === filePath
-    )
+    const currentIndex = images.findIndex((image) => image.partIndex === partIndex)
     const imageIndex = currentIndex < 0 ? 0 : currentIndex
-    const galleryImages = images.length
+    const galleryImages = currentIndex >= 0
       ? images
       : [{ mime_type: mime, data: content, path: filePath }]
     const imageSrc = `data:${mime};base64,${content}`
@@ -65,6 +66,7 @@ export function MessageAttachment({
         <div className="attachment-note">
           <button
             type="button"
+            aria-haspopup="dialog"
             className="message-image-trigger"
             aria-label={t('Открыть изображение')}
             onClick={() => setLightboxIndex(imageIndex)}

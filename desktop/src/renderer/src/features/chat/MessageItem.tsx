@@ -60,8 +60,11 @@ export const MessageItem = memo(function MessageItem({
   useEffect(() => () => clearTimeout(copiedTimer.current), [])
   const text = textContent(message)
   const parts = message.parts || []
-  const images = useMemo(() => messageImages(message), [message])
   const segments = useMemo(() => partitionMessageParts(parts), [parts])
+  const images = useMemo(() => messageImages({
+    ...message,
+    parts: segments.flatMap((segment) => segment.kind === 'part' ? [segment.part] : segment.parts)
+  }), [message, segments])
   const messageFinished = parts.some((part) => part.type === 'finish')
   const phase = message.role === 'assistant' ? message.orchestrator_phase : undefined
   const showOrchestratorPhase = Boolean(phase && phase !== previousOrchestratorPhase)
@@ -328,11 +331,11 @@ export const MessageItem = memo(function MessageItem({
           if (part.type === 'binary') {
             const preferred = extractBinaryImage(part.data)
             if (!canImplementPhoto || !onImplementDesign || !preferred) {
-              return <MessageAttachment key={index} data={part.data} images={images} />
+              return <MessageAttachment key={index} data={part.data} partIndex={index} images={images} />
             }
             return (
               <div key={index} className="photo-attachment-block">
-                <MessageAttachment data={part.data} images={images} />
+                <MessageAttachment data={part.data} partIndex={index} images={images} />
                 <div className="photo-design-actions">
                   <button
                     type="button"

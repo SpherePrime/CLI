@@ -280,6 +280,7 @@ export function ChatPathEntry({
               type="button"
               className="chat-path-chip is-image"
               title={targetPath}
+              aria-haspopup="dialog"
               onClick={() => setLightboxOpen(true)}
             >
               <img
@@ -331,6 +332,7 @@ export function ChatPathEntry({
             className="chat-path-photo-preview"
             aria-label={displayName}
             title={t('Увеличить')}
+            aria-haspopup="dialog"
             onClick={() => setLightboxOpen(true)}
           >
             <img

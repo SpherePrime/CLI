@@ -17,6 +17,7 @@ describe('ToolGallery compact overflow', () => {
     )
     expect(html).toContain('Снимков: 7')
     expect((html.match(/<img /g) || []).length).toBe(4)
+    expect((html.match(/aria-haspopup="dialog"/g) || []).length).toBe(4)
     expect(html).toContain('+3')
     expect(html).toContain('shot-1 · 1280px')
     expect(html).not.toContain('shot-5 · 1280px')
