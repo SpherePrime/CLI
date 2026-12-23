@@ -21,7 +21,9 @@ import { MessageItem } from '../../src/renderer/src/features/chat/MessageItem'
 import { ChatOrchestratorBar } from '../../src/renderer/src/features/chat/ChatOrchestratorBar'
 import { SwarmGraphStage } from '../../src/renderer/src/features/orchestrator/SwarmGraphStage'
 import { computeHiveLayout, computeMentionEdgeCurve, computeMentionsLayout } from '../../src/renderer/src/features/orchestrator/swarmGraphLayout'
+import { ChainDetailMonitor } from '../../src/renderer/src/features/orchestrator/ChainDetailMonitor'
 import { ChainMonitorView } from '../../src/renderer/src/features/orchestrator/ChainMonitorView'
+import { workflowDirectory } from '../../src/renderer/src/features/orchestrator/workflowDirectory'
 import { AllAgentsDirectory } from '../../src/renderer/src/features/orchestrator/AllAgentsDirectory'
 import { installPreviewHost } from '../../src/renderer/src/host/installPreviewHost'
 import type { Message } from '../../src/shared/contracts'
@@ -518,6 +520,7 @@ describe('OrchestratorSettings UI', () => {
           agents={agents}
           runs={[]}
           busy={false}
+          onOpenAgents={vi.fn()}
           onOpenChain={vi.fn()}
           onOpenGraph={vi.fn()}
           onRunWorkflow={vi.fn(async () => {})}
@@ -532,25 +535,68 @@ describe('OrchestratorSettings UI', () => {
     expect(monitorHtml).toContain('По расписанию')
     expect(monitorHtml).toContain('Каждые 15 мин')
 
-    const dirHtml = renderToStaticMarkup(
+    const mixedAgents = [
+      { ...agents[0], id: 'outside', slug: 'unassigned', workflow_id: '' },
+      { ...agents[0], verifier_agent_id: 'outside' },
+      { ...agents[0], id: 'second', slug: 'second-node', next_agent_id: 'outside' }
+    ]
+    const renderDetail = (workflowId: string) => renderToStaticMarkup(
       <I18nProvider language="ru">
-        <AllAgentsDirectory
-          agents={agents}
-          workflows={[wf]}
+        <ChainDetailMonitor
+          workflow={{ ...wf, id: workflowId }}
+          agents={mixedAgents}
+          selectedAgentId="outside"
           runs={[]}
           blackboard={[]}
-          selectedAgentId="a1"
           onSelectAgent={vi.fn()}
-          onRunAgent={vi.fn(async () => {})}
-          onCancelRun={vi.fn(async () => {})}
-          onPostBlackboard={vi.fn(async () => {})}
+          onBack={vi.fn()}
+          onRunWorkflow={vi.fn()}
+          onRunAgent={vi.fn()}
+          onCancelRun={vi.fn()}
+          onPostBlackboard={vi.fn()}
+          onUpdateWorkflow={vi.fn()}
+          onUpdateAgent={vi.fn()}
+          onOpenGraph={vi.fn()}
           onOpenAgentSettings={vi.fn()}
-          onUpdateAgent={vi.fn(async () => {})}
-          onCreateAgent={vi.fn()}
         />
       </I18nProvider>
     )
-    expect(dirHtml).toContain('@monitor-node')
+    const detail = renderDetail(wf.id)
+    expect(detail).not.toContain('Все агенты')
+    expect(detail).not.toContain('@unassigned')
+    expect(detail).toContain('@monitor-node')
+    expect(renderDetail('empty')).not.toContain('Живой ход и чат')
+
+    const renderDirectory = (workflowId: string, selectedId: string) => {
+      const directory = workflowDirectory(mixedAgents, { ...wf, id: workflowId }, selectedId)
+      return renderToStaticMarkup(
+        <I18nProvider language="ru">
+          <AllAgentsDirectory
+            directory={directory}
+            runs={[]}
+            blackboard={[]}
+            onSelectAgent={vi.fn()}
+            onRunAgent={vi.fn(async () => {})}
+            onCancelRun={vi.fn(async () => {})}
+            onPostBlackboard={vi.fn(async () => {})}
+            onOpenAgentSettings={vi.fn()}
+            onUpdateAgent={vi.fn(async () => {})}
+            onCreateAgent={vi.fn()}
+          />
+        </I18nProvider>
+      )
+    }
+    const dirHtml = renderDirectory(wf.id, 'outside')
+    expect(dirHtml).not.toContain('@unassigned')
+    expect(dirHtml).toContain('Поставить задачу и запустить @monitor-node')
+    expect(renderDirectory(wf.id, 'second')).toContain('Поставить задачу и запустить @second-node')
+    const emptyHtml = renderDirectory('empty', 'a1')
+    expect(emptyHtml).toContain('В этой цепочке пока нет агентов')
+    expect(emptyHtml).not.toContain('ah-roster-card')
+    expect(emptyHtml).not.toContain('Живой ход и чат')
+    const defaultHtml = renderDirectory('default', 'second')
+    expect(defaultHtml).toContain('@unassigned')
+    expect(defaultHtml).not.toContain('@second-node')
     expect(dirHtml).toContain('Живой ход и чат')
   })
 })

@@ -19,9 +19,11 @@ import { CreateWorkflowDialog } from '../customAgents/CreateWorkflowDialog'
 import { GlobalMemoryDialog } from '../customAgents/GlobalMemoryDialog'
 import { isActiveRunStatus } from '../customAgents/presentation'
 import { useCustomAgents } from '../customAgents/useCustomAgents'
-import { resolveRoleDisplay } from '../models/orchestrator'
+import { AgentModelCatalog, agentModelName } from '../customAgents/modelLabels'
+import { resolveRoleConfig } from '../models/orchestrator'
 import { projectName } from '../projects/projectName'
 import type { MissionReviewPolicy } from '../../../../shared/customAgents'
+import { workflowDirectory } from './workflowDirectory'
 import { AllAgentsDirectory } from './AllAgentsDirectory'
 import { ArtifactsSidePane, type ArtifactSubTab } from './ArtifactsSidePane'
 import {
@@ -65,8 +67,6 @@ export function OrchestratorView({
 
   const [hubTab, setHubTab] = useState<AgentsHubTab>('chains')
   const [openChainId, setOpenChainId] = useState<string | null>(null)
-  const [openChainAgentId, setOpenChainAgentId] = useState('')
-  const [studioWorkflowId, setStudioWorkflowId] = useState('')
   const [studioInspectorAgentId, setStudioInspectorAgentId] = useState('')
   const [createWorkflowOpen, setCreateWorkflowOpen] = useState(false)
   const [createAgentOpen, setCreateAgentOpen] = useState(false)
@@ -133,6 +133,12 @@ export function OrchestratorView({
     return out
   }, [w.projects, w.project])
 
+  const { activeWorkflow } = agentsState
+  const directory = useMemo(
+    () => workflowDirectory(agentsState.agents, activeWorkflow, agentsState.selectedAgentId),
+    [agentsState.agents, activeWorkflow, agentsState.selectedAgentId]
+  )
+
   const hubStats = useMemo(() => {
     let runningChains = 0
     let scheduledChains = 0
@@ -153,8 +159,7 @@ export function OrchestratorView({
       runningChains,
       scheduledChains,
       activeAgentsCount,
-      totalChains: agentsState.workflows.length,
-      totalAgents: agentsState.agents.length
+      totalChains: agentsState.workflows.length
     }
   }, [agentsState.workflows, agentsState.agents, agentsState.runs])
 
@@ -166,33 +171,45 @@ export function OrchestratorView({
     [openChainId, agentsState.workflows]
   )
 
-  const plannerDisplay = resolveRoleDisplay('planner', w.config, w.session?.id, [])
-  const executorDisplay = resolveRoleDisplay('executor', w.config, w.session?.id, [])
-  const verifierDisplay = resolveRoleDisplay('verifier', w.config, w.session?.id, [])
-  const plannerPairLabel = `${plannerDisplay.name || 'Planner'} → ${executorDisplay.name || 'Executor'}`
-  const plannerModelSpec = plannerDisplay.ref
-    ? `${plannerDisplay.ref.provider}/${plannerDisplay.ref.model}`
+  const planner = resolveRoleConfig('planner', w.config, w.session?.id)
+  const executor = resolveRoleConfig('executor', w.config, w.session?.id)
+  const verifier = resolveRoleConfig('verifier', w.config, w.session?.id)
+  const models = agentsState.models.length ? agentsState.models : state.models
+  const plannerLabel = agentModelName(models, planner?.model, planner?.provider)
+  const executorLabel = agentModelName(models, executor?.model, executor?.provider)
+  const plannerPairLabel = `${plannerLabel} → ${executorLabel}`
+  const plannerModelSpec = planner
+    ? `${planner.provider}/${planner.model}`
     : ''
-  const executorModelSpec = executorDisplay.ref
-    ? `${executorDisplay.ref.provider}/${executorDisplay.ref.model}`
+  const executorModelSpec = executor
+    ? `${executor.provider}/${executor.model}`
     : ''
-  const verifierModelSpec = verifierDisplay.ref
-    ? `${verifierDisplay.ref.provider}/${verifierDisplay.ref.model}`
+  const verifierModelSpec = verifier
+    ? `${verifier.provider}/${verifier.model}`
     : ''
   const defaultReviewPolicy = (w.config?.orchestrator?.review_policy ||
     'request_review') as MissionReviewPolicy
   const worktreeIsolation = w.config?.orchestrator?.worktree_isolation !== false
   const zeroTokenParking = w.config?.orchestrator?.zero_token_parking !== false
 
+  const selectWorkflow = (workflowId: string, agentId?: string) => {
+    const workflow = agentsState.workflows.find((item) => item.id === workflowId)
+    if (!workflow) return
+    const preferredId = agentId || agentsState.selectedAgentId
+    const { selected } = workflowDirectory(agentsState.agents, workflow, preferredId)
+    agentsState.setActiveWorkflowId(workflowId)
+    agentsState.setSelectedAgentId(selected?.id || '')
+  }
+
   const openGraphForWorkflow = (workflowId: string) => {
-    setStudioWorkflowId(workflowId)
+    agentsState.setActiveWorkflowId(workflowId)
     setStudioInspectorAgentId('')
     setHubTab('studio')
   }
 
   const openEditorForAgent = (agentId: string) => {
     const target = agentsState.agents.find((a) => a.id === agentId)
-    if (target?.workflow_id) setStudioWorkflowId(target.workflow_id)
+    if (target) agentsState.setActiveWorkflowId(target.workflow_id || 'default')
     setStudioInspectorAgentId(agentId)
     setHubTab('studio')
   }
@@ -202,6 +219,7 @@ export function OrchestratorView({
   const showSidePane = sideOpen && Boolean(state.activeDetail) && effectiveView === 'mission'
 
   return (
+    <AgentModelCatalog.Provider value={models}>
     <div className="ah-shell">
       <header className="ah-topbar">
         <div className="ah-topbar-left">
@@ -232,12 +250,12 @@ export function OrchestratorView({
             >
               <Users size={14} />
               <span>Список агентов</span>
-              <span className="ah-tab-badge">{hubStats.totalAgents}</span>
+              <span className="ah-tab-badge">{directory.agents.length}</span>
             </button>
             <button
               type="button"
               className={`ah-nav-tab ${hubTab === 'studio' ? 'active' : ''}`}
-              onClick={() => setHubTab('studio')}
+              onClick={() => openGraphForWorkflow(agentsState.activeWorkflowId)}
             >
               <GitBranch size={14} />
               <span>Конструктор</span>
@@ -301,17 +319,13 @@ export function OrchestratorView({
           (openWorkflow ? (
             <ChainDetailMonitor
               workflow={openWorkflow}
-              allWorkflows={agentsState.workflows}
               agents={agentsState.agents}
               runs={agentsState.runs}
               blackboard={agentsState.blackboard}
-              initialAgentId={openChainAgentId}
+              selectedAgentId={agentsState.selectedAgentId}
+              onSelectAgent={agentsState.setSelectedAgentId}
               onBack={() => setOpenChainId(null)}
-              onRunWorkflow={async (workflowId, prompt) => {
-                const run = await agentsState.runWorkflow(workflowId, prompt)
-                if (run?.agent_id) setOpenChainAgentId(run.agent_id)
-                return run
-              }}
+              onRunWorkflow={agentsState.runWorkflow}
               onRunAgent={async (agentId, prompt, chainId) =>
                 agentsState.runAgent({ agentId, prompt, chainId })
               }
@@ -336,9 +350,13 @@ export function OrchestratorView({
               runs={agentsState.runs}
               loading={agentsState.loading}
               busy={agentsState.busy}
+              onOpenAgents={(workflowId, agentId) => {
+                selectWorkflow(workflowId, agentId)
+                setHubTab('agents')
+              }}
               onOpenChain={(workflowId, agentId) => {
+                selectWorkflow(workflowId, agentId)
                 setOpenChainId(workflowId)
-                setOpenChainAgentId(agentId || '')
               }}
               onOpenGraph={openGraphForWorkflow}
               onRunWorkflow={async (workflowId, prompt) => agentsState.runWorkflow(workflowId, prompt)}
@@ -351,13 +369,12 @@ export function OrchestratorView({
 
         {hubTab === 'agents' && (
           <AllAgentsDirectory
-            agents={agentsState.agents}
-            workflows={agentsState.workflows}
+            key={activeWorkflow?.id}
+            directory={directory}
             runs={agentsState.runs}
             blackboard={agentsState.blackboard}
             loading={agentsState.loading}
             active={active}
-            selectedAgentId={agentsState.selectedAgentId}
             onSelectAgent={agentsState.setSelectedAgentId}
             onRunAgent={async (agentId, prompt, chainId) =>
               agentsState.runAgent({ agentId, prompt, chainId })
@@ -384,7 +401,6 @@ export function OrchestratorView({
             >
               <CustomAgentsView
                 workspace={w}
-                initialWorkflowId={studioWorkflowId}
                 initialInspectorAgentId={studioInspectorAgentId}
                 sharedState={agentsState}
               />
@@ -423,7 +439,7 @@ export function OrchestratorView({
                 }}
                 onOpenMemory={() => setMemoryOpen(true)}
                 onOpenSettings={onOpenSettings}
-                onOpenStudio={() => setHubTab('studio')}
+                onOpenStudio={() => openGraphForWorkflow(agentsState.activeWorkflowId)}
                 onOpenEditor={onOpenEditor}
               />
 
@@ -650,34 +666,34 @@ export function OrchestratorView({
           onCreate={async (input) => {
             const created = await agentsState.createWorkflow(input)
             setCreateWorkflowOpen(false)
-            setStudioWorkflowId(created.id)
-            setHubTab('studio')
+            openGraphForWorkflow(created.id)
             return created
           }}
           onUpdate={async (workflowId, patch) => agentsState.updateWorkflow(workflowId, patch)}
         />
       )}
 
-      {createAgentOpen && (
+      {createAgentOpen && activeWorkflow && (
         <CreateAgentDialog
-          agents={agentsState.agents}
-          workflows={agentsState.workflows}
-          activeWorkflowId={agentsState.activeWorkflowId || 'default'}
+          key={activeWorkflow.id}
+          agents={directory.agents}
+          workflows={[activeWorkflow]}
+          activeWorkflowId={activeWorkflow.id}
           workspacePath={workspacePathFallback(w)}
           close={() => setCreateAgentOpen(false)}
           onCreate={async (input) => {
             const created = await agentsState.createAgent({
               ...input,
-              workflow_id: input.workflow_id || agentsState.activeWorkflowId || 'default'
+              workflow_id: activeWorkflow.id
             })
             agentsState.setSelectedAgentId(created.id)
             setCreateAgentOpen(false)
             setHubTab('agents')
             return created
           }}
-          onDispatchOrchestrator={async (prompt) => {
+          onDispatchOrchestrator={async (orchestratorId, prompt) => {
             await agentsState.runAgent({
-              agentId: 'agent-orchestrator',
+              agentId: orchestratorId,
               prompt
             })
             setCreateAgentOpen(false)
@@ -695,6 +711,7 @@ export function OrchestratorView({
         />
       )}
     </div>
+    </AgentModelCatalog.Provider>
   )
 }
 

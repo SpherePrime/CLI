@@ -1,3 +1,5 @@
+import { agentModelName, agentModelReason } from './modelLabels'
+import { RunConversation } from '../orchestrator/RunConversation'
 import { useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
@@ -291,6 +293,7 @@ export function AgentWorkspace({
           />
           {liveDrawerOpen && agent && (
             <ChainRunDrawer
+              models={models}
               agent={agent}
               run={inspectedRun}
               chainRuns={activeChainRuns}
@@ -472,6 +475,7 @@ export function AgentWorkspace({
 
               {latestRun ? (
                 <RunTraceCard
+                  models={models}
                   run={latestRun}
                   locale={locale}
                   t={t}
@@ -549,6 +553,7 @@ export function AgentWorkspace({
                     <div className="ca-runs-list">
                       {visibleHistory.map((run) => (
                         <RunTraceCard
+                          models={models}
                           key={run.id}
                           run={run}
                           showAgentName={historyScope === 'all'}
@@ -669,12 +674,14 @@ export function AgentWorkspace({
 }
 
 function RunTraceCard({
+  models,
   run,
   showAgentName = false,
   locale,
   t,
   onCancel
 }: {
+  models: ModelOption[]
   run: CustomAgentRun
   showAgentName?: boolean
   locale: string
@@ -715,7 +722,7 @@ function RunTraceCard({
         <div className="ca-model-trace">
           {run.resolved_model && (
             <span className="ca-chip">
-              {run.resolved_provider ? `${run.resolved_provider}/${run.resolved_model}` : run.resolved_model}
+              {agentModelName(models, run.resolved_model, run.resolved_provider)}
             </span>
           )}
           {run.resolved_reasoning && (
@@ -723,7 +730,7 @@ function RunTraceCard({
               {t('Рассуждения: {level}', { level: run.resolved_reasoning })}
             </span>
           )}
-          {run.auto_model_reason && <span className="ca-model-reason">{run.auto_model_reason}</span>}
+          {run.auto_model_reason && <span className="ca-model-reason">{agentModelReason(models, run)}</span>}
         </div>
       )}
 
@@ -741,24 +748,7 @@ function RunTraceCard({
         </div>
       )}
 
-      {run.steps && run.steps.length > 0 && (
-        <div className="ca-block">
-          <span className="ca-block-label">{t('Шаги выполнения')}</span>
-          <ul className="ca-steps-list">
-            {run.steps.map((step, index) => (
-              <li key={`${step.timestamp}-${index}`} className={`ca-step-item status-${step.status}`}>
-                <span className="ca-step-kind">{step.kind}</span>
-                <div className="ca-step-body">
-                  <strong>{step.title}</strong>
-                  {step.detail && <span>{step.detail}</span>}
-                </div>
-                <span className="ca-time">{formatTimestamp(step.timestamp, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
+      <RunConversation key={run.id} run={run} />
       {run.deterministic_report && (
         <div className="ca-block">
           <span className="ca-block-label">{t('Детерминированные проверки')}</span>
@@ -780,12 +770,6 @@ function RunTraceCard({
         </div>
       )}
 
-      {run.output_text && (
-        <div className="ca-block">
-          <span className="ca-block-label">{t('Результат')}</span>
-          <pre className="ca-output-box">{run.output_text}</pre>
-        </div>
-      )}
 
       {run.error && (
         <div className="ca-error-inline" role="alert">

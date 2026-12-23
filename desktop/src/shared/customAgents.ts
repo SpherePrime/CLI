@@ -85,6 +85,8 @@ export interface CustomAgent {
 }
 
 export interface RunStep {
+  sequence?: number
+  call_id?: string
   kind: string
   title: string
   detail: string

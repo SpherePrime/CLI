@@ -1,10 +1,9 @@
+import { stepActivity } from './runTimeline'
 import { useMemo, useState } from 'react'
 import { Bot, Plus, Search } from 'lucide-react'
 import type {
   BlackboardEntry,
-  CustomAgent,
   CustomAgentRun,
-  CustomWorkflow,
   UpdateCustomAgentInput
 } from '../../../../shared/customAgents'
 import {
@@ -14,17 +13,16 @@ import {
   type RoleFilter
 } from '../customAgents/presentation'
 import { AgentLiveWorkspace } from './AgentLiveWorkspace'
+import type { WorkflowDirectory } from './workflowDirectory'
 import { describeSchedule } from './chainHelpers'
 import { CardsSkeleton, PanelLoadingState } from '../../components/LoadingState'
 
 export function AllAgentsDirectory({
-  agents,
-  workflows,
+  directory: { workflow, agents, selected },
   runs,
   blackboard,
   loading = false,
   active = true,
-  selectedAgentId,
   onSelectAgent,
   onRunAgent,
   onCancelRun,
@@ -33,13 +31,11 @@ export function AllAgentsDirectory({
   onUpdateAgent,
   onCreateAgent
 }: {
-  agents: CustomAgent[]
-  workflows: CustomWorkflow[]
+  directory: WorkflowDirectory
   runs: CustomAgentRun[]
   blackboard: BlackboardEntry[]
   loading?: boolean
   active?: boolean
-  selectedAgentId: string
   onSelectAgent: (agentId: string) => void
   onRunAgent: (agentId: string, prompt: string, chainId?: string) => Promise<unknown>
   onCancelRun: (agentId: string, runId: string) => Promise<unknown>
@@ -50,12 +46,6 @@ export function AllAgentsDirectory({
 }) {
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
-
-  const workflowById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const wf of workflows) map.set(wf.id, wf.name)
-    return map
-  }, [workflows])
 
   const latestRunByAgent = useMemo(() => {
     const map = new Map<string, CustomAgentRun>()
@@ -79,12 +69,14 @@ export function AllAgentsDirectory({
     })
   }, [agents, roleFilter, query])
 
-  const selected =
-    agents.find((a) => a.id === selectedAgentId) || filtered[0] || agents[0] || null
-
   return (
     <div className="ah-directory">
-      <aside className="ah-directory-list" aria-label="Список всех агентов">
+      <aside className="ah-directory-list" aria-label="Агенты цепочки">
+        {workflow && (
+          <strong className="ah-chain-title" title={workflow.name}>
+            {workflow.name}
+          </strong>
+        )}
         <div className="ah-directory-head">
           <div className="ah-search-box full">
             <Search size={14} />
@@ -96,7 +88,12 @@ export function AllAgentsDirectory({
               aria-label="Найти агента"
             />
           </div>
-          <button type="button" className="ah-btn-primary" onClick={onCreateAgent}>
+          <button
+            type="button"
+            className="ah-btn-primary"
+            disabled={!workflow}
+            onClick={onCreateAgent}
+          >
             <Plus size={14} />
             <span>Создать</span>
           </button>
@@ -125,7 +122,7 @@ export function AllAgentsDirectory({
         <div className="ah-roster-list">
           {loading && agents.length === 0 ? (
             <PanelLoadingState variant="panel" label="Загрузка агентов…" />
-          ) : filtered.length === 0 ? (
+          ) : agents.length === 0 ? null : filtered.length === 0 ? (
             <div className="ah-no-runs-box">
               <p>Агенты по фильтру не найдены.</p>
             </div>
@@ -135,7 +132,6 @@ export function AllAgentsDirectory({
               const active = latest ? isActiveRunStatus(latest.status) : item.status === 'running'
               const status = agentStatusMeta(item.status)
               const lastStep = latest?.steps?.[latest.steps.length - 1]
-              const wfName = workflowById.get(item.workflow_id || 'default') || ''
               return (
                 <button
                   type="button"
@@ -157,13 +153,12 @@ export function AllAgentsDirectory({
                   </div>
                   <div className="ah-roster-card-meta">
                     <span>{agentRoleLabel(item.role)}</span>
-                    {wfName && <span>{wfName}</span>}
                     <span>{describeSchedule(item)}</span>
                   </div>
                   {lastStep && (
                     <div className="ah-roster-card-step">
                       {active ? 'Сейчас: ' : 'Шаг: '}
-                      {lastStep.title}
+                      {stepActivity(lastStep)}
                     </div>
                   )}
                 </button>
@@ -176,15 +171,18 @@ export function AllAgentsDirectory({
       <section className="ah-directory-workspace">
         {loading && !selected ? (
           <CardsSkeleton count={3} />
+        ) : !selected ? (
+          <div className="ah-agent-empty">
+            <Bot size={26} />
+            <h3>{workflow ? 'В этой цепочке пока нет агентов.' : 'Выберите цепочку'}</h3>
+          </div>
         ) : (
           <AgentLiveWorkspace
             agent={selected}
             runs={runs}
             blackboard={blackboard}
             active={active}
-            workflowName={
-              selected ? workflowById.get(selected.workflow_id || 'default') || '' : ''
-            }
+            workflowName={workflow?.name || ''}
             onRunAgent={onRunAgent}
             onCancelRun={onCancelRun}
             onPostBlackboard={onPostBlackboard}

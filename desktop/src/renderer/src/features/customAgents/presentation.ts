@@ -1,3 +1,4 @@
+import { agentModelName } from './modelLabels'
 import type {
   CustomAgent,
   CustomAgentModelMode,
@@ -209,10 +210,7 @@ export function modelSummary(
   if (agent.model_mode !== 'manual' || !agent.model_id) {
     return 'Авто'
   }
-  const match = models.find(
-    (m) => m.model_id === agent.model_id && (!agent.provider_id || m.provider_id === agent.provider_id)
-  )
-  return match?.name || agent.model_id
+  return agentModelName(models, agent.model_id, agent.provider_id)
 }
 
 export function filterCustomAgents(

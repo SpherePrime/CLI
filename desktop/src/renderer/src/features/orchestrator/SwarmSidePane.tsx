@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react'
+import { RunConversation } from './RunConversation'
+import { useContext, useState, useMemo } from 'react'
+import { AgentModelCatalog, agentModelName } from '../customAgents/modelLabels'
 import {
   CheckCircle2,
   ChevronRight,
@@ -49,6 +51,7 @@ export function SwarmSidePane({
   hideTabs = false,
   busy
 }: Props) {
+  const models = useContext(AgentModelCatalog)
   const [boardDraft, setBoardDraft] = useState('')
   const [dmDraft, setDmDraft] = useState('')
 
@@ -211,7 +214,7 @@ export function SwarmSidePane({
                     <LoaderCircle size={14} className="orch-spin-blue" />
                     <span className="orch-ag-task-copy">
                       <strong>{w.track || w.name}</strong>
-                      <small>{w.model || w.role}</small>
+                      <small>{w.model ? agentModelName(models, w.model) : w.role}</small>
                     </span>
                     <span className="orch-ag-worker-pill">
                       <SwarmBotBadge slug={w.slug} role={w.role} status={w.status} size={16} />
@@ -394,7 +397,7 @@ export function SwarmSidePane({
                   <div>
                     <strong>@{selectedMember.slug}</strong>
                     <div className="orch-dm-meta">
-                      <span>{selectedMember.model || selectedMember.role}</span>
+                      <span>{selectedMember.model ? agentModelName(models, selectedMember.model) : selectedMember.role}</span>
                       {selectedMember.worktree && (
                         <span>
                           <GitBranch size={11} /> {selectedMember.worktree}
@@ -415,26 +418,13 @@ export function SwarmSidePane({
                   <div className="orch-dm-run-head">
                     <strong>Ход работы агента</strong>
                     <span>
-                      {memberRun.resolved_model || selectedMember.model || 'auto'}
+                      {memberRun.resolved_model
+                        ? agentModelName(models, memberRun.resolved_model, memberRun.resolved_provider)
+                        : agentModelName(models, selectedMember.model)}
                       {memberRun.resolved_reasoning ? ` · ${memberRun.resolved_reasoning}` : ''}
                     </span>
                   </div>
-                  {memberRun.steps && memberRun.steps.length > 0 && (
-                    <ul className="orch-dm-steps">
-                      {memberRun.steps.map((st, idx) => (
-                        <li key={`${st.timestamp}-${idx}`} className={`status-${st.status}`}>
-                          <span className="orch-dm-step-kind">{st.kind}</span>
-                          <div>
-                            <strong>{st.title}</strong>
-                            {st.detail && <small>{st.detail}</small>}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  {memberRun.output_text && (
-                    <pre className="orch-dm-output">{memberRun.output_text}</pre>
-                  )}
+                  <RunConversation key={memberRun.id} run={memberRun} />
                   {memberRun.error && (
                     <div className="orch-dm-error">{memberRun.error}</div>
                   )}
@@ -510,7 +500,7 @@ export function SwarmSidePane({
                     </div>
                     {m.track && <div className="orch-member-track">{m.track}</div>}
                     <div className="orch-member-foot">
-                      <span>{m.model || 'auto'}</span>
+                      <span>{agentModelName(models, m.model)}</span>
                       {m.worktree && (
                         <span>
                           <GitBranch size={11} /> {m.worktree}

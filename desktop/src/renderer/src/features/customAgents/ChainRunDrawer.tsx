@@ -1,3 +1,5 @@
+import { agentModelName, agentModelReason } from './modelLabels'
+import { RunConversation } from '../orchestrator/RunConversation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
@@ -17,18 +19,19 @@ import {
 import type {
   BlackboardEntry,
   CustomAgent,
-  CustomAgentRun
+  CustomAgentRun,
+  ModelOption
 } from '../../../../shared/customAgents'
 import { useI18n } from '../../i18n'
 import {
   agentRoleLabel,
   formatDuration,
-  formatTimestamp,
   isActiveRunStatus,
   runStatusMeta
 } from './presentation'
 
 export function ChainRunDrawer({
+  models,
   agent,
   run,
   chainRuns,
@@ -39,6 +42,7 @@ export function ChainRunDrawer({
   onConfigureAgent,
   onClose
 }: {
+  models: ModelOption[]
   agent: CustomAgent
   run: CustomAgentRun | null
   chainRuns: CustomAgentRun[]
@@ -49,7 +53,7 @@ export function ChainRunDrawer({
   onConfigureAgent: (agentId: string) => void
   onClose: () => void
 }) {
-  const { t, locale } = useI18n()
+  const { t } = useI18n()
   const stepsEndRef = useRef<HTMLDivElement>(null)
   const [tick, setTick] = useState(() => Math.floor(Date.now() / 1000))
 
@@ -197,9 +201,7 @@ export function ChainRunDrawer({
                 <div className="ca-live-model-row">
                   {run.resolved_model && (
                     <code>
-                      {run.resolved_provider
-                        ? `${run.resolved_provider}/${run.resolved_model}`
-                        : run.resolved_model}
+                      {agentModelName(models, run.resolved_model, run.resolved_provider)}
                     </code>
                   )}
                   {run.resolved_reasoning && (
@@ -208,7 +210,7 @@ export function ChainRunDrawer({
                 </div>
               )}
               {run.auto_model_reason && (
-                <p className="ca-live-reason">{run.auto_model_reason}</p>
+                <p className="ca-live-reason">{agentModelReason(models, run)}</p>
               )}
 
               <div className="ca-live-run-actions">
@@ -242,37 +244,7 @@ export function ChainRunDrawer({
             )}
 
             <div className="ca-block">
-              <span className="ca-block-label">
-                {t('Действия и шаги ({count})', { count: run.steps?.length || 0 })}
-              </span>
-              {!run.steps || run.steps.length === 0 ? (
-                <div className="ca-live-empty-steps">
-                  {isRunning ? (
-                    <>
-                      <LoaderCircle size={13} className="spin" />
-                      <span>{t('Модель выполняет запрос, ожидаем шаги…')}</span>
-                    </>
-                  ) : (
-                    <span>{t('Детальные шаги инструментов не зафиксированы')}</span>
-                  )}
-                </div>
-              ) : (
-                <ul className="ca-steps-list">
-                  {run.steps.map((step, index) => (
-                    <li
-                      key={`${step.timestamp}-${index}`}
-                      className={`ca-step-item status-${step.status}`}
-                    >
-                      <span className="ca-step-kind">{step.kind}</span>
-                      <div className="ca-step-body">
-                        <strong>{step.title}</strong>
-                        {step.detail && <span>{step.detail}</span>}
-                      </div>
-                      <span className="ca-time">{formatTimestamp(step.timestamp, locale)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <RunConversation key={run.id} run={run} />
               <div ref={stepsEndRef} />
             </div>
 
@@ -294,12 +266,6 @@ export function ChainRunDrawer({
               </div>
             )}
 
-            {run.output_text && (
-              <div className="ca-block">
-                <span className="ca-block-label">{t('Итог узла')}</span>
-                <pre className="ca-output-box">{run.output_text}</pre>
-              </div>
-            )}
 
             {run.error && (
               <div className="ca-error-banner" role="alert">

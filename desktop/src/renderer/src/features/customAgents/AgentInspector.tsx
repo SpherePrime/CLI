@@ -1,3 +1,4 @@
+import { agentModelName, agentModelReason, agentProviderName, catalogModelName, withCurrentChoice } from './modelLabels'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Radar, Save, Trash2, X } from 'lucide-react'
 import type {
@@ -83,7 +84,7 @@ export function AgentInspector({
     const map = new Map<string, string>()
     for (const model of models) {
       if (model.provider_id && !map.has(model.provider_id)) {
-        map.set(model.provider_id, model.provider_name || model.provider_id)
+        map.set(model.provider_id, agentProviderName(model))
       }
     }
     return [...map.entries()].map(([id, name]) => ({ value: id, label: name }))
@@ -95,7 +96,7 @@ export function AgentInspector({
       : models
     return filtered.map((m) => ({
       value: m.model_id,
-      label: m.locked ? `${m.name || m.model_id} (${m.plan_label || 'Locked'})` : m.name || m.model_id
+      label: m.locked ? `${catalogModelName(m)} (${m.plan_label || 'Locked'})` : catalogModelName(m)
     }))
   }, [models, draft.provider_id])
 
@@ -490,9 +491,7 @@ export function AgentInspector({
                     <div className="ca-info-banner">
                       <strong>
                         {t('Последний выбор: {model}', {
-                          model: latestRun.resolved_provider
-                            ? `${latestRun.resolved_provider}/${latestRun.resolved_model}`
-                            : latestRun.resolved_model
+                          model: agentModelName(models, latestRun.resolved_model, latestRun.resolved_provider)
                         })}
                       </strong>
                       {latestRun.resolved_reasoning && (
@@ -503,7 +502,7 @@ export function AgentInspector({
                         </span>
                       )}
                       {latestRun.auto_model_reason && (
-                        <span>{latestRun.auto_model_reason}</span>
+                        <span>{agentModelReason(models, latestRun)}</span>
                       )}
                     </div>
                   )}
@@ -523,16 +522,7 @@ export function AgentInspector({
                         })
                       }}
                       label={t('Провайдер')}
-                      options={
-                        providers.length
-                          ? providers
-                          : [
-                              {
-                                value: draft.provider_id || '',
-                                label: draft.provider_id || t('Не выбран')
-                              }
-                            ]
-                      }
+                      options={withCurrentChoice(providers, draft.provider_id, t('Не выбран'))}
                     />
                   </label>
                   <label className="ca-field">
@@ -541,16 +531,7 @@ export function AgentInspector({
                       value={draft.model_id}
                       onChange={(value) => setDraft({ ...draft, model_id: value })}
                       label={t('Модель')}
-                      options={
-                        providerModels.length
-                          ? providerModels
-                          : [
-                              {
-                                value: draft.model_id || '',
-                                label: draft.model_id || t('Не выбрана')
-                              }
-                            ]
-                      }
+                      options={withCurrentChoice(providerModels, draft.model_id, t('Не выбрана'))}
                     />
                   </label>
                   <label className="ca-field">

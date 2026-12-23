@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { RunConversation } from './RunConversation'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { AgentModelCatalog, agentModelName, agentModelReason } from '../customAgents/modelLabels'
 import {
   Activity,
   Bot,
-  CheckCircle2,
   Clock,
   Cpu,
   History,
@@ -60,12 +61,14 @@ export function AgentLiveWorkspace({
   onOpenSettings?: (agentId: string) => void
   onUpdateAgent?: (agentId: string, patch: UpdateCustomAgentInput) => Promise<unknown>
 }) {
+  const models = useContext(AgentModelCatalog)
   const [subTab, setSubTab] = useState<InspectorSubTab>('live')
   const [selectedRunId, setSelectedRunId] = useState('')
   const [promptInput, setPromptInput] = useState('')
   const [sending, setSending] = useState(false)
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000))
-  const feedEndRef = useRef<HTMLDivElement>(null)
+  const feedRef = useRef<HTMLDivElement>(null)
+  const followLatest = useRef(true)
 
   const agentRuns = useMemo(() => {
     if (!agent) return []
@@ -106,10 +109,13 @@ export function AgentLiveWorkspace({
   }, [active, isRunning])
 
   useEffect(() => {
-    if (subTab === 'live') {
-      feedEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-    }
-  }, [activeRun?.steps?.length, activeRun?.output_text, subTab])
+    followLatest.current = true
+  }, [activeRun?.id, subTab])
+
+  useEffect(() => {
+    const feed = feedRef.current
+    if (feed && followLatest.current && active) feed.scrollTop = feed.scrollHeight
+  }, [active, activeRun, subTab, blackboard])
 
   const relatedBoard = useMemo(() => {
     if (!agent) return []
@@ -149,6 +155,7 @@ export function AgentLiveWorkspace({
       if (isRunning && activeRun && onPostBlackboard) {
         await onPostBlackboard(activeRun.chain_id, agent.id, text)
       } else {
+        setSelectedRunId('')
         await onRunAgent(agent.id, text, preferredChainId || activeRun?.chain_id || undefined)
       }
       setPromptInput('')
@@ -194,7 +201,11 @@ export function AgentLiveWorkspace({
               type="button"
               className="ah-btn-primary"
               disabled={sending}
-              onClick={() => void onRunAgent(agent.id, promptInput.trim() || '')}
+              onClick={() => {
+                setSelectedRunId('')
+                setSubTab('live')
+                void onRunAgent(agent.id, promptInput.trim(), preferredChainId || undefined)
+              }}
             >
               <Play size={12} />
               <span>Запустить</span>
@@ -249,7 +260,13 @@ export function AgentLiveWorkspace({
 
       {subTab === 'live' && (
         <div className="ah-agent-ws-body">
-          <div className="ah-live-feed">
+          <div
+            className="ah-live-feed"
+            ref={feedRef}
+            onScroll={({ currentTarget: feed }) => {
+              followLatest.current = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 48
+            }}
+          >
             {activeRun ? (
               <>
                 <div className={`ah-run-summary ${rStatus?.tone || ''}`}>
@@ -271,9 +288,7 @@ export function AgentLiveWorkspace({
                     <div className="ah-run-model-row">
                       <Cpu size={12} />
                       <code>
-                        {activeRun.resolved_provider
-                          ? `${activeRun.resolved_provider}/${activeRun.resolved_model}`
-                          : activeRun.resolved_model || 'auto'}
+                        {agentModelName(models, activeRun.resolved_model, activeRun.resolved_provider)}
                       </code>
                       {activeRun.resolved_reasoning && (
                         <span className="ah-chip-muted">{activeRun.resolved_reasoning}</span>
@@ -281,7 +296,7 @@ export function AgentLiveWorkspace({
                     </div>
                   )}
                   {activeRun.auto_model_reason && (
-                    <p className="ah-run-reason">{activeRun.auto_model_reason}</p>
+                    <p className="ah-run-reason">{agentModelReason(models, activeRun)}</p>
                   )}
                 </div>
 
@@ -292,38 +307,7 @@ export function AgentLiveWorkspace({
                   </div>
                 )}
 
-                <div className="ah-steps-block">
-                  <div className="ah-section-caption">
-                    <span>Действия и шаги ({activeRun.steps?.length || 0})</span>
-                    {activeRun.started_at > 0 && (
-                      <span>Старт: {formatTimestamp(activeRun.started_at)}</span>
-                    )}
-                  </div>
-                  {activeRun.steps && activeRun.steps.length > 0 ? (
-                    <div className="ah-steps-list">
-                      {activeRun.steps.map((step, idx) => (
-                        <div
-                          key={`${step.timestamp}-${idx}`}
-                          className={`ah-step-item is-${step.status || 'ok'}`}
-                        >
-                          <span className="ah-step-kind">{step.kind || 'step'}</span>
-                          <div className="ah-step-main">
-                            <strong>{step.title}</strong>
-                            {step.detail && <p>{step.detail}</p>}
-                          </div>
-                          <span className="ah-step-time">{formatTimestamp(step.timestamp)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="ah-steps-empty">
-                      {isRunning
-                        ? 'Агент выполняет задачу, ожидаем следующие шаги…'
-                        : 'Пошаговый лог не зафиксирован'}
-                    </div>
-                  )}
-                </div>
-
+                <RunConversation key={activeRun.id} run={activeRun} />
                 {activeRun.verifier_verdict && (
                   <div
                     className={`ah-verdict-box ${
@@ -348,15 +332,6 @@ export function AgentLiveWorkspace({
                   </div>
                 )}
 
-                {activeRun.output_text && (
-                  <div className="ah-msg-bubble is-agent">
-                    <div className="ah-msg-label">
-                      <CheckCircle2 size={12} />
-                      <span>Ответ агента</span>
-                    </div>
-                    <pre className="ah-msg-pre">{activeRun.output_text}</pre>
-                  </div>
-                )}
               </>
             ) : (
               <div className="ah-no-runs-box">
@@ -388,8 +363,6 @@ export function AgentLiveWorkspace({
                 </div>
               </div>
             )}
-
-            <div ref={feedEndRef} />
           </div>
 
           <form className="ah-agent-composer" onSubmit={(e) => void handleSend(e)}>
@@ -441,7 +414,7 @@ export function AgentLiveWorkspace({
                     {run.input_prompt || run.trigger_reason || 'Запуск по расписанию'}
                   </span>
                   <span className="ah-history-meta">
-                    {run.steps?.length || 0} шаг. · {formatTimestamp(run.started_at)}
+                    {formatTimestamp(run.started_at)}
                   </span>
                 </button>
               )
@@ -474,7 +447,7 @@ export function AgentLiveWorkspace({
             <span>Модель</span>
             <strong>
               {agent.model_mode === 'manual' && agent.model_id
-                ? `${agent.provider_id}/${agent.model_id}`
+                ? agentModelName(models, agent.model_id, agent.provider_id)
                 : 'Автоподбор по задаче'}
             </strong>
           </div>

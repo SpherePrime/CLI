@@ -1,3 +1,4 @@
+import { stepActivity } from './runTimeline'
 import { useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -36,11 +37,11 @@ import { ChainScheduleControl } from './ChainScheduleControl'
 
 export function ChainDetailMonitor({
   workflow,
-  allWorkflows,
   agents,
   runs,
   blackboard,
-  initialAgentId = '',
+  selectedAgentId,
+  onSelectAgent,
   onBack,
   onRunWorkflow,
   onRunAgent,
@@ -52,11 +53,11 @@ export function ChainDetailMonitor({
   onOpenAgentSettings
 }: {
   workflow: CustomWorkflow
-  allWorkflows: CustomWorkflow[]
   agents: CustomAgent[]
   runs: CustomAgentRun[]
   blackboard: BlackboardEntry[]
-  initialAgentId?: string
+  selectedAgentId: string
+  onSelectAgent: (id: string) => void
   onBack: () => void
   onRunWorkflow: (workflowId: string, prompt?: string) => Promise<unknown>
   onRunAgent: (agentId: string, prompt: string, chainId?: string) => Promise<unknown>
@@ -75,22 +76,10 @@ export function ChainDetailMonitor({
   )
   const runtimeState = getWorkflowRuntimeState(workflow, entryAgent, nodes, runsByAgent, activeRun)
 
-  const [selectedAgentId, setSelectedAgentId] = useState(
-    () => initialAgentId || entryAgent?.id || nodes[0]?.id || ''
-  )
-  const [agentScope, setAgentScope] = useState<'chain' | 'all'>('chain')
   const [prompt, setPrompt] = useState('')
   const [launching, setLaunching] = useState(false)
 
-  const workflowNameById = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const wf of allWorkflows) map.set(wf.id, wf.name)
-    return map
-  }, [allWorkflows])
-
-  const visibleList = agentScope === 'chain' ? nodes : agents
-  const activeAgent =
-    agents.find((a) => a.id === selectedAgentId) || entryAgent || nodes[0] || null
+  const activeAgent = nodes.find((a) => a.id === selectedAgentId) || entryAgent
 
   const activeRuns = useMemo(() => {
     const nodeIds = new Set(nodes.map((n) => n.id))
@@ -220,7 +209,7 @@ export function ChainDetailMonitor({
                           ? 'is-failed'
                           : ''
                   }`}
-                  onClick={() => setSelectedAgentId(node.id)}
+                  onClick={() => onSelectAgent(node.id)}
                 >
                   <div className="ah-stage-node-top">
                     <span className="ah-stage-idx">Этап {index + 1}</span>
@@ -233,7 +222,7 @@ export function ChainDetailMonitor({
                   </div>
                   <strong className="ah-stage-name">{node.name}</strong>
                   <span className="ah-stage-sub">
-                    {lastStep ? lastStep.title : agentRoleLabel(node.role)}
+                    {lastStep ? stepActivity(lastStep) : agentRoleLabel(node.role)}
                   </span>
                 </button>
                 {index < nodes.length - 1 && (
@@ -247,25 +236,9 @@ export function ChainDetailMonitor({
 
       <div className="ah-detail-split">
         <aside className="ah-detail-roster" aria-label="Агенты">
-          <div className="ah-roster-tabs">
-            <button
-              type="button"
-              className={agentScope === 'chain' ? 'active' : ''}
-              onClick={() => setAgentScope('chain')}
-            >
-              Эта цепь ({nodes.length})
-            </button>
-            <button
-              type="button"
-              className={agentScope === 'all' ? 'active' : ''}
-              onClick={() => setAgentScope('all')}
-            >
-              Все агенты ({agents.length})
-            </button>
-          </div>
-
+          <strong className="ah-chain-title">Агенты цепочки ({nodes.length})</strong>
           <div className="ah-roster-list">
-            {visibleList.map((item) => {
+            {nodes.map((item) => {
               const run = runsByAgent.get(item.id)
               const active = run ? isActiveRunStatus(run.status) : item.status === 'running'
               const status = agentStatusMeta(item.status)
@@ -277,7 +250,7 @@ export function ChainDetailMonitor({
                   className={`ah-roster-card ${activeAgent?.id === item.id ? 'selected' : ''} ${
                     active ? 'is-running' : ''
                   }`}
-                  onClick={() => setSelectedAgentId(item.id)}
+                  onClick={() => onSelectAgent(item.id)}
                 >
                   <div className="ah-roster-card-top">
                     <span className={`ah-agent-avatar small role-${item.role}`}>
@@ -296,7 +269,7 @@ export function ChainDetailMonitor({
                   {lastStep && (
                     <div className="ah-roster-card-step">
                       {active ? 'Сейчас: ' : 'Шаг: '}
-                      {lastStep.title}
+                      {stepActivity(lastStep)}
                     </div>
                   )}
                 </button>
@@ -311,9 +284,7 @@ export function ChainDetailMonitor({
             runs={runs}
             blackboard={blackboard}
             preferredChainId={chainId}
-            workflowName={
-              activeAgent ? workflowNameById.get(activeAgent.workflow_id || 'default') || workflow.name : workflow.name
-            }
+            workflowName={workflow.name}
             onRunAgent={onRunAgent}
             onCancelRun={onCancelRun}
             onPostBlackboard={onPostBlackboard}

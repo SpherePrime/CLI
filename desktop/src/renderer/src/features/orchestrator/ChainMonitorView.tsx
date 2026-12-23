@@ -1,5 +1,7 @@
+import { stepActivity } from './runTimeline'
 import { useMemo, useState } from 'react'
 import {
+  Activity,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -37,6 +39,7 @@ export function ChainMonitorView({
   runs,
   loading = false,
   busy,
+  onOpenAgents,
   onOpenChain,
   onOpenGraph,
   onRunWorkflow,
@@ -50,6 +53,7 @@ export function ChainMonitorView({
   runs: CustomAgentRun[]
   loading?: boolean
   busy: boolean
+  onOpenAgents: (workflowId: string, agentId?: string) => void
   onOpenChain: (workflowId: string, agentId?: string) => void
   onOpenGraph: (workflowId: string) => void
   onRunWorkflow: (workflowId: string, prompt?: string) => Promise<unknown>
@@ -214,7 +218,7 @@ export function ChainMonitorView({
               <article
                 key={workflow.id}
                 className={`ah-chain-card is-${state}`}
-                onClick={() => onOpenChain(workflow.id, activeNode?.id || entryAgent?.id)}
+                onClick={() => onOpenAgents(workflow.id)}
               >
                 <div className="ah-chain-card-main">
                   <div className="ah-chain-card-head">
@@ -236,13 +240,12 @@ export function ChainMonitorView({
                     <div className="ah-chain-live-line">
                       <span className="ah-live-dot" />
                       <span>
-                        Сейчас: <strong>{activeStep.title}</strong>
-                        {activeStep.detail ? ` — ${activeStep.detail}` : ''}
+                        Сейчас: <strong>{stepActivity(activeStep)}</strong>
                       </span>
                     </div>
                   )}
 
-                  <div className="ah-chain-steps-row" onClick={(e) => e.stopPropagation()}>
+                  <div className="ah-chain-steps-row">
                     {nodes.length === 0 ? (
                       <span className="ah-chain-no-nodes">
                         Узлы не добавлены — откройте граф для настройки
@@ -266,7 +269,10 @@ export function ChainMonitorView({
                                       : ''
                               }`}
                               title={`${node.name} · ${rMeta?.label || 'Ожидает'}`}
-                              onClick={() => onOpenChain(workflow.id, node.id)}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                onOpenAgents(workflow.id, node.id)
+                              }}
                             >
                               {nodeActive && <LoaderCircle size={11} className="ca-spin" />}
                               {!nodeActive && run?.status === 'passed' && <CheckCircle2 size={11} />}
@@ -295,7 +301,7 @@ export function ChainMonitorView({
                     <button
                       type="button"
                       className="ah-btn-soft"
-                      onClick={() => onOpenChain(workflow.id, activeNode?.id || entryAgent?.id)}
+                      onClick={() => onOpenAgents(workflow.id)}
                     >
                       <span>Открыть</span>
                     </button>
@@ -324,6 +330,15 @@ export function ChainMonitorView({
                         <span>{runningId === workflow.id ? 'Запуск…' : 'Запустить'}</span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="ah-btn-icon"
+                      title="Монитор цепочки"
+                      aria-label="Монитор цепочки"
+                      onClick={() => onOpenChain(workflow.id, activeNode?.id || entryAgent?.id)}
+                    >
+                      <Activity size={14} />
+                    </button>
                     <button
                       type="button"
                       className="ah-btn-icon"

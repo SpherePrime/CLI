@@ -1102,7 +1102,22 @@
   margin-bottom: 6px;
 }
 
-.ah-steps-list,
+.ah-live-feed > * {
+  flex-shrink: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ah-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .ah-board-list {
   display: flex;
   flex-direction: column;
@@ -1120,13 +1135,8 @@
   background: var(--surface);
 }
 
-.ah-step-kind {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--bg);
-  font-family: var(--font-mono, monospace);
-  font-size: 10.5px;
-  color: var(--muted);
+.ah-step-item.is-failed > svg {
+  color: var(--red, #e56b6f);
 }
 
 .ah-step-main strong {

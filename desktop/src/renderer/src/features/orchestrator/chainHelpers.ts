@@ -33,9 +33,8 @@ export function buildOrderedWorkflowNodes(
   workflow: CustomWorkflow,
   allAgents: CustomAgent[]
 ): CustomAgent[] {
-  const byId = new Map(allAgents.map((a) => [a.id, a]))
   const primary = allAgents.filter((a) => (a.workflow_id || 'default') === workflow.id)
-  const primarySet = new Set(primary.map((a) => a.id))
+  const byId = new Map(primary.map((a) => [a.id, a]))
   const entry = getEntryAgent(workflow, primary)
   const ordered: CustomAgent[] = []
   const visited = new Set<string>()
@@ -57,11 +56,7 @@ export function buildOrderedWorkflowNodes(
   }
 
   if (entry) pushNode(entry)
-  for (const a of primary) {
-    if (primarySet.has(a.id) && !visited.has(a.id)) {
-      pushNode(a)
-    }
-  }
+  for (const agent of primary) pushNode(agent)
   return ordered
 }
 

@@ -1,3 +1,4 @@
+import { stepActivity } from '../orchestrator/runTimeline'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
@@ -1342,7 +1343,7 @@ export function WorkflowCanvas({
                             onSelectAgent(agent.id)
                             onInspectAgent?.(agent.id)
                           }}
-                          title={lastStep?.title || agentRun.output_text || agentRun.error || ''}
+                          title={(lastStep && stepActivity(lastStep)) || agentRun.output_text || agentRun.error || ''}
                         >
                           {runActive ? (
                             <LoaderCircle size={11} className="spin" />
@@ -1353,7 +1354,7 @@ export function WorkflowCanvas({
                           )}
                           <span>
                             {lastStep
-                              ? lastStep.title
+                              ? stepActivity(lastStep)
                               : agentRun.error
                                 ? agentRun.error
                                 : agentRun.status === 'passed'

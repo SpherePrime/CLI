@@ -16,6 +16,7 @@ import type {
   UpdateCustomAgentPatch,
   UpdateWorkflowPatch
 } from '../../../../shared/customAgents'
+import { appendRunStep, mergeRunSnapshot, refreshRuns } from './liveRuns'
 import type { DesktopEvent } from '../../../../shared/contracts'
 import {
   callCustomAgentsDeduped,
@@ -62,7 +63,7 @@ function cleanError(error: unknown): string {
 function upsertRun(runs: CustomAgentRun[], next: CustomAgentRun): CustomAgentRun[] {
   const exists = runs.some((item) => item.id === next.id)
   const merged = exists
-    ? runs.map((item) => (item.id === next.id ? { ...item, ...next } : item))
+    ? runs.map((item) => (item.id === next.id ? mergeRunSnapshot(item, next) : item))
     : [next, ...runs]
   return [...merged].sort((a, b) => b.started_at - a.started_at)
 }
@@ -161,7 +162,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
       if (!mounted.current) return
       setAgents(nextAgents)
       setWorkflows(nextWorkflows)
-      setRuns(nextRuns)
+      setRuns(current => refreshRuns(current, nextRuns))
       setBlackboard(nextBoard)
       setModels(nextModels)
       if (memoryRes) setGlobalMemory(memoryRes)
@@ -252,9 +253,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
         if (step) {
           setRuns((current) =>
             current.map((run) =>
-              run.id === custom.run_id
-                ? { ...run, steps: [...(run.steps || []), step] }
-                : run
+              run.id === custom.run_id ? appendRunStep(run, step) : run
             )
           )
         }
@@ -263,6 +262,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
       if (
         [
           'run.started',
+          'run.running',
           'run.verifying',
           'run.rework',
           'run.passed',
@@ -301,7 +301,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
         ])
           .then(([runsRes, boardRes]) => {
             if (!mounted.current) return
-            if (Array.isArray(runsRes?.runs)) setRuns(runsRes.runs)
+            if (Array.isArray(runsRes?.runs)) setRuns(current => refreshRuns(current, runsRes.runs!))
             if (Array.isArray(boardRes?.entries)) setBlackboard(boardRes.entries)
           })
           .catch(() => {})
@@ -551,7 +551,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
         const res = await call<{ cancelled: boolean }>({ action: 'cancelRun', agentId, runId })
         void call<{ runs?: CustomAgentRun[] }>({ action: 'runs', limit: 100 })
           .then((data) => {
-            if (mounted.current && Array.isArray(data?.runs)) setRuns(data.runs)
+            if (mounted.current && Array.isArray(data?.runs)) setRuns(current => refreshRuns(current, data.runs!))
           })
           .catch(() => {})
         return res
@@ -656,7 +656,7 @@ export function useCustomAgents(options?: { enabled?: boolean; active?: boolean 
         ])
           .then(([runsRes, boardRes]) => {
             if (!mounted.current) return
-            if (Array.isArray(runsRes?.runs)) setRuns(runsRes.runs)
+            if (Array.isArray(runsRes?.runs)) setRuns(current => refreshRuns(current, runsRes.runs!))
             if (Array.isArray(boardRes?.entries)) setBlackboard(boardRes.entries)
           })
           .catch(() => {})

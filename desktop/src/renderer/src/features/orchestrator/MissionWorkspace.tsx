@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
+import { AgentModelCatalog, agentModelName } from '../customAgents/modelLabels'
 import {
   AlertTriangle,
   ArrowRight,
@@ -67,6 +68,7 @@ export function MissionWorkspace({
   onPromotePlayground: (workspacePath: string) => Promise<void>
   onOpenSettings: () => void
 }) {
+  const models = useContext(AgentModelCatalog)
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
   const [inspectCheckpoint, setInspectCheckpoint] = useState<MissionCheckpoint | null>(null)
@@ -275,7 +277,7 @@ export function MissionWorkspace({
           <div className="orch-phase-chip is-plan">
             <Compass size={13} />
             <span>Планировщик · Read-Only</span>
-            <span className="orch-phase-model">{mission.planner_model}</span>
+            <span className="orch-phase-model">{agentModelName(models, mission.planner_model)}</span>
           </div>
 
           <div className="orch-surface-card">
@@ -348,7 +350,7 @@ export function MissionWorkspace({
               {mission.mode === 'swarm' ? 'Рой · Fan-out / Fan-in' : 'Исполнение'}
             </span>
             <span className="orch-phase-model">
-              {mission.executor_model} · {missionStatusLabel(mission.status)}
+              {agentModelName(models, mission.executor_model)} · {missionStatusLabel(mission.status)}
             </span>
           </div>
 
@@ -421,7 +423,7 @@ export function MissionWorkspace({
             <div className="orch-phase-chip is-verify">
               <CheckCircle2 size={13} />
               <span>Верификация и Walkthrough</span>
-              <span className="orch-phase-model">{mission.verifier_model}</span>
+              <span className="orch-phase-model">{agentModelName(models, mission.verifier_model)}</span>
             </div>
 
             <div className="orch-surface-card is-success">
