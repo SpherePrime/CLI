@@ -4,6 +4,7 @@ import type { BrowserState, PickedElementResult } from '../../../../shared/contr
 import { ElementPick } from './ElementPick'
 import { BrowserTabs } from './BrowserTabs'
 import { visibleRect } from './visibleRect'
+import { updateBrowserVisibility } from './browserVisibility'
 import { isOverlayCovering } from './overlayCoverage'
 import { PickedAttachments } from './pickedAttachments'
 import type { Workspace } from '../../app/useWorkspace'
@@ -130,11 +131,10 @@ export function BrowserTab({
     if (!visible) {
       setCovered(false)
       syncRef.current = () => {}
-      void window.prime.browserHide().catch(() => {})
+      void updateBrowserVisibility(null).catch(console.error)
       return
     }
     let frame = 0
-    let applied = ''
     const sync = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
@@ -169,11 +169,9 @@ export function BrowserTab({
             })
         }
         const hidden = isCovered || !rect || !stateUrlRef.current
-        const next = hidden ? 'hidden' : JSON.stringify(rect)
-        if (next === applied) return
-        applied = next
-        if (hidden) void window.prime.browserHide().catch(() => {})
-        else void window.prime.browserShow(rect).catch(() => {})
+        void updateBrowserVisibility(hidden ? null : rect).catch((reason) => {
+          if (!disposedRef.current) setError(String(reason?.message || reason))
+        })
       })
     }
     syncRef.current = sync
@@ -194,7 +192,7 @@ export function BrowserTab({
       resize.disconnect()
       overlays.disconnect()
       window.removeEventListener('resize', sync)
-      void window.prime.browserHide().catch(() => {})
+      void updateBrowserVisibility(null).catch(console.error)
     }
   }, [visible])
   useEffect(() => {
