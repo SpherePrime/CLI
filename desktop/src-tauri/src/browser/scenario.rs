@@ -181,7 +181,7 @@ fn execute(browser: &Browser, step: &Step, images: &mut Vec<Value>, shots: &mut 
         }
         Step::Type { selector, text, value, submit } => {
             let selector = dom::resolve(view, &locate(selector, text), true)?;
-            evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{block:'center'}}); element.focus(); if (element.select) element.select(); return true }})()"))?;
+            evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{behavior:'instant', block:'center'}}); element.focus(); if (element.select) element.select(); return true }})()"))?;
             platform::insert_text(view, value)?;
             if *submit {
                 platform::press_key(view, "Enter")?;
@@ -204,11 +204,11 @@ fn execute(browser: &Browser, step: &Step, images: &mut Vec<Value>, shots: &mut 
             let target = &locate(selector, text);
             if target.selector.is_some() || target.text.is_some() {
                 let selector = dom::resolve(view, target, false)?;
-                evaluate::immediate(view, &format!("document.querySelector({selector}).scrollIntoView({{block:'start'}})"))?;
+                evaluate::immediate(view, &format!("document.querySelector({selector}).scrollIntoView({{behavior:'instant', block:'start'}})"))?;
             } else {
                 let expression = match to.as_deref() {
-                    Some("top") => "scrollTo(0, 0)",
-                    Some("bottom") | None => "scrollTo(0, document.documentElement.scrollHeight)",
+                    Some("top") => "scrollTo({left:0, top:0, behavior:'instant'})",
+                    Some("bottom") | None => "scrollTo({left:0, top:document.documentElement.scrollHeight, behavior:'instant'})",
                     Some(other) => return Err(format!("scroll to must be top or bottom, got {other}")),
                 };
                 evaluate::immediate(view, expression)?;

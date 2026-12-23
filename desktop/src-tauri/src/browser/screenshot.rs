@@ -9,7 +9,7 @@ const MAX_TILES: usize = 10;
 const MAX_PADDING: f64 = 400.0;
 const MAX_ZOOM: f64 = 3.0;
 
-const LOAD_LAZY_CONTENT: &str = "(async () => { const start = scrollY; const step = Math.max(200, innerHeight * 0.8); for (let index = 0, top = 0; index < 80 && top < document.documentElement.scrollHeight; index += 1, top += step) { scrollTo(0, top); await new Promise(resolve => setTimeout(resolve, 120)); } scrollTo(0, start); await new Promise(resolve => setTimeout(resolve, 250)); return true })()";
+const LOAD_LAZY_CONTENT: &str = "(async () => { const start = {left:scrollX, top:scrollY, behavior:'instant'}; const step = Math.max(200, innerHeight * 0.8); for (let index = 0, top = 0; index < 80 && top < document.documentElement.scrollHeight; index += 1, top += step) { scrollTo({left:0, top, behavior:'instant'}); await new Promise(resolve => setTimeout(resolve, 120)); } scrollTo(start); await new Promise(resolve => setTimeout(resolve, 250)); return true })()";
 
 const DOCUMENT_SIZE: &str = "(() => { const root = document.documentElement; const body = document.body; return { width: Math.max(root.scrollWidth, body ? body.scrollWidth : 0, innerWidth), height: Math.max(root.scrollHeight, body ? body.scrollHeight : 0, innerHeight), dpr: devicePixelRatio || 1 } })()";
 
@@ -138,7 +138,7 @@ fn full_page(view: &Webview, tab: &str, tiles: bool, zoom: f64, cancel: &AtomicB
 
 fn element(view: &Webview, selector: &str, padding: f64, zoom: f64) -> Result<Value, String> {
     let selector = serde_json::to_string(selector).map_err(|error| error.to_string())?;
-    let rect = evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); if (!element) return null; element.scrollIntoView({{block:'nearest'}}); {HIDE_OVERLAYS} const box = element.getBoundingClientRect(); const root = document.documentElement; return {{ x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height, pageWidth: Math.max(root.scrollWidth, innerWidth), pageHeight: Math.max(root.scrollHeight, innerHeight) }} }})()"))?;
+    let rect = evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); if (!element) return null; element.scrollIntoView({{behavior:'instant', block:'nearest'}}); {HIDE_OVERLAYS} const box = element.getBoundingClientRect(); const root = document.documentElement; return {{ x: box.left + scrollX, y: box.top + scrollY, width: box.width, height: box.height, pageWidth: Math.max(root.scrollWidth, innerWidth), pageHeight: Math.max(root.scrollHeight, innerHeight) }} }})()"))?;
     if rect.is_null() {
         return Err("Element not found. Call browser_snapshot again.".to_owned());
     }

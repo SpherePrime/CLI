@@ -273,7 +273,17 @@ fn parse_step(number: usize, item: &Value, notes: &mut Vec<String>) -> Result<St
         }
         fields.insert(camel_case(key), value.clone());
     }
+    for key in ["selector", "text"] {
+        if fields.get(key).is_some_and(|value| value.is_null() || value.as_str().is_some_and(|s| s.trim().is_empty())) {
+            fields.remove(key);
+        }
+    }
     apply_aliases(&action, &mut fields, number, notes);
+    if action == "screenshot" && fields.get("clip").is_some_and(|clip| {
+        ["x", "y", "width", "height"].iter().all(|key| clip[*key].as_f64() == Some(0.0))
+    }) {
+        fields.remove("clip");
+    }
     let mut ignored = Vec::new();
     fields.retain(|key, _| {
         let keep = allowed.contains(&key.as_str());
@@ -496,6 +506,21 @@ fn camel_case(raw: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_locators_do_not_override_the_requested_target() {
+        let plan = parse(&json!({"steps":[
+            {"action":"screenshot","fullPage":true,"selector":"", "text":"  ","clip":{"x":0,"y":0,"width":0,"height":0}},
+            {"action":"click","x":70,"y":90,"selector":"","text":""},
+            {"action":"screenshot","selector":"","ref":12},
+            {"action":"screenshot","text":"","clip":{"x":1,"y":2,"width":80,"height":40}}
+        ]})).unwrap();
+        assert!(matches!(&plan.steps[0], Step::Screenshot { full_page: true, selector: None, text: None, clip: None, .. }));
+        assert!(matches!(&plan.steps[1], Step::Click { selector: None, text: None, x: Some(70.0), y: Some(90.0) }));
+        assert!(matches!(&plan.steps[2], Step::Screenshot { selector: Some(s), .. } if s == "[data-prime-ref=\"12\"]"));
+        assert!(matches!(&plan.steps[3], Step::Screenshot { text: None, clip: Some(Clip { width: 80.0, .. }), .. }));
+        assert!(parse(&json!({"steps":[{"action":"click","text":" "}]})).is_err());
+    }
 
     #[test]
     fn parses_a_full_scenario() {

@@ -48,7 +48,7 @@ pub struct Point {
 }
 
 pub fn center(view: &Webview, selector: &str) -> Result<Point, String> {
-    let point = evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{block:'center', inline:'center'}}); const box = element.getBoundingClientRect(); const x = box.left + box.width / 2; const y = box.top + box.height / 2; const hit = document.elementFromPoint(x, y); const covered = hit && hit !== element && !element.contains(hit) ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className.trim() ? '.' + hit.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') : null; return {{ x, y, covered }} }})()"))?;
+    let point = evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{behavior:'instant', block:'center', inline:'center'}}); const box = element.getBoundingClientRect(); const x = box.left + box.width / 2; const y = box.top + box.height / 2; const hit = document.elementFromPoint(x, y); const covered = hit && hit !== element && !element.contains(hit) ? hit.tagName.toLowerCase() + (hit.id ? '#' + hit.id : '') + (typeof hit.className === 'string' && hit.className.trim() ? '.' + hit.className.trim().split(/\\s+/).slice(0, 2).join('.') : '') : null; return {{ x, y, covered }} }})()"))?;
     let coordinate = |name: &str| {
         point[name]
             .as_f64()
@@ -63,7 +63,7 @@ pub fn center(view: &Webview, selector: &str) -> Result<Point, String> {
 }
 
 pub fn dom_click(view: &Webview, selector: &str) -> Result<(), String> {
-    evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{block:'center'}}); element.click(); return true }})()"))?;
+    evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{behavior:'instant', block:'center'}}); element.click(); return true }})()"))?;
     Ok(())
 }
 
@@ -73,7 +73,7 @@ pub fn dom_hover(view: &Webview, selector: &str) -> Result<(), String> {
 }
 
 pub fn focus(view: &Webview, selector: &str) -> Result<(), String> {
-    evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{block:'center'}}); element.focus(); return document.activeElement === element }})()"))?;
+    evaluate::immediate(view, &format!("(() => {{ const element = document.querySelector({selector}); element.scrollIntoView({{behavior:'instant', block:'center'}}); element.focus(); return document.activeElement === element }})()"))?;
     Ok(())
 }
 
