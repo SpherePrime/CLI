@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -305,7 +306,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			run.Status = RunFailed
 			run.Error = probe.Error
 			run.FinishedAt = now
-			run.Steps = append(run.Steps, RunStep{
+			run.addStep(RunStep{
 				Kind:      "monitor",
 				Title:     "Ошибка мониторинга",
 				Detail:    probe.Error,
@@ -334,7 +335,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			now := time.Now().Unix()
 			run.Status = RunSkippedNoChange
 			run.FinishedAt = now
-			run.Steps = append(run.Steps, RunStep{
+			run.addStep(RunStep{
 				Kind:      "monitor",
 				Title:     "Изменений не обнаружено",
 				Detail:    "Состояние объекта мониторинга не изменилось",
@@ -363,7 +364,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 		agent.MonitorLastHash = probe.Hash
 		agent.MonitorLastSnapshot = probe.Snapshot
 		_ = s.store.UpdateAgentRuntimeState(persistCtx, agent)
-		run.Steps = append(run.Steps, RunStep{
+		run.addStep(RunStep{
 			Kind:      "monitor",
 			Title:     "Обнаружены изменения",
 			Detail:    probe.Diff,
@@ -396,7 +397,6 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 	run.ResolvedModel = choice.ModelID
 	run.ResolvedReasoning = choice.ReasoningMode
 	run.AutoModelReason = choice.Reason
-	_ = s.store.UpdateRun(persistCtx, run)
 
 	maxAttempts := agent.MaxReworkAttempts
 	if maxAttempts <= 0 {
@@ -413,7 +413,6 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			strings.TrimSpace(agent.VerifierAgentID) != "")
 
 	currentPrompt := prompt
-	var stepMu sync.Mutex
 
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if ctx.Err() != nil {
@@ -442,30 +441,9 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			ProviderID:        choice.ProviderID,
 			ModelID:           choice.ModelID,
 			ReasoningMode:     choice.ReasoningMode,
-			OnStep: func(step RunStep) {
-				if step.Timestamp == 0 {
-					step.Timestamp = time.Now().Unix()
-				}
-				stepMu.Lock()
-				run.Steps = append(run.Steps, step)
-				stepMu.Unlock()
-				s.publish(Event{
-					Type:      "run.step",
-					AgentID:   agent.ID,
-					RunID:     run.ID,
-					ChainID:   run.ChainID,
-					Payload:   step,
-					Timestamp: step.Timestamp,
-				})
-			},
 		}
 
-		res, execErr := s.executor.Execute(ctx, execReq)
-		stepMu.Lock()
-		if len(res.Steps) > 0 {
-			run.Steps = append(run.Steps, res.Steps...)
-		}
-		stepMu.Unlock()
+		res, execErr := s.executeWithSteps(ctx, &run, execReq)
 
 		if execErr != nil {
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -481,7 +459,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 				guardFeedback := "Вывод исполнителя не прошёл проверку качества: " + valErr.Error()
 				run.VerifierVerdict = "FAIL"
 				run.VerifierFeedback = guardFeedback
-				run.Steps = append(run.Steps, RunStep{
+				run.addStep(RunStep{
 					Kind:      "output_guard",
 					Title:     "Проверка вывода не пройдена",
 					Detail:    valErr.Error(),
@@ -562,7 +540,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 		if !detPassed {
 			verifiedOK = false
 			verifierFeedback = "Не пройдены детерминированные проверки:\n" + detReport
-			run.Steps = append(run.Steps, RunStep{
+			run.addStep(RunStep{
 				Kind:      "deterministic_check",
 				Title:     "Детерминированные проверки не пройдены",
 				Detail:    detReport,
@@ -571,7 +549,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			})
 		} else {
 			if detReport != "" {
-				run.Steps = append(run.Steps, RunStep{
+				run.addStep(RunStep{
 					Kind:      "deterministic_check",
 					Title:     "Детерминированные проверки пройдены",
 					Detail:    detReport,
@@ -621,7 +599,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 			run.VerifierVerdict = "PASS"
 			run.VerifierFeedback = verifierFeedback
 			run.Status = RunPassed
-			run.Steps = append(run.Steps, RunStep{
+			run.addStep(RunStep{
 				Kind:      "verifier",
 				Title:     "Верификация пройдена",
 				Detail:    verifierFeedback,
@@ -633,7 +611,7 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 
 		run.VerifierVerdict = "FAIL"
 		run.VerifierFeedback = verifierFeedback
-		run.Steps = append(run.Steps, RunStep{
+		run.addStep(RunStep{
 			Kind:      "verifier",
 			Title:     fmt.Sprintf("Верификатор отклонил попытку #%d", attempt),
 			Detail:    verifierFeedback,
@@ -758,6 +736,64 @@ func (s *Service) executeRun(ctx context.Context, agent CustomAgent, run CustomA
 	return run
 }
 
+func (run *CustomAgentRun) addStep(step RunStep) RunStep {
+	if step.Timestamp == 0 {
+		step.Timestamp = time.Now().Unix()
+	}
+	step.Sequence = len(run.Steps) + 1
+	run.Steps = append(run.Steps, step)
+	return step
+}
+
+func (s *Service) executeWithSteps(ctx context.Context, run *CustomAgentRun, req ExecuteRequest) (ExecuteResult, error) {
+	s.publish(Event{
+		Type:      "run.running",
+		AgentID:   run.AgentID,
+		RunID:     run.ID,
+		ChainID:   run.ChainID,
+		Payload:   *run,
+		Timestamp: time.Now().Unix(),
+	})
+
+	var mu sync.Mutex
+	closed := false
+	start := len(run.Steps)
+	persisted := start
+	req.OnStep = func(step RunStep) {
+		mu.Lock()
+		defer mu.Unlock()
+		if closed {
+			return
+		}
+		step = run.addStep(step)
+		for persisted < len(run.Steps) {
+			if err := s.store.appendRunStep(context.Background(), run.ID, run.Attempt, run.Steps[persisted]); err != nil {
+				slog.Warn("Failed to persist running agent step", "run_id", run.ID, "error", err)
+				break
+			}
+			persisted++
+		}
+		s.publish(Event{
+			Type:      "run.step",
+			AgentID:   run.AgentID,
+			RunID:     run.ID,
+			ChainID:   run.ChainID,
+			Payload:   step,
+			Timestamp: step.Timestamp,
+		})
+	}
+	res, err := s.executor.Execute(ctx, req)
+	mu.Lock()
+	defer mu.Unlock()
+	closed = true
+	if len(run.Steps) == start {
+		for _, step := range res.Steps {
+			run.addStep(step)
+		}
+	}
+	return res, err
+}
+
 func (s *Service) recordHandoffFailure(ctx context.Context, agent CustomAgent, run *CustomAgentRun, msg string) {
 	ts := time.Now().Unix()
 	step := RunStep{
@@ -767,7 +803,7 @@ func (s *Service) recordHandoffFailure(ctx context.Context, agent CustomAgent, r
 		Status:    "failed",
 		Timestamp: ts,
 	}
-	run.Steps = append(run.Steps, step)
+	step = run.addStep(step)
 	_ = s.store.UpdateRun(ctx, *run)
 	s.publish(Event{
 		Type:      "chain.handoff_failed",

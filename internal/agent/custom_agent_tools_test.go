@@ -494,6 +494,9 @@ func TestCustomExecutorExecuteWithMockServer(t *testing.T) {
 		capturedPrompt = string(body)
 		mu.Unlock()
 		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, `data: {"id":"chatcmpl-1","object":"chat.completion.chunk","model":"mock-model","choices":[{"index":0,"delta":{"reasoning_content":"private reasoning"}}]}
+
+`)
 		_, _ = io.WriteString(w, "data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"model\":\"mock-model\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello from mock\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
 	}))
 	defer srv.Close()
@@ -572,7 +575,10 @@ func TestCustomExecutorExecuteWithMockServer(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "hello from mock", resStream.OutputText)
 	require.Empty(t, resStream.Steps)
-	require.NotEmpty(t, forwarded)
+	require.Len(t, forwarded, 2)
+	require.Equal(t, "assistant_text", forwarded[0].Kind)
+	require.Equal(t, "hello from mock", forwarded[0].Detail)
+	require.Equal(t, "llm_step", forwarded[1].Kind)
 }
 
 func TestCoordinatorCustomAgentsGating(t *testing.T) {

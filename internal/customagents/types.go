@@ -94,6 +94,8 @@ type CustomAgent struct {
 }
 
 type RunStep struct {
+	Sequence  int    `json:"sequence,omitempty"`
+	CallID    string `json:"call_id,omitempty"`
 	Kind      string `json:"kind"`
 	Title     string `json:"title"`
 	Detail    string `json:"detail"`

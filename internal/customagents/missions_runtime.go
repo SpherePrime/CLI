@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/SpherePrime/CLI/vendordeps/google/uuid"
@@ -710,8 +709,7 @@ func (s *Service) executeMissionTrackedRun(
 		Timestamp: now,
 	})
 
-	var stepMu sync.Mutex
-	res, execErr := s.executor.Execute(ctx, ExecuteRequest{
+	res, execErr := s.executeWithSteps(ctx, &run, ExecuteRequest{
 		Agent:         agent,
 		ChainID:       mission.ChainID,
 		RunID:         run.ID,
@@ -719,28 +717,7 @@ func (s *Service) executeMissionTrackedRun(
 		ProviderID:    sel.ProviderID,
 		ModelID:       sel.ModelID,
 		ReasoningMode: sel.ReasoningMode,
-		OnStep: func(step RunStep) {
-			if step.Timestamp == 0 {
-				step.Timestamp = time.Now().Unix()
-			}
-			stepMu.Lock()
-			run.Steps = append(run.Steps, step)
-			stepMu.Unlock()
-			s.publish(Event{
-				Type:      "run.step",
-				AgentID:   agent.ID,
-				RunID:     run.ID,
-				ChainID:   mission.ChainID,
-				Payload:   step,
-				Timestamp: step.Timestamp,
-			})
-		},
 	})
-	stepMu.Lock()
-	if len(res.Steps) > 0 {
-		run.Steps = append(run.Steps, res.Steps...)
-	}
-	stepMu.Unlock()
 
 	doneAt := time.Now().Unix()
 	run.FinishedAt = doneAt

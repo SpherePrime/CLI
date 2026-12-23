@@ -753,6 +753,28 @@ func (s *Store) CreateRun(ctx context.Context, run CustomAgentRun) (CustomAgentR
 	return run, nil
 }
 
+func (s *Store) appendRunStep(ctx context.Context, runID string, attempt int, step RunStep) error {
+	data, err := json.Marshal(step)
+	if err != nil {
+		return fmt.Errorf("marshal run step: %w", err)
+	}
+	res, err := s.db.ExecContext(ctx, `
+		UPDATE custom_agent_runs SET steps = json_insert(steps, '$[#]', json(?))
+		WHERE id = ? AND attempt = ? AND status = ? AND json_array_length(steps) = ?`,
+		string(data), runID, attempt, RunRunning, step.Sequence-1)
+	if err != nil {
+		return fmt.Errorf("append run step: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
 func (s *Store) UpdateRun(ctx context.Context, run CustomAgentRun) error {
 	stepsJSON, err := json.Marshal(nonNilSteps(run.Steps))
 	if err != nil {

@@ -357,22 +357,7 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 		fantasy.WithRepairToolCall(repairToolCall),
 	)
 
-	var (
-		stepMu        sync.Mutex
-		recordedSteps []customagents.RunStep
-	)
-	emitStep := func(step customagents.RunStep) {
-		if step.Timestamp == 0 {
-			step.Timestamp = time.Now().Unix()
-		}
-		if req.OnStep != nil {
-			req.OnStep(step)
-			return
-		}
-		stepMu.Lock()
-		recordedSteps = append(recordedSteps, step)
-		stepMu.Unlock()
-	}
+	stream := &customStepStream{onStep: req.OnStep}
 
 	var dataDir string
 	if cfg.Options != nil {
@@ -390,8 +375,10 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 		TopK:             effectiveTopK,
 		FrequencyPenalty: freqPenalty,
 		PresencePenalty:  presPenalty,
+		OnTextDelta:      stream.textDelta,
 		OnToolCall: func(tc fantasy.ToolCallContent) error {
-			emitStep(customagents.RunStep{
+			stream.emit(customagents.RunStep{
+				CallID:    tc.ToolCallID,
 				Kind:      "tool_call",
 				Title:     tc.ToolName,
 				Detail:    tc.Input,
@@ -421,7 +408,8 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 				}
 				detail = detail[:cut] + "..."
 			}
-			emitStep(customagents.RunStep{
+			stream.emit(customagents.RunStep{
+				CallID:    tr.ToolCallID,
 				Kind:      "tool_result",
 				Title:     tr.ToolName,
 				Detail:    detail,
@@ -431,7 +419,7 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 			return nil
 		},
 		OnStepFinish: func(stepResult fantasy.StepResult) error {
-			emitStep(customagents.RunStep{
+			stream.emit(customagents.RunStep{
 				Kind:      "llm_step",
 				Title:     "Step completed",
 				Detail:    string(stepResult.FinishReason),
@@ -441,9 +429,7 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 			return nil
 		},
 	})
-	stepMu.Lock()
-	stepsSnapshot := slices.Clone(recordedSteps)
-	stepMu.Unlock()
+	stepsSnapshot := stream.finish()
 	if err != nil {
 		return customagents.ExecuteResult{Steps: stepsSnapshot}, err
 	}
@@ -453,6 +439,78 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 		OutputText: outputText,
 		Steps:      stepsSnapshot,
 	}, nil
+}
+
+type customStepStream struct {
+	mu     sync.Mutex
+	onStep func(customagents.RunStep)
+	steps  []customagents.RunStep
+	text   strings.Builder
+	timer  *time.Timer
+	closed bool
+}
+
+func (s *customStepStream) textDelta(_, delta string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed || delta == "" {
+		return nil
+	}
+	s.text.WriteString(delta)
+	if s.text.Len() >= 4096 {
+		s.flushLocked()
+	} else if s.timer == nil {
+		var timer *time.Timer
+		timer = time.AfterFunc(150*time.Millisecond, func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if s.timer == timer {
+				s.flushLocked()
+			}
+		})
+		s.timer = timer
+	}
+	return nil
+}
+
+func (s *customStepStream) flushLocked() {
+	if s.timer != nil {
+		s.timer.Stop()
+		s.timer = nil
+	}
+	if s.text.Len() == 0 {
+		return
+	}
+	s.recordLocked(customagents.RunStep{
+		Kind: "assistant_text", Title: "Assistant", Detail: s.text.String(), Status: "ok", Timestamp: time.Now().Unix(),
+	})
+	s.text.Reset()
+}
+
+func (s *customStepStream) recordLocked(step customagents.RunStep) {
+	if s.onStep != nil {
+		s.onStep(step)
+		return
+	}
+	step.Sequence = len(s.steps) + 1
+	s.steps = append(s.steps, step)
+}
+
+func (s *customStepStream) emit(step customagents.RunStep) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.closed {
+		s.flushLocked()
+		s.recordLocked(step)
+	}
+}
+
+func (s *customStepStream) finish() []customagents.RunStep {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closed = true
+	s.flushLocked()
+	return s.steps
 }
 
 func extractCustomAgentOutput(result *fantasy.AgentResult) string {
