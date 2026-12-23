@@ -21,7 +21,7 @@ var (
 )
 
 // BuiltinSkillName returns the skill name for a builtin SKILL.md location
-// such as "prime://skills/prime-designer/SKILL.md".
+// such as "prime://skills/prime-config/SKILL.md".
 func BuiltinSkillName(location string) (string, bool) {
 	relative := strings.TrimPrefix(location, BuiltinPrefix)
 	if relative == location {
@@ -53,7 +53,7 @@ func BuiltinHasResources(name string) bool {
 // that directory. The copy is refreshed whenever the embedded content
 // changes, so an updated binary brings updated scripts and assets.
 func MaterializeBuiltin(name, root string) (string, error) {
-	if name == "prime-designer" || name == "prime-gamedev" {
+	if name == "prime-gamedev" {
 		if _, err := MaterializeBuiltin("browser", root); err != nil {
 			return "", err
 		}
@@ -70,11 +70,6 @@ func MaterializeBuiltin(name, root string) (string, error) {
 
 	if current, err := os.ReadFile(filepath.Join(target, materializedStampFile)); err == nil && string(current) == stamp {
 		return target, nil
-	}
-	if name == "prime-designer" {
-		if err := os.RemoveAll(filepath.Join(target, "references")); err != nil {
-			return "", fmt.Errorf("clean stale designer references: %w", err)
-		}
 	}
 	for _, stale := range []string{
 		filepath.Join(target, "assets", "references"),

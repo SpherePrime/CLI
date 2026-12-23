@@ -46,8 +46,6 @@ type PromptDat struct {
 	SearchMCP          bool
 	InstructionTools   bool
 	Desktop            bool
-	DesignSkill        string
-	ModelingSkill      string
 	ImageGeneration    bool
 	WebSearch          bool
 }
@@ -255,8 +253,6 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 		SearchMCP:        cfg.Options.SmartTools && slices.Contains(allowed, "search_mcp"),
 		InstructionTools: instructionToolsAvailable(*cfg, p.name),
 		Desktop:          os.Getenv("PRIME_DESKTOP") == "1",
-		DesignSkill:      skillLocation(allSkills, "prime-designer"),
-		ModelingSkill:    skillLocation(allSkills, "prime-3d"),
 		ImageGeneration:  imageGenerationAvailable(cfg),
 		WebSearch:        webSearchAvailable(cfg),
 	}

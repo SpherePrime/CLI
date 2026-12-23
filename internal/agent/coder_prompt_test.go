@@ -131,19 +131,15 @@ func TestCoderPromptMcpGuidanceNamesRealTools(t *testing.T) {
 	}
 }
 
-func TestCoderPromptListsPrimeDesignerSkill(t *testing.T) {
+func TestCoderPromptOmitsRetiredSkills(t *testing.T) {
 	t.Parallel()
-
-	got := renderCoderPrompt(t, false)
-	require.Contains(t, got, "<name>prime-designer</name>")
-	require.Contains(t, got, "prime://skills/prime-designer/SKILL.md")
-	require.NotContains(t, got, "Design lead and frontend engineer for distinctive, production-ready interfaces and visuals with a measurable quality gate.\n\n# Prime Designer")
-	require.NotContains(t, got, "## Anti-slop rules")
-	require.Contains(t, got, "read every matching SKILL.md, not only the first")
-	require.Contains(t, got, "read prime://skills/prime-designer/SKILL.md before planning")
-
-	smart := renderCoderPrompt(t, true)
-	require.Contains(t, smart, "read prime://skills/prime-designer/SKILL.md before planning")
+	for _, smart := range []bool{false, true} {
+		got := renderCoderPrompt(t, smart)
+		require.NotContains(t, got, "prime-designer")
+		require.NotContains(t, got, "prime-3d")
+		require.NotContains(t, got, "## Anti-slop rules")
+		require.Contains(t, got, "read every matching SKILL.md, not only the first")
+	}
 }
 
 func TestCoderPromptWebSearchGuidance(t *testing.T) {

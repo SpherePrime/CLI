@@ -199,6 +199,7 @@ const defaultVersionTemplate = `{{with .DisplayName}}{{printf "%s " .}}{{end}}{{
 `
 
 func Execute() {
+	skills.CleanupRetiredBuiltins(config.GlobalDataDir())
 	// FIXME: config.Load uses slog internally during provider resolution,
 	// but the file-based logger isn't set up until after config is loaded
 	// (because the log path depends on the data directory from config).

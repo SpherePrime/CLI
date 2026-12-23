@@ -33,10 +33,10 @@ describe('Settings Skills filtering', () => {
   it('identifies Prime builtin skills and keeps user/project skills', () => {
     expect(
       isBuiltinSkill({
-        id: 'prime://skills/prime-designer/SKILL.md',
-        name: 'prime-designer',
+        id: 'prime://skills/prime-hooks/SKILL.md',
+        name: 'prime-hooks',
         source: 'system',
-        label: 'system:prime-designer'
+        label: 'system:prime-hooks'
       })
     ).toBe(true)
     expect(isBuiltinSkill({ name: 'prime-gamedev' })).toBe(true)
@@ -78,13 +78,6 @@ describe('Settings Skills filtering', () => {
         description: 'Configure Prime',
         source: 'system',
         label: 'system:prime-config'
-      },
-      {
-        id: 'prime://skills/prime-designer/SKILL.md',
-        name: 'prime-designer',
-        description: 'Design system skill',
-        source: 'system',
-        label: 'system:prime-designer'
       },
       {
         id: 'prime://skills/prime-gamedev/SKILL.md',
@@ -138,7 +131,7 @@ describe('Settings Skills filtering', () => {
     ]
 
     const visible = filterVisibleSettingsSkills(runtimeSkills, [
-      'prime-designer',
+      'prime-hooks',
       'prime-pdf',
       'prime-docx',
       'prime-xlsx',
@@ -170,7 +163,7 @@ describe('Settings Skills filtering', () => {
     )
 
     expect(html).not.toContain('prime-config')
-    expect(html).not.toContain('prime-designer')
+    expect(html).not.toContain('prime-hooks')
     expect(html).not.toContain('prime-gamedev')
     expect(html).not.toContain('prime-hooks')
     expect(html).not.toContain('prime-pdf')

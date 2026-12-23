@@ -307,7 +307,6 @@ fn is_allowed_prime_temp_path(candidate: &Path) -> bool {
             if let Some(Component::Normal(first)) = rel.components().next() {
                 let first_str = first.to_string_lossy();
                 if first_str.starts_with("prime-gamedev-")
-                    || first_str.starts_with("prime-designer-")
                     || first_str.starts_with("prime-media-")
                 {
                     return true;

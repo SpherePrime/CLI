@@ -1,58 +1,20 @@
 package skills
 
 import (
-	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/SpherePrime/CLI/vendordeps/stretchr/testify/require"
 )
 
-func TestPrimeDesignerIsBuiltin(t *testing.T) {
-	t.Parallel()
-
-	var designer *Skill
-	for _, skill := range DiscoverBuiltin() {
-		if skill.Name == "prime-designer" {
-			designer = skill
-		}
-	}
-	require.NotNil(t, designer)
-	require.Equal(t, "prime://skills/prime-designer/SKILL.md", designer.SkillFilePath)
-	require.Contains(t, designer.Description, "websites")
-	require.Less(t, len(designer.Instructions), 2400)
-	require.NotContains(t, designer.Instructions, "```")
-	guides, err := fs.Glob(builtinFS, "builtin/prime-designer/guides/*.md")
-	require.NoError(t, err)
-	require.NotEmpty(t, guides)
-	require.Equal(t, len(guides), strings.Count(designer.Instructions, "guides/"))
-	for _, guide := range guides {
-		require.Contains(t, designer.Instructions, strings.TrimPrefix(guide, "builtin/prime-designer/"))
-		body, err := builtinFS.ReadFile(guide)
-		require.NoError(t, err)
-		title, _, _ := strings.Cut(string(body), "\n")
-		require.NotContains(t, designer.Instructions, strings.TrimSpace(title))
-		require.NotContains(t, ToPromptXML([]*Skill{designer}), strings.TrimSpace(title))
-	}
-	example, err := builtinFS.ReadFile("builtin/prime-designer/guides/example.md")
-	require.NoError(t, err)
-	for _, language := range []string{"html", "css", "js"} {
-		require.Contains(t, string(example), "```"+language)
-	}
-	require.NotContains(t, designer.Instructions, "references/")
-	require.True(t, BuiltinHasResources("prime-designer"))
-	require.False(t, BuiltinHasResources("prime-config"))
-}
-
 func TestBuiltinSkillName(t *testing.T) {
 	t.Parallel()
 
-	name, ok := BuiltinSkillName("prime://skills/prime-designer/SKILL.md")
+	name, ok := BuiltinSkillName("prime://skills/prime-gamedev/SKILL.md")
 	require.True(t, ok)
-	require.Equal(t, "prime-designer", name)
-	for _, location := range []string{"prime://skills/prime-designer/references/quality-gate.md", "/home/user/skills/x/SKILL.md", "prime://skills/SKILL.md"} {
+	require.Equal(t, "prime-gamedev", name)
+	for _, location := range []string{"prime://skills/prime-gamedev/references/game-craft.md", "/home/user/skills/x/SKILL.md", "prime://skills/SKILL.md"} {
 		_, ok := BuiltinSkillName(location)
 		require.False(t, ok, location)
 	}
@@ -61,41 +23,29 @@ func TestBuiltinSkillName(t *testing.T) {
 func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	t.Parallel()
 
-	for _, removed := range []string{
-		"builtin/prime-designer/references/quality-gate.md",
-		"builtin/prime-designer/assets/references/README.md",
-		"builtin/prime-designer/assets/examples/theme-showcase.pdf",
-	} {
-		_, err := builtinFS.ReadFile(removed)
-		require.ErrorIs(t, err, fs.ErrNotExist, removed)
-	}
-
 	root := t.TempDir()
-	directory, err := MaterializeBuiltin("prime-designer", root)
+	directory, err := MaterializeBuiltin("prime-gamedev", root)
 	require.NoError(t, err)
-	require.Equal(t, filepath.Join(root, "prime-designer"), directory)
+	require.Equal(t, filepath.Join(root, "prime-gamedev"), directory)
 	require.FileExists(t, filepath.Join(root, "browser", "launch.mjs"))
 
-	for _, relative := range []string{"SKILL.md", "guides/apps.md", "guides/web.md", "scripts/audit.mjs", "scripts/package.json", "assets/fonts/Lora-Regular.ttf", "assets/themes/ocean-depths.md"} {
-		embedded, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
+	for _, relative := range []string{"SKILL.md", "references/game-craft.md", "references/asset-sources.md", "scripts/web_bot_runner.mjs", "scripts/package.json"} {
+		embedded, err := builtinFS.ReadFile("builtin/prime-gamedev/" + relative)
 		require.NoError(t, err, relative)
 		onDisk, err := os.ReadFile(filepath.Join(directory, filepath.FromSlash(relative)))
 		require.NoError(t, err, relative)
 		require.Equal(t, embedded, onDisk, relative)
 	}
 
-	audit := filepath.Join(directory, "scripts", "audit.mjs")
+	audit := filepath.Join(directory, "scripts", "web_bot_runner.mjs")
 	require.NoError(t, os.WriteFile(audit, []byte("changed"), 0o644))
-	_, err = MaterializeBuiltin("prime-designer", root)
+	_, err = MaterializeBuiltin("prime-gamedev", root)
 	require.NoError(t, err)
 	unchanged, err := os.ReadFile(audit)
 	require.NoError(t, err)
 	require.Equal(t, "changed", string(unchanged))
 
 	require.NoError(t, os.WriteFile(filepath.Join(directory, "SKILL.md"), []byte("old guide"), 0o644))
-	require.NoError(t, os.RemoveAll(filepath.Join(directory, "guides")))
-	oldGuides := filepath.Join(directory, "references")
-	require.NoError(t, os.MkdirAll(oldGuides, 0o755))
 	staleReferences := filepath.Join(directory, "assets", "references")
 	require.NoError(t, os.MkdirAll(filepath.Join(staleReferences, "apex"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(staleReferences, "README.md"), []byte("stale"), 0o644))
@@ -107,22 +57,21 @@ func TestMaterializeBuiltinCopiesAndRefreshes(t *testing.T) {
 	require.NoError(t, os.WriteFile(nodeModulesFile, []byte("kept"), 0o644))
 
 	require.NoError(t, os.WriteFile(filepath.Join(directory, materializedStampFile), []byte("old-version"), 0o644))
-	_, err = MaterializeBuiltin("prime-designer", root)
+	_, err = MaterializeBuiltin("prime-gamedev", root)
 	require.NoError(t, err)
 	refreshed, err := os.ReadFile(audit)
 	require.NoError(t, err)
-	embedded, err := builtinFS.ReadFile("builtin/prime-designer/scripts/audit.mjs")
+	embedded, err := builtinFS.ReadFile("builtin/prime-gamedev/scripts/web_bot_runner.mjs")
 	require.NoError(t, err)
 	require.Equal(t, embedded, refreshed)
 
-	for _, relative := range []string{"SKILL.md", "guides/apps.md", "guides/web.md"} {
-		want, err := builtinFS.ReadFile("builtin/prime-designer/" + relative)
+	for _, relative := range []string{"SKILL.md", "references/game-craft.md", "references/asset-sources.md"} {
+		want, err := builtinFS.ReadFile("builtin/prime-gamedev/" + relative)
 		require.NoError(t, err)
 		got, err := os.ReadFile(filepath.Join(directory, relative))
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 	}
-	require.NoDirExists(t, oldGuides)
 	_, err = os.Stat(staleReferences)
 	require.ErrorIs(t, err, os.ErrNotExist)
 	_, err = os.Stat(staleExamples)
@@ -136,7 +85,7 @@ func TestDiscoverSkipsMaterializedBuiltinCopies(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
-	_, err := MaterializeBuiltin("prime-designer", root)
+	_, err := MaterializeBuiltin("prime-gamedev", root)
 	require.NoError(t, err)
 	userSkill := filepath.Join(root, "my-skill")
 	require.NoError(t, os.MkdirAll(userSkill, 0o755))

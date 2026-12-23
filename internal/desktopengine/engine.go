@@ -15,6 +15,7 @@ import (
 	"github.com/SpherePrime/CLI/internal/config"
 	primelog "github.com/SpherePrime/CLI/internal/log"
 	"github.com/SpherePrime/CLI/internal/server"
+	"github.com/SpherePrime/CLI/internal/skills"
 )
 
 type pendingRequest struct {
@@ -48,6 +49,7 @@ func New(options Options) (*Engine, error) {
 		logDir = primelog.DefaultDesktopLogDir()
 	}
 	primelog.Setup(filepath.Join(logDir, "desktop-engine.log"), options.Debug)
+	skills.CleanupRetiredBuiltins(config.GlobalDataDir())
 	cfg, err := config.Init(options.WorkingDir, options.DataDir, options.Debug)
 	if err != nil {
 		slog.Error("Desktop engine config init failed", "error", err)

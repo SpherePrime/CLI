@@ -1,7 +1,6 @@
 const BUILTIN_PRIME_SKILLS = new Set([
   'jq',
   'prime-config',
-  'prime-designer',
   'prime-docx',
   'prime-gamedev',
   'prime-hooks',

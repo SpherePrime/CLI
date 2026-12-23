@@ -30,7 +30,6 @@ The author's report is a claim, not proof; verify everything with your own evide
    - UI logic-only changes (no styling or layout edits): prioritize real clicks, inputs, DOM/state assertions, and console/network checks; screenshots are optional unless you need to confirm a visual state.
    - Overview: viewport or fullPage at each width relevant to the product (skip mobile phone widths for desktop/PC-only software) for composition; use fullPage with tiles for long pages.
    - Close-ups (only when needed): do NOT use zoom by default or unnecessarily. Use a targeted selector/ref crop or zoom ONLY when a small element, fine text/icon, tight border, or suspected visual defect is not clear enough on the normal unzoomed screenshot. For native windows use `window_view` with region or `app_screenshot` only when needed.
-   - Strict and thorough visual work: read `prime://skills/prime-designer/SKILL.md` when available and apply its audit, contrast check, and defect catalog.
    - Confirm every visual defect on a close-up before reporting it and cite the screenshot name.
 6. 3-state verification of every candidate defect before reporting:
    - CONFIRMED: directly reproduced or verified in code, tests, runtime output, or close-up screenshot with concrete evidence.

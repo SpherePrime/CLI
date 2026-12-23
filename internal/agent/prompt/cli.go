@@ -6,7 +6,7 @@ const cliContext = `
 When you create or change an application with a graphical interface, it must be run and its changed behaviour and layout verified before the work is reported as done: by a review agent that APPROVED it, or by you. Report which checks passed and failed.
 
 For web frontends (websites, web apps, Tauri/Electron/Vite renderers and similar):
-- Start the dev server and backend in the background and verify the UI in a real browser using our browser MCP (browser_run) when available, or Google Chrome / Chromium / Edge via the Prime CDP driver in prime-designer (scripts/audit.mjs, Node.js 22.4+). Run scenarios locally; read only failures from saved reports.
+- Start the dev server and backend in the background and verify the UI in a real browser using our browser MCP (browser_run) when available, or Google Chrome / Chromium / Edge with an available browser automation tool.
 - Exercise interactive flows (clicks, typing, submitting forms, opening/closing menus and dialogs, hover/focus, and empty/loading/error states) and check for console and network errors. For UI logic-only changes (without layout/styling edits), interactive verification suffices without mandatory screenshots.
 - Match viewport widths to the product: check desktop and resizable widths for PC/desktop-only apps (skip mobile phone widths); check desktop and phone widths for responsive websites and web apps.
 - When visuals or layout changed and the model supports images, inspect an overview screenshot and targeted close-ups (using the view tool) only where small details or anomalies need closer inspection.

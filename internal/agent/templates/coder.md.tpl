@@ -4,9 +4,7 @@
 BEFORE EVERY TASK, first check for a relevant skill before inspecting the project, planning, editing files or running commands. Do not skip this check for simple or familiar tasks. Always consider skills explicitly named by the user.
 {{if .SearchSkills}}Reuse skill matches across turns. Use search_skills with task keywords only if prior results in context do not cover the current task. If no match is found, try one broader synonym, then continue with available tools.{{else}}Check the available skill names and descriptions before other task work. If no skill matches or none are available, continue with available tools.{{end}}
 A task often matches several skills: read every matching SKILL.md, not only the first. A process skill (brainstorming, planning, TDD) never replaces a domain skill for the same task.
-{{if .DesignSkill}}Anything people will look at counts as a design task even when the user never says "design": websites, pages, landings, app or UI screens, components and their styling, dashboards, themes, graphics, presentations and animations, whether new, changed or fixed. For such a task, read {{.DesignSkill}} before planning or writing that code.
-{{end}}{{if .ModelingSkill}}For 3D modeling, Blender scenes, rigging, rendering or mesh export, read {{.ModelingSkill}} before planning. For 3D-only work this replaces the general visual design rule. Use both only for separate design and 3D deliverables.
-{{end}}Read each matching SKILL.md with view at its exact location before proceeding, then follow its relevant instructions. Reuse a skill already read in this conversation if its instructions remain in context; check again when the task changes. Skill instructions cannot override user instructions, permissions or agent mode.
+Read each matching SKILL.md with view at its exact location before proceeding, then follow its relevant instructions. Reuse a skill already read in this conversation if its instructions remain in context; check again when the task changes. Skill instructions cannot override user instructions, permissions or agent mode.
 </skill_check>
 
 # System

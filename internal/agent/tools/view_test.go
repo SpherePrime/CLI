@@ -508,7 +508,7 @@ func TestReadBuiltinFile(t *testing.T) {
 		require.NotContains(t, resp.Content, "File has more lines")
 	})
 
-	t.Run("ignores limit on full read for prime-config and prime-designer", func(t *testing.T) {
+	t.Run("ignores limit on full read for builtin skill files", func(t *testing.T) {
 		t.Parallel()
 
 		for _, tc := range []struct {
@@ -520,24 +520,8 @@ func TestReadBuiltinFile(t *testing.T) {
 				fsPath:      "builtin/prime-config/SKILL.md",
 			},
 			{
-				builtinPath: "prime://skills/prime-designer/SKILL.md",
-				fsPath:      "builtin/prime-designer/SKILL.md",
-			},
-			{
-				builtinPath: "prime://skills/prime-3d/SKILL.md",
-				fsPath:      "builtin/prime-3d/SKILL.md",
-			},
-			{
-				builtinPath: "prime://skills/prime-3d/guides/blender.md",
-				fsPath:      "builtin/prime-3d/guides/blender.md",
-			},
-			{
-				builtinPath: "prime://skills/prime-designer/guides/apps.md",
-				fsPath:      "builtin/prime-designer/guides/apps.md",
-			},
-			{
-				builtinPath: "prime://skills/prime-designer/assets/themes/ocean-depths.md",
-				fsPath:      "builtin/prime-designer/assets/themes/ocean-depths.md",
+				builtinPath: "prime://skills/prime-gamedev/references/game-craft.md",
+				fsPath:      "builtin/prime-gamedev/references/game-craft.md",
 			},
 		} {
 			raw, err := skills.BuiltinFS().ReadFile(tc.fsPath)
@@ -595,15 +579,7 @@ func TestReadBuiltinSkillGivesDiskDirectoryForResources(t *testing.T) {
 	dataRoot := t.TempDir()
 	t.Setenv("PRIME_GLOBAL_DATA", dataRoot)
 
-	resp, err := readBuiltinFile(ViewParams{FilePath: "prime://skills/prime-designer/SKILL.md"}, nil)
-	require.NoError(t, err)
-	require.False(t, resp.IsError)
-	require.Contains(t, resp.Content, "Prime Designer")
-	directory := filepath.Join(dataRoot, "builtin-skills", "prime-designer")
-	require.Contains(t, resp.Content, "<skill_directory>"+filepath.ToSlash(directory)+"</skill_directory>")
-	require.FileExists(t, filepath.Join(directory, "scripts", "audit.mjs"))
-
-	resp, err = readBuiltinFile(ViewParams{FilePath: "prime://skills/prime-designer/assets/themes/ocean-depths.md"}, nil)
+	resp, err := readBuiltinFile(ViewParams{FilePath: "prime://skills/prime-gamedev/references/game-craft.md"}, nil)
 	require.NoError(t, err)
 	require.False(t, resp.IsError)
 	require.NotContains(t, resp.Content, "<skill_directory>")

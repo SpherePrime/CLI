@@ -57,7 +57,7 @@ func TestTerminalPromptDoesNotInferDesktopFromBrowserCredentials(t *testing.T) {
 			require.Contains(t, body, "interactive CLI agent")
 			require.NotContains(t, body, "<desktop_context>")
 			require.Contains(t, body, "<cli_context>")
-			require.Contains(t, body, "Prime CDP")
+			require.Contains(t, body, "browser_run")
 		})
 	}
 }
@@ -73,8 +73,9 @@ func TestCLIPromptVerificationContext(t *testing.T) {
 		require.NoError(t, err)
 		require.NotContains(t, body, "<desktop_context>")
 		require.Contains(t, body, "<cli_context>")
-		require.Contains(t, body, "prime-designer")
-		require.Contains(t, body, "Prime CDP")
+		require.NotContains(t, body, "prime-designer")
+		require.NotContains(t, body, "prime-3d")
+		require.Contains(t, body, "browser_run")
 		require.Contains(t, body, "always include the exact file path in your final reply")
 	}
 }

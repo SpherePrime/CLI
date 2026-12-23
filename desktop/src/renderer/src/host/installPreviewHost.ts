@@ -1367,13 +1367,6 @@ export function installPreviewHost() {
             source: 'system'
           },
           {
-            id: 'prime://skills/prime-designer/SKILL.md',
-            name: 'prime-designer',
-            description: 'UI craft guidelines',
-            label: 'system:prime-designer',
-            source: 'system'
-          },
-          {
             id: 'prime://skills/prime-gamedev/SKILL.md',
             name: 'prime-gamedev',
             description: 'Builtin GameDev QA',
