@@ -835,7 +835,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
         <PrimeBillingOverlay
           open={billingOverlay !== null}
           reason={billingOverlay ?? 'manual'}
-          limits={w.primeLimits}
+          limitsStore={w.limitsStore}
           onClose={() => setBillingOverlay(null)}
           onLimitsUpdated={async () => {
             await w.refreshPrimeLimits(true)

@@ -27,6 +27,7 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
   const pushQueueRef = useRef<Promise<unknown>>(Promise.resolve())
   const cancelledRef = useRef(false)
   const liveRef = useRef<LiveTranscript>(EMPTY_TRANSCRIPT)
+  const [starting, setStarting] = useState(false)
   const startingRef = useRef(false)
   const finishingRef = useRef(false)
   const onTextRef = useRef(onText)
@@ -87,10 +88,11 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
   async function start() {
     if (startingRef.current || streamRef.current || finishingRef.current) return
     startingRef.current = true
+    setStarting(true)
     cancelledRef.current = false
     resetLive()
     try {
-      const asrLanguage = await ensureSttReady(workspace.call, t)
+      const asrLanguage = await ensureSttReady(workspace.call, t, false)
       if (cancelledRef.current) return
 
       const started = await window.prime.asr({
@@ -140,9 +142,10 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
       await releaseAudio()
       setRecording(false)
       resetLive()
-      workspace.errorHandler(error)
+      if (!cancelledRef.current) workspace.errorHandler(error)
     } finally {
       startingRef.current = false
+      setStarting(false)
     }
   }
 
@@ -210,5 +213,5 @@ export function useVoice(workspace: Workspace, onText: (text: string) => void) {
     []
   )
 
-  return { recording, transcribing, analyser, liveTranscript, toggle, finish, cancel }
+  return { starting, recording, transcribing, analyser, liveTranscript, toggle, finish, cancel }
 }

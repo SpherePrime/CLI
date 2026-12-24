@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import type { LimitsStore } from '../auth/limitsStore'
 import type {
   AccountState,
   Preferences,
@@ -36,7 +37,7 @@ export function useLimitResume(
   projects: Project[],
   project: Project | null,
   sessionId: string | undefined,
-  limits: PrimeAILimits | null,
+  limitsStore: LimitsStore,
   preferences: Preferences,
   refresh: () => Promise<PrimeAILimits | null>,
   onError: (error: unknown) => void,
@@ -46,6 +47,10 @@ export function useLimitResume(
   const online = account.signedIn && !account.offline && !!account.email
   const [jobs, setJobs] = useState<ResumeJob[]>([])
   const [paused, setPaused] = useState<string[]>([])
+  const limits = useSyncExternalStore(
+    limitsStore.subscribe,
+    jobs.length || paused.length ? limitsStore.getSnapshot : limitsStore.getBlocked
+  )
   const [saving, setSaving] = useState(false)
   const current = useRef({ storage, online, projects })
   current.current = { storage, online, projects }
@@ -107,7 +112,7 @@ export function useLimitResume(
         kind: project.kind,
         sessionId,
         lastMessage: message,
-        blocked: blockedWindows(limits),
+        blocked: blockedWindows(limitsStore.getSnapshot()),
         runId: crypto.randomUUID(),
         mode: project.kind === 'designer' ? 'designer' : preferences.agentMode || 'general'
       }
@@ -225,6 +230,7 @@ export function useLimitResume(
     saving,
     toggle,
     online,
+    exhausted: isLimitExhausted(limits),
     paused: !!sessionId && paused.includes(sessionId)
   }
 }

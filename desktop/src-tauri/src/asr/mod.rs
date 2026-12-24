@@ -68,12 +68,14 @@ struct ServiceInner {
 }
 
 pub struct AsrService {
+    startup: Mutex<()>,
     inner: Arc<Mutex<ServiceInner>>,
 }
 
 impl AsrService {
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
+            startup: Mutex::new(()),
             inner: Arc::new(Mutex::new(ServiceInner {
                 status: AsrStatusSnapshot::default(),
                 process: None,
@@ -264,6 +266,7 @@ impl AsrService {
     }
 
     fn ensure_connected_blocking(&self, app: &AppHandle) -> Result<(Channel, String), String> {
+        let _startup = self.startup.lock().unwrap();
         {
             let mut inner = self.inner.lock().unwrap();
             if inner.shutting_down {

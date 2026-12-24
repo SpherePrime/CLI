@@ -14,6 +14,7 @@ import {
   UserRound
 } from 'lucide-react'
 import { useI18n } from '../i18n'
+import { usePrimeLimits } from '../features/auth/limitsStore'
 import { PrimeLimitsWidget } from '../features/auth/PrimeLimitsWidget'
 import { ChatActions } from '../features/chat/ChatActions'
 import { OrchestratorChatButton } from '../features/chat/OrchestratorChatButton'
@@ -53,6 +54,7 @@ export function WorkspaceTopbar({
   customAgentsOpen?: boolean
 }) {
   const { t } = useI18n()
+  const limits = usePrimeLimits(w.limitsStore)
   const shortcuts = useShortcuts()
   const isDesigner = w.project?.kind === 'designer'
   const handleRefreshLimits = useCallback(() => w.refreshPrimeLimits(true), [w.refreshPrimeLimits])
@@ -157,7 +159,7 @@ export function WorkspaceTopbar({
           </>
         )}
         <PrimeLimitsWidget
-          limits={w.primeLimits}
+          limits={limits}
           onRefresh={handleRefreshLimits}
           onOpenBilling={openBilling}
         />

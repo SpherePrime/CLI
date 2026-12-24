@@ -29,7 +29,6 @@ import { clipboardFiles, fileUploads, hasTransferFiles } from './pasteImages'
 import { applyFileSuggestion, nextSuggestionIndex } from './suggestions'
 import { useFileMentions } from './useFileMentions'
 import { isPendingSessionId, realSessionId } from '../../../../shared/pendingSession'
-import { isLimitExhausted } from '../auth/primeLimitsFormat'
 import { isBuiltinPrimeProvider } from '../models/modelPreferences'
 import { isOrchestratorActive } from '../models/orchestrator'
 import { AudioLines } from 'lucide-react'
@@ -83,7 +82,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   const composerRoot = useRef<HTMLDivElement>(null)
   const mode = w.preferences.agentMode === 'plan' ? 'plan' : 'general'
   const projectReady = w.project?.connection === 'ready'
-  const exhausted = w.account.signedIn && !w.account.offline && isLimitExhausted(w.primeLimits) && usesBuiltinPrimeModel(w)
+  const exhausted = w.account.signedIn && !w.account.offline && w.limitResume.exhausted && usesBuiltinPrimeModel(w)
   const {
     suggestions,
     suggestionIndex,
@@ -171,6 +170,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
   }, [key])
   const submitting = useRef(false)
   const {
+    starting,
     recording,
     transcribing,
     analyser,
@@ -450,7 +450,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
     const handler = (event: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
       if (event.key === 'Escape' && !event.defaultPrevented) {
-        if (recording) {
+        if (recording || starting) {
           event.preventDefault()
           void cancelVoice()
           return
@@ -490,7 +490,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
       window.removeEventListener('keydown', handler)
       window.removeEventListener('pointerdown', pointerHandler, true)
     }
-  }, [w.project?.id, w.busy, w.session?.id, recording, transcribing, conversation.state])
+  }, [w.project?.id, w.busy, w.session?.id, starting, recording, transcribing, conversation.state])
   useEffect(() => {
     if (!keyboardNavRef.current) return
     keyboardNavRef.current = false
@@ -753,7 +753,7 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             <ModelControl workspace={w} />
             <button
               className={`icon ${conversation.state !== 'off' ? 'active' : ''}`}
-              disabled={!w.project || recording}
+              disabled={!w.project || recording || starting}
               aria-label={
                 conversation.state !== 'off' ? t('Вернуться к разговору') : t('Голосовой разговор')
               }
@@ -768,14 +768,14 @@ export function Composer({ workspace: w }: { workspace: Workspace }) {
             </button>
             <button
               className={`icon dictation-button ${recording ? 'danger is-recording' : ''} ${transcribing ? 'is-transcribing' : ''}`}
-              disabled={!w.project || transcribing || conversation.state !== 'off'}
+              disabled={!w.project || starting || transcribing || conversation.state !== 'off'}
               aria-label={recording ? t('Остановить запись') : t('Голосовой ввод')}
               aria-pressed={recording}
-              aria-busy={transcribing}
+              aria-busy={starting || transcribing}
               title={`${t('Голосовой ввод')} · ${shortcutLabel(shortcuts.voice)}`}
               onClick={startVoice}
             >
-              {transcribing ? <LoaderCircle size={17} className="spin" /> : <Mic size={17} />}
+              {starting || transcribing ? <LoaderCircle size={17} className="spin" /> : <Mic size={17} />}
             </button>
             {w.busy && !recording && !hasDraft ? (
               <button

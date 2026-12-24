@@ -13,7 +13,8 @@ export async function resolveAsrLanguage(
 
 export async function ensureSttReady(
   call: (operation: 'stt') => Promise<unknown>,
-  t: (source: string) => string
+  t: (source: string) => string,
+  warmup = true
 ): Promise<AsrLanguage> {
   const [language, status] = await Promise.all([
     resolveAsrLanguage(call),
@@ -22,7 +23,7 @@ export async function ensureSttReady(
   if (status && status.state === 'error') {
     throw new Error(status.message || t('Локальная модель распознавания речи недоступна'))
   }
-  if (!status?.ready) {
+  if (warmup && !status?.ready) {
     void window.prime.asr({ action: 'warmup' }).catch(() => {})
   }
   return language

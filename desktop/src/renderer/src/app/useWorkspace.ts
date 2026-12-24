@@ -32,6 +32,7 @@ import { useChatPermissions } from '../features/chat/useChatPermissions'
 import { watchProjectSessions } from '../features/projects/projectSessionEvents'
 import { useMessageHistory } from '../features/chat/useMessageHistory'
 import { mergeMessagePage, updateHistoryMessage, type MessagePage } from '../features/chat/messageWindow'
+import { createLimitsStore } from '../features/auth/limitsStore'
 import { hasPrimeLimitWindows, mergePrimeLimits } from '../features/auth/primeLimitsFormat'
 import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/messageEvents'
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
@@ -110,7 +111,7 @@ export function useWorkspace() {
   const recoverWorkspaceRef = useRef<(lost: Project, cause: unknown) => void>(() => {})
   const [account, setAccount] = useState<AccountState>(initialAccountState)
   const [accountLoaded, setAccountLoaded] = useState(false)
-  const [primeLimits, setPrimeLimits] = useState<PrimeAILimits | null>(null)
+  const [limitsStore] = useState(createLimitsStore)
   const accountRestoreRef = useRef<Promise<AccountState> | null>(null)
   const accountSignedInRef = useRef(account.signedIn)
   accountSignedInRef.current = account.signedIn
@@ -2046,7 +2047,7 @@ export function useWorkspace() {
   const refreshPrimeLimits = useCallback(async (force = true): Promise<PrimeAILimits | null> => {
     if (!accountSignedInRef.current) {
       limitsSeqRef.current++
-      setPrimeLimits(null)
+      limitsStore.set(null)
       return null
     }
     if (!force && limitsRequestRef.current) return limitsRequestRef.current
@@ -2056,30 +2057,28 @@ export function useWorkspace() {
       .account(action)
       .then((next) => {
         if (!accountSignedInRef.current) {
-          setPrimeLimits(null)
+          limitsStore.set(null)
           return null
         }
         if (seq === limitsSeqRef.current) {
-          setPrimeLimits((previous) => mergePrimeLimits(previous, next))
+          limitsStore.set(mergePrimeLimits(limitsStore.getSnapshot(), next))
         }
         return next
       })
       .catch((err) => {
         if (!accountSignedInRef.current) {
-          setPrimeLimits(null)
+          limitsStore.set(null)
           return null
         }
         const message = cleanHostError(err)
         if (seq === limitsSeqRef.current) {
-          setPrimeLimits((previous) => {
-            if (hasPrimeLimitWindows(previous)) {
-              return force ? { ...previous!, error: message } : previous
-            }
-            return {
+          const previous = limitsStore.getSnapshot()
+          if (force || !hasPrimeLimitWindows(previous)) {
+            limitsStore.set({
               ...(previous ?? { available: false, cacheWeightPercent: 0 }),
               error: message
-            }
-          })
+            })
+          }
         }
         return null
       })
@@ -2093,7 +2092,7 @@ export function useWorkspace() {
     if (info.runtime !== 'ready' || !account.signedIn || account.offline) {
       if (!account.signedIn) {
         limitsSeqRef.current++
-        setPrimeLimits(null)
+        limitsStore.set(null)
       }
       return
     }
@@ -2108,7 +2107,7 @@ export function useWorkspace() {
     const next = await window.prime.account('logout')
     limitsSeqRef.current++
     setAccount(next)
-    setPrimeLimits(null)
+    limitsStore.set(null)
     setAccountLoaded(true)
     return next
   }, [])
@@ -2172,7 +2171,7 @@ export function useWorkspace() {
     projects,
     project,
     realSessionIdForOrch,
-    primeLimits,
+    limitsStore,
     preferences,
     refreshPrimeLimits,
     errorHandler,
@@ -2189,7 +2188,7 @@ export function useWorkspace() {
   return {
     account,
     accountLoaded,
-    primeLimits,
+    limitsStore,
     limitResume,
     refreshPrimeLimits,
     loginAccount,

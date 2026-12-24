@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { usePrimeLimits, type LimitsStore } from '../auth/limitsStore'
 import { createPortal } from 'react-dom'
 import {
   AlertTriangle,
@@ -95,17 +96,18 @@ function getHeadlineMultiplier(
 export function PrimeBillingOverlay({
   open,
   reason,
-  limits,
+  limitsStore,
   onClose,
   onLimitsUpdated
 }: {
   open: boolean
   reason: BillingOverlayReason
-  limits: PrimeAILimits | null
+  limitsStore: LimitsStore
   onClose: () => void
   onLimitsUpdated: (limits?: PrimeAILimits | null) => Promise<void> | void
 }) {
   const { t, locale } = useI18n()
+  const limits = usePrimeLimits(limitsStore)
   const [data, setData] = useState<BillingPlansResponse | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')

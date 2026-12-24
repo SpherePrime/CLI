@@ -27,6 +27,7 @@ import {
 import { VoiceSettings } from './VoiceSettings'
 import { SudoSettings } from './SudoSettings'
 import { OrchestratorSettingsTab } from './OrchestratorSettingsTab'
+import { usePrimeLimits } from '../auth/limitsStore'
 import { AccountCard } from '../auth/AccountCard'
 import { Modal } from '../../components/Modal'
 import type { Workspace } from '../../app/useWorkspace'
@@ -42,6 +43,7 @@ export function SettingsDialog({
   initial?: string
 }) {
   const { t, language } = useI18n()
+  const limits = usePrimeLimits(w.limitsStore)
   const [tab, setTab] = useState(initial)
   useEffect(() => {
     setTab(initial)
@@ -121,7 +123,7 @@ export function SettingsDialog({
           {tab === 'account' && (
             <AccountCard
               account={w.account}
-              limits={w.primeLimits}
+              limits={limits}
               onRefreshLimits={() => w.refreshPrimeLimits(true)}
               onOpenBilling={() => {
                 close()
