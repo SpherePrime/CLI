@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+const colors = ['#ff5149', '#ff9a49', '#ffeb87', '#52eda0', '#54efff', '#6899ff', '#ce94ff', '#ff80ac']
 const sag = 14
 const angles = [-18, 8, -9, 16, -12, 12]
 
@@ -50,7 +51,7 @@ export function Garland() {
               <g key={index} transform={`translate(${span * progress} ${y}) rotate(${angle}) scale(.83)`}>
                 <rect x="-2.6" y="-.5" width="5.2" height="4" rx="1" fill="#957649" />
                 <path d="M-2 1H2" stroke="#e3be80" />
-                <g className="winter-lamp" style={{ animationDelay: `${-8 + (number % 18) * 8 / 18}s` }}>
+                <g className="winter-lamp" color={colors[number % colors.length]}>
                   <circle cy="7" r="11" fill="url(#winter-halo)" />
                   <use href="#winter-bulb" fill="currentColor" />
                   <use href="#winter-bulb" fill="url(#winter-glass)" />

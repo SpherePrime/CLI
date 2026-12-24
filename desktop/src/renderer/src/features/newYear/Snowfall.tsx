@@ -5,7 +5,7 @@ const branches = [
 ]
 
 export function Snowfall() {
-  return Array.from({ length: 32 }, (_, index) => {
+  return Array.from({ length: 12 }, (_, index) => {
     const size = 8 + (index * 7) % 10
     return (
       <svg

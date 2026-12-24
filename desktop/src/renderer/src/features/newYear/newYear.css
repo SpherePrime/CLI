@@ -35,23 +35,6 @@
   left: 0;
 }
 
-.winter-lamp {
-  color: #ffba68;
-  animation: winter-wave 8s linear infinite;
-  animation-play-state: var(--winter-play);
-}
-
-@keyframes winter-wave {
-  0%, 100% { color: #ff5149; }
-  14% { color: #ff9a49; }
-  25% { color: #ffeb87; }
-  38% { color: #52eda0; }
-  50% { color: #54efff; }
-  64% { color: #6899ff; }
-  78% { color: #ce94ff; }
-  90% { color: #ff80ac; }
-}
-
 .winter-flake {
   position: absolute;
   top: -20px;

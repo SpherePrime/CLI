@@ -1,3 +1,20 @@
+export function watchWinterMotion(
+  page: EventTarget & { readonly hidden: boolean; hasFocus(): boolean },
+  view: EventTarget,
+  apply: (state: 'paused' | 'active') => void
+) {
+  const sync = () => apply(page.hidden || !page.hasFocus() ? 'paused' : 'active')
+  sync()
+  page.addEventListener('visibilitychange', sync)
+  view.addEventListener('blur', sync)
+  view.addEventListener('focus', sync)
+  return () => {
+    page.removeEventListener('visibilitychange', sync)
+    view.removeEventListener('blur', sync)
+    view.removeEventListener('focus', sync)
+  }
+}
+
 export function watchAppearance(
   page: EventTarget & { readonly hidden: boolean },
   read: () => Promise<{ newYearMode: boolean }>,

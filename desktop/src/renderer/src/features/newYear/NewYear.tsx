@@ -1,23 +1,21 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { Snowfall } from './Snowfall'
 import { Garland } from './Garland'
-import { watchAppearance } from './watchAppearance'
+import { watchAppearance, watchWinterMotion } from './watchAppearance'
 import './newYear.css'
 import './winterPanels.css'
 
-export function NewYear() {
+export const NewYear = memo(function NewYear() {
   const [enabled, setEnabled] = useState(false)
   useEffect(() => watchAppearance(document, window.prime.appearance, setEnabled), [])
   useEffect(() => {
     if (!enabled) return
     const root = document.documentElement
-    const sync = () => {
-      root.dataset.newYear = document.hidden ? 'paused' : 'active'
-    }
-    sync()
-    document.addEventListener('visibilitychange', sync)
+    const stop = watchWinterMotion(document, window, (state) => {
+      root.dataset.newYear = state
+    })
     return () => {
-      document.removeEventListener('visibilitychange', sync)
+      stop()
       delete root.dataset.newYear
     }
   }, [enabled])
@@ -28,4 +26,4 @@ export function NewYear() {
       <Snowfall />
     </div>
   )
-}
+})
