@@ -43,6 +43,14 @@ export function shouldMarkBusyFromMessage(
   return !parts.some((part) => part.type === 'finish')
 }
 
+export function observeSessionBusy(previous: ObservedBusy, next: NonNullable<ObservedBusy>) {
+  return previous?.projectId === next.projectId &&
+    previous.sessionId === next.sessionId &&
+    previous.busy === next.busy
+    ? previous
+    : next
+}
+
 export function reconcileObservedBusy(
   observed: ObservedBusy,
   snapshot: SessionBusySnapshot

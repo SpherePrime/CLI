@@ -1,5 +1,5 @@
 import { sessionTitle } from '../../../../shared/sessionTitle'
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Search, Server, X, Pin, Plus, MessagesSquare, FolderOpen, Palette } from 'lucide-react'
 import { useI18n } from '../../i18n'
@@ -21,7 +21,7 @@ import './projectNavigation.css'
 import './projectReorder.css'
 import '../designer/designer.css'
 
-export function SidebarChats({
+export const SidebarChats = memo(function SidebarChats({
   workspace: w,
   onRemote
 }: {
@@ -248,9 +248,13 @@ export function SidebarChats({
       !needle || sessionTitle(session.title, t('Новый чат')).toLocaleLowerCase().includes(needle)
   )
 
-  const isWorking = (project: Project, session: Session) =>
-    (project.id === w.project?.id && session.id === w.session?.id && w.busy) ||
-    (otherSessions[project.id]?.find((item) => item.id === session.id)?.is_busy ?? session.is_busy)
+  const activeBusy = new Map(
+    otherSessions[w.project?.id ?? '']?.map((session) => [session.id, session.is_busy])
+  )
+  const isWorking = (project: Project, session: Session) => {
+    if (project.id !== w.project?.id) return session.is_busy
+    return (session.id === w.session?.id && w.busy) || (activeBusy.get(session.id) ?? session.is_busy)
+  }
   const toggle = (id: string, open: boolean) => setExpanded((value) => ({ ...value, [id]: !open }))
   const menuProject = menu ? w.projects.find((project) => project.id === menu.projectId) : null
   const menuSession = menuProject
@@ -324,8 +328,8 @@ export function SidebarChats({
       onMenu={(x, y) => setMenu({ id: session.id, projectId: project.id, x, y })}
     />
   )
-  const renderSessions = (project: Project) =>
-    sessionsOf(project)
+  const renderSessions = (project: Project, sessions: Session[]) =>
+    sessions
       .filter(
         (session) =>
           !needle || project.path.toLocaleLowerCase().includes(needle) || matching(session)
@@ -489,7 +493,7 @@ export function SidebarChats({
                 ? `${project.remote.user}@${project.remote.host}`
                 : path.replace(/[\\/][^\\/]+[\\/]?$/, '') || path
               const open = Boolean(needle || expanded[project ? project.id : path])
-              const closedChats = closedSessionsOf(path)
+              const chats = project ? sessionsOf(project) : closedSessionsOf(path)
               return (
                 <ProjectCard
                   key={path}
@@ -501,16 +505,16 @@ export function SidebarChats({
                   closed={closed}
                   remote={Boolean(project?.remote)}
                   ready={project?.connection === 'ready'}
-                  count={project ? sessionsOf(project).length : closedChats.length}
+                  count={chats.length}
                   headingProps={reorder.headingProps(path)}
                   buttonProps={reorder.buttonProps(path)}
                   onToggle={() => toggle(project ? project.id : path, open)}
                   onClose={() => setDeletingPath(path)}
                   onNewChat={() => void (project ? createProjectChat(project) : w.openProjectNewChat(path))}
                 >
-                  {project ? (
-                    sessionsOf(project).length ? (
-                      renderSessions(project)
+                  {!open ? null : project ? (
+                    chats.length ? (
+                      renderSessions(project, chats)
                     ) : (
                       <button
                         className="project-empty-chat"
@@ -522,8 +526,8 @@ export function SidebarChats({
                     )
                   ) : (
                     <>
-                      {closedChats.length ? (
-                        closedChats
+                      {chats.length ? (
+                        chats
                           .filter((session) => !needle || matching(session))
                           .map((session) => renderClosedSession(path, session))
                       ) : (
@@ -623,4 +627,4 @@ export function SidebarChats({
       )}
     </>
   )
-}
+})

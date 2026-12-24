@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  observeSessionBusy,
   reconcileObservedBusy,
   recordCompletedMessageId,
   shouldMarkBusyFromMessage,
@@ -32,6 +33,18 @@ function makeAssistantMessage(overrides: Partial<Message> = {}): Message {
 }
 
 describe('session busy reconciliation', () => {
+  it('reuses the busy state across streamed chunks only for the same project and session', () => {
+    expect(observeSessionBusy(observed, { ...observed })).toBe(observed)
+    for (const next of [
+      { ...observed, busy: false },
+      { ...observed, projectId: 'project-2' },
+      { ...observed, sessionId: 'session-2' }
+    ]) {
+      expect(observeSessionBusy(observed, next)).toEqual(next)
+    }
+    expect(observeSessionBusy(null, observed)).toEqual(observed)
+  })
+
   it('drops a stale override when the engine reports idle', () => {
     expect(reconcileObservedBusy(observed, snapshot)).toBeNull()
   })

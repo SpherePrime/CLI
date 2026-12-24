@@ -462,7 +462,8 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
       ? t('Личные чаты')
       : projectLabel(w.project)
   const isEmpty = !w.messages.length && !w.busy && w.messagesReady
-  const navWorkspace: Workspace = {
+  const openRemoteDialog = useCallback(() => setModal('remote'), [])
+  const navWorkspace = useMemo<Workspace>(() => ({
     ...w,
     selectProject: async (selected) => {
       setActiveView('workspace')
@@ -524,7 +525,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
       setActiveView('workspace')
       return w.newDesignerChat()
     }
-  }
+  }), [w])
   const quickActions = useQuickActions({
     workspace: navWorkspace,
     openTools: (view) => {
@@ -548,7 +549,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
         setModal('settings')
       }}
       onPlugins={() => setModal('plugins')}
-      onRemote={() => setModal('remote')}
+      onRemote={openRemoteDialog}
       onJobs={() => setModal('jobs')}
       onWorkbench={() => {
         setActiveView('workspace')

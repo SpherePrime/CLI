@@ -37,6 +37,7 @@ import { queueMessageEvent, type SequencedMessageEvent } from '../features/chat/
 import { createResourceRefresh, resourceEvents, resourceOperations } from './resourceRefresh'
 import { createWorkspaceRecoveryTracker, isMissingWorkspaceError } from './workspaceRecovery'
 import {
+  observeSessionBusy,
   reconcileObservedBusy,
   recordCompletedMessageId,
   shouldMarkBusyFromMessage,
@@ -206,7 +207,9 @@ export function useWorkspace() {
       const selected = snapshot.find((item) => item.id === sessionId)
       if (selected) {
         setSession(selected)
-        setObservedBusy({ projectId: id, sessionId, busy: Boolean(selected.is_busy) })
+        setObservedBusy((previous) =>
+          observeSessionBusy(previous, { projectId: id, sessionId, busy: Boolean(selected.is_busy) })
+        )
         if (
           !selected.is_busy &&
           cancelingSessionRef.current?.projectId === id &&
@@ -768,11 +771,13 @@ export function useWorkspace() {
           history.live(payload, event.payload.action)
           if (shouldMarkBusyFromMessage(payload, event.payload.action, completedMessageIds.current)) {
             setBusy(true)
-            setObservedBusy({
-              projectId: event.workspaceId,
-              sessionId: payload.session_id,
-              busy: true
-            })
+            setObservedBusy((previous) =>
+              observeSessionBusy(previous, {
+                projectId: event.workspaceId,
+                sessionId: payload.session_id,
+                busy: true
+              })
+            )
           }
         }
       }
