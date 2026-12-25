@@ -116,10 +116,11 @@ export function videoFormatLabel(mime?: string, path?: string): string {
 
 export function markdownVideoSource(source: string): string {
   if (isDirectMediaUrl(source) || /^file:\/\//i.test(source)) return source
+  const path = source.replace(/^\/(?=[a-z]:[\\/])/i, '')
   try {
-    return decodeURI(source)
+    return decodeURI(path)
   } catch {
-    return source
+    return path
   }
 }
 

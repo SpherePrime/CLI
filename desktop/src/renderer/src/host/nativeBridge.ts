@@ -46,7 +46,10 @@ export async function createNativeBridge(invoke: NativeInvoke, listen: NativeLis
             typeof error === 'string' ? error : (error as { message?: string })?.message
           const language =
             typeof document !== 'undefined' && document.documentElement?.lang === 'en' ? 'en' : 'ru'
-          throw new Error(message || translate(language, 'Ошибка нативного приложения'))
+          const failure = new Error(message || translate(language, 'Ошибка нативного приложения'))
+          const code = (error as { code?: unknown })?.code
+          if (typeof code === 'string') Object.assign(failure, { code })
+          throw failure
         })
       }
     ])

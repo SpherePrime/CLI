@@ -30,7 +30,7 @@ export function WorkspaceVideo({
   const [resolvedMime, setResolvedMime] = useState(mime || videoMimeFromPath(src))
   const [resolvedName, setResolvedName] = useState(title || fileNameFromPath(src) || t('Видео'))
   const [loading, setLoading] = useState(!direct && !inline)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<boolean | string>(false)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [retryTick, setRetryTick] = useState(0)
 
@@ -77,11 +77,15 @@ export function WorkspaceVideo({
         setLoading(false)
         setError(false)
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
         if (cancelled) return
         setResolvedUrl('')
         setLoading(false)
-        setError(true)
+        const code = (cause as { code?: string })?.code
+        if (code === 'NOT_FOUND') setError(t('Видеофайл не найден'))
+        else if (code === 'PATH_DENIED') setError(t('Нет доступа к видео в этом проекте'))
+        else if (code === 'EMPTY_MEDIA') setError(t('Видеофайл пуст'))
+        else setError(true)
       })
 
     return () => {

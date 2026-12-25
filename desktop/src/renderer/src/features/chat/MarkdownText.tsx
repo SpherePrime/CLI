@@ -36,6 +36,7 @@ function reactNodeText(children: ReactNode): string {
 }
 
 function markdownUrlTransform(url: string): string {
+  if (/^[a-z]:%5c/i.test(url) && isVideoUrl(url)) return url
   if (/^(prime:\/\/|prime-path:|file:\/\/|data:video\/|[a-zA-Z]:[\\/])/.test(url)) return url
   return defaultUrlTransform(url)
 }

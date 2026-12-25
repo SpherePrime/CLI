@@ -9,7 +9,7 @@ export interface VideoLightboxProps {
   title?: string
   mime?: string
   loading?: boolean
-  error?: boolean
+  error?: boolean | string
   onRetry?: () => void
   close: () => void
 }

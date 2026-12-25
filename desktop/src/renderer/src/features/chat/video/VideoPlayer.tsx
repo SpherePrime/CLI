@@ -33,7 +33,7 @@ export interface VideoPlayerProps {
   variant?: VideoPlayerVariant
   autoPlay?: boolean
   loading?: boolean
-  error?: boolean
+  error?: boolean | string
   onExpand?: () => void
   onRetry?: () => void
 }
@@ -58,11 +58,16 @@ export function VideoPlayer({
   const [playbackRate, setPlaybackRate] = useState(1)
   const [metadataLoaded, setMetadataLoaded] = useState(false)
   const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null)
-  const [videoError, setVideoError] = useState(false)
+  const [videoError, setVideoError] = useState<number>(0)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [retryCount, setRetryCount] = useState(0)
 
-  const hasError = externalError || videoError
+  const hasError = Boolean(externalError || videoError)
+  const errorMessage = typeof externalError === 'string' ? externalError
+    : videoError === 2 ? t('Соединение прервано при загрузке видео')
+    : videoError === 3 ? t('Не удалось декодировать видео')
+    : videoError === 4 ? t('Видео недоступно или формат не поддерживается')
+    : t('Не удалось загрузить видео')
   const isLoading = !hasError && (externalLoading || (Boolean(src) && !metadataLoaded))
   const displayTitle = title || fileNameFromPath(src) || t('Видео')
   const formatLabel = videoFormatLabel(mime, title || src)
@@ -78,7 +83,7 @@ export function VideoPlayer({
     setCurrentTime(0)
     setDimensions(null)
     setMetadataLoaded(false)
-    setVideoError(false)
+    setVideoError(0)
 
     const video = videoRef.current
     if (!video || !src) return
@@ -149,7 +154,7 @@ export function VideoPlayer({
 
   function handleRetry(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation()
-    setVideoError(false)
+    setVideoError(0)
     setMetadataLoaded(false)
     setRetryCount((count) => count + 1)
     onRetry?.()
@@ -168,6 +173,7 @@ export function VideoPlayer({
   }
 
   function handlePlayerKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (hasError || isLoading) return
     const target = event.target as HTMLElement | null
     if (target?.tagName === 'BUTTON' || target?.tagName === 'INPUT') return
     if (event.key === ' ' || event.key === 'Enter') {
@@ -238,7 +244,7 @@ export function VideoPlayer({
                 setDimensions({ width: video.videoWidth, height: video.videoHeight })
               }
               setMetadataLoaded(true)
-              setVideoError(false)
+              setVideoError(0)
             }}
             onDurationChange={(event) => {
               const nextDuration = event.currentTarget.duration
@@ -251,12 +257,12 @@ export function VideoPlayer({
             }}
             onPlay={() => {
               setPlaying(true)
-              setVideoError(false)
+              setVideoError(0)
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => setPlaying(false)}
-            onError={() => {
-              setVideoError(true)
+            onError={(event) => {
+              setVideoError(event.currentTarget.error?.code || 1)
               setPlaying(false)
             }}
           />
@@ -283,7 +289,7 @@ export function VideoPlayer({
           {hasError && (
             <div className="video-stage-error" role="alert" onClick={(event) => event.stopPropagation()}>
               <AlertCircle size={20} aria-hidden="true" />
-              <span>{t('Не удалось загрузить видео')}</span>
+              <span>{errorMessage}</span>
               <button type="button" className="video-retry-btn" onClick={handleRetry}>
                 <RotateCcw size={13} aria-hidden="true" />
                 <span>{t('Повторить')}</span>
@@ -291,7 +297,7 @@ export function VideoPlayer({
             </div>
           )}
         </div>
-        <div className="video-controls">
+        {!hasError && <div className="video-controls">
           <button
             type="button"
             className="video-ctrl-btn"
@@ -348,7 +354,7 @@ export function VideoPlayer({
               <Maximize2 size={15} aria-hidden="true" />
             </button>
           )}
-        </div>
+        </div>}
       </div>
       {variant !== 'lightbox' && lightboxOpen && (
         <VideoLightbox

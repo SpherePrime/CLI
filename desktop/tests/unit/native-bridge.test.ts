@@ -56,6 +56,10 @@ describe('native host bridge', () => {
         ['GET', 'sessions/chat/messages?limit=60']
       ]
     })
+    invoke.mockRejectedValueOnce({ code: 'PATH_DENIED', message: 'Path leaves the project' })
+    await expect(bridge.api.mediaUrl('workspace', 'clip.mp4')).rejects.toMatchObject({
+      code: 'PATH_DENIED', message: 'Path leaves the project'
+    })
     invoke.mockRejectedValueOnce({ code: 'not_available', message: 'Недоступно' })
     await expect(bridge.api.browserState()).rejects.toThrow('Недоступно')
     invoke.mockRejectedValueOnce({})

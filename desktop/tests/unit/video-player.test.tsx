@@ -91,6 +91,16 @@ describe('MarkdownText video rendering', () => {
     expect(markup).not.toContain('<p>')
   })
 
+  it('resolves Windows drive links after Markdown URL encoding', () => {
+    expect(markdownVideoSource('/C:/Test/clip%20one.mp4')).toBe('C:/Test/clip one.mp4')
+    const markup = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <MarkdownText text={String.raw`[clip](C:\Test\clip.mp4)`} />
+      </I18nProvider>
+    )
+    expect(markup).toContain('<video')
+  })
+
   it('renders standalone video links as a block VideoPlayer', () => {
     const markup = renderToStaticMarkup(
       <I18nProvider language="ru">
@@ -179,6 +189,13 @@ describe('VideoPlayer, VideoLightbox, MessageAttachment and MessageItem', () => 
     )
     expect(errorMarkup).toContain('Не удалось загрузить видео')
     expect(errorMarkup).toContain('Повторить')
+    expect(errorMarkup).not.toContain('0:00 / 0:00')
+    const missing = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <VideoLightbox src="" error="Видеофайл не найден" close={() => {}} />
+      </I18nProvider>
+    )
+    expect(missing).toContain('Видеофайл не найден')
   })
 
   it('renders video attachments with base64 content or workspace path', () => {

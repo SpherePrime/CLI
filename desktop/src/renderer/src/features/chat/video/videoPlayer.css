@@ -165,7 +165,9 @@
   padding: 16px;
   text-align: center;
   background: #090a0ce6;
-  color: var(--secondary);
+  color: #e4e6eb;
+  overflow: auto;
+  justify-content: safe center;
   font-size: 12px;
   cursor: default;
 }
