@@ -17,6 +17,10 @@
   min-width: 0;
 }
 
+.app-testing-status > svg {
+  flex-shrink: 0;
+}
+
 .app-testing-status.idle {
   align-items: flex-start;
   color: var(--secondary);

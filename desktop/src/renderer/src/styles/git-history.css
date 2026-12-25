@@ -3,6 +3,7 @@
   flex-direction: column;
   min-height: 0;
   height: 100%;
+  overflow: auto;
 }
 .github-workspace > .github-tabs {
   padding: 8px 10px 0;
@@ -11,6 +12,15 @@
 .github-workspace > .automation-panel {
   flex: 1;
   min-height: 0;
+}
+.github-workspace .github-layout,
+.github-workspace .git-history-layout {
+  min-height: 150px;
+}
+@container (max-width: 679px) {
+  .github-workspace .git-history-layout {
+    min-height: 300px;
+  }
 }
 .git-history-panel {
   container-type: inline-size;
