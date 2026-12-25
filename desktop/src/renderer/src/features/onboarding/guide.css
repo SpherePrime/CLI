@@ -1,22 +1,25 @@
 dialog.prime-guide {
-  width: min(1120px, 94vw, max(700px, 150vh));
-  height: min(850px, 93vh, calc(53vw + 208px));
+  width: min(96vw, 170vh);
+  height: min(96vh, calc(54vw + 162px));
   max-width: none;
   max-height: none;
   margin: auto;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
-  border-radius: 22px;
-  background: var(--surface);
+  border: 0;
+  background: transparent;
   color: var(--text);
-  box-shadow: 0 32px 100px #0007;
   overflow: auto;
   font-variant-numeric: tabular-nums;
 }
 
 .prime-guide::backdrop {
-  background: #070914aa;
-  backdrop-filter: blur(9px);
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--accent) 15%, var(--bg)),
+    var(--bg) 82%
+  );
+  opacity: 0.98;
+  backdrop-filter: blur(28px);
 }
 
 .prime-guide button {
@@ -39,71 +42,84 @@ dialog.prime-guide {
 
 .prime-guide .guide-close {
   position: absolute;
-  top: 9px;
-  right: 12px;
+  top: 4px;
+  right: 6px;
   z-index: 1;
   color: var(--secondary);
 }
 
 .prime-guide.guide-overview {
-  width: min(860px, 94vw);
+  width: min(940px, 94vw);
   height: fit-content;
   max-height: 94vh;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow:
+    0 32px 100px #0006,
+    0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
 }
 
-.guide-intro {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
+.prime-guide.guide-overview::backdrop {
+  background: #070914aa;
+  backdrop-filter: blur(10px);
 }
 
-.guide-poster,
-.guide-list {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(24px, 5vh, 52px) clamp(22px, 3vw, 42px);
+.guide-overview .guide-close {
+  top: 14px;
+  right: 14px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--surface);
 }
 
 .guide-poster {
-  align-items: flex-start;
-  isolation: isolate;
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  padding: clamp(20px, 4vh, 44px) clamp(24px, 4vw, 48px);
   background:
     radial-gradient(
-      ellipse at 10% -30%,
-      color-mix(in srgb, var(--accent) 34%, transparent),
-      transparent 74%
+      ellipse at 86% 32%,
+      color-mix(in srgb, var(--accent) 40%, transparent),
+      transparent 66%
     ),
     var(--sidebar);
 }
 
-.guide-poster::after {
-  content: '';
+.guide-preview {
   position: absolute;
-  inset: -50%;
+  inset: 0 0 0 48%;
   z-index: -1;
-  background: repeating-radial-gradient(
-    ellipse at 68% 28%,
-    transparent 0 12px,
-    color-mix(in srgb, var(--accent) 22%, transparent) 13px,
-    transparent 14px
-  );
-  mask-image: radial-gradient(ellipse 32% 30% at 75% 20%, black, transparent);
+  mask-image: linear-gradient(90deg, transparent, black 22%);
+}
+
+.guide-preview img {
+  position: absolute;
+  height: 94%;
+  width: auto;
+  max-width: none;
+  top: 13%;
+  right: 4%;
+  border-radius: 12px;
+  transform-origin: right center;
+  transform: perspective(1050px) rotateY(-12deg) rotateZ(-5deg);
+  box-shadow:
+    0 0 0 1px #ffffff38,
+    0 22px 54px #0009;
 }
 
 .guide-poster .prime-logo {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   color: var(--accent);
 }
 
 .guide-poster h2 {
-  margin: clamp(20px, 4vh, 40px) 0 14px;
-  font-size: clamp(24px, 2.25vw, 29px);
+  margin: clamp(10px, 2vh, 20px) 0 12px;
+  font-size: clamp(24px, 3.3vw, 38px);
   font-weight: 650;
   letter-spacing: -0.045em;
-  line-height: 1.13;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -113,10 +129,19 @@ dialog.prime-guide {
 }
 
 .guide-poster p {
+  max-width: 46%;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--secondary);
-  margin: 0 0 clamp(20px, 4vh, 36px);
+  margin: 0 0 clamp(16px, 3vh, 28px);
+  text-wrap: pretty;
+}
+
+.guide-start {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 .prime-guide button:is(.guide-cta, .guide-play) {
@@ -130,47 +155,44 @@ dialog.prime-guide {
   background: color-mix(in srgb, var(--accent) 88%, var(--text));
 }
 
-.guide-poster .guide-cta,
-.guide-poster .guide-skip {
-  width: 100%;
-  min-height: 43px;
-}
-
 .guide-poster .guide-cta {
-  margin-top: auto;
+  min-height: 42px;
+  border-radius: 24px;
 }
 
 .guide-cta small {
-  opacity: 0.8;
+  opacity: 0.85;
   font-size: 12px;
   padding-left: 10px;
   border-left: 1px solid currentColor;
 }
 
 .guide-poster .guide-skip {
-  margin-top: 6px;
   color: var(--secondary);
 }
 
+.guide-list {
+  padding: clamp(14px, 3vh, 30px) clamp(16px, 3vw, 36px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+}
+
 .guide-list h3 {
+  grid-column: 1 / -1;
   font-size: 14px;
-  margin: 0 0 13px;
-  padding-left: 10px;
+  margin: 0 0 6px 12px;
   color: var(--secondary);
 }
 
 .guide-list button {
   display: grid;
-  grid-template-columns: 27px 1fr 18px;
+  grid-template-columns: 26px 1fr auto 16px;
   text-align: left;
-  gap: 12px;
-  padding: clamp(12px, 2.2vh, 20px) 10px;
+  gap: 10px;
+  padding: clamp(10px, 1.9vh, 18px) 12px;
   font-size: 14px;
   line-height: 1.4;
-}
-
-.guide-list button + button {
-  border-top: 1px solid var(--border);
 }
 
 .guide-index {
@@ -182,34 +204,31 @@ dialog.prime-guide {
 
 .guide-list small,
 .guide-list button > svg {
-  display: block;
   color: var(--secondary);
   font-size: 12px;
-  margin-top: 4px;
 }
 
 .prime-guide.guide-expanded {
   width: 100vw;
   height: 100vh;
-  border: none;
-  border-radius: 0;
 }
 
 .guide-player {
   height: 100%;
   display: grid;
-  grid-template-rows: 52px minmax(100px, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 42px minmax(96px, 1fr) auto auto;
 }
 
 .guide-heading,
 .guide-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .guide-heading {
-  padding: 0 58px 0 12px;
+  padding: 0 56px 0 6px;
   font-size: 14px;
 }
 
@@ -226,38 +245,59 @@ dialog.prime-guide {
   font-weight: 550;
 }
 
+.guide-step {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .guide-stage {
   container-type: size;
   display: grid;
   place-items: center;
-  background: #07080a;
 }
 
 .prime-guide button.guide-screen {
-  width: min(100cqw, 177.77778cqh);
+  width: min(100cqw, 177.777777cqh);
+  height: min(56.25cqw, 100cqh);
   aspect-ratio: 16 / 9;
   border-radius: 0;
   padding: 0;
   display: block;
+  box-shadow:
+    0 12px 46px #0002,
+    0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 .guide-caption {
   display: grid;
   place-items: center;
-  padding: 12px 5% 4px;
-  font-size: clamp(16px, min(2vw, 2.55vh), 24px);
-  line-height: 1.4;
+  margin-inline: auto;
+  width: min(94%, 92ch);
+  padding: 10px 0 2px;
+  font-size: clamp(16px, min(2vw, 2.4vh), 24px);
+  line-height: 1.34;
   font-weight: 500;
-  min-height: calc(3lh + 16px);
+  min-height: calc(2lh + 12px);
   text-align: center;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .guide-toolbar {
-  padding: 0 20px 14px;
+  width: min(94%, 148vh);
+  margin: auto;
+  padding: 4px 0 8px;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(64px, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
 }
 
 .prime-guide input[type='range'] {
+  grid-column: 4;
+  grid-row: 1;
   display: block;
   appearance: none;
   margin: 0;
@@ -266,36 +306,42 @@ dialog.prime-guide {
   border: 0;
   box-shadow: none;
   width: 100%;
-  height: 22px;
+  min-width: 0;
+  height: 24px;
   background:
     linear-gradient(var(--accent), var(--accent)) left center no-repeat,
-    linear-gradient(var(--muted), var(--muted)) left center / 100% 4px no-repeat;
-  background-position: left center, left center;
-  background-size: 0 4px, 100% 4px;
+    linear-gradient(var(--muted), var(--muted)) left center / 100% 3px no-repeat;
 }
 
 .prime-guide input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
 }
 
-.guide-actions {
-  min-height: 40px;
-  margin-top: 4px;
+.guide-actions:not(.guide-finish) {
+  display: contents;
 }
 
 .guide-actions .guide-clock {
   color: var(--secondary);
-  margin-inline: 8px auto;
+  margin-inline: 8px;
   font-size: 12px;
 }
 
 .prime-guide button.guide-play {
   border-radius: 50%;
-  padding: 10px;
+  padding: 9px;
+}
+
+.guide-toolbar:has(.guide-finish) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.guide-toolbar:has(.guide-finish) input {
+  grid-column: 1;
 }
 
 .guide-finish {
@@ -305,38 +351,56 @@ dialog.prime-guide {
 
 @media (max-height: 640px) {
   .guide-player {
-    grid-template-rows: 44px minmax(90px, 1fr) auto auto;
+    grid-template-rows: 36px minmax(80px, 1fr) auto auto;
   }
   .guide-toolbar {
-    padding-bottom: 6px;
-  }
-  .guide-actions {
-    margin-top: 0;
+    padding-block: 0 4px;
   }
   .guide-caption {
-    padding-top: 6px;
-    min-height: calc(3lh + 10px);
+    padding-top: 5px;
+    min-height: calc(2lh + 7px);
   }
-  .prime-guide .guide-close {
-    top: 5px;
+  .prime-guide:not(.guide-overview) .guide-close {
+    top: 1px;
   }
-  .guide-poster,
-  .guide-list {
-    padding-block: 18px;
+  .guide-poster .prime-logo {
+    width: 30px;
+    height: 30px;
   }
 }
 
-@media (max-width: 700px) {
-  .guide-intro {
+@media (max-width: 840px) {
+  .guide-preview {
+    left: 58%;
+  }
+  .guide-poster p {
+    max-width: 56%;
+  }
+  .guide-list {
+    column-gap: 4px;
+  }
+  .guide-list button {
+    gap: 5px;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 680px) {
+  .guide-list {
     grid-template-columns: 1fr;
   }
-  .guide-poster h2 {
-    margin-top: 12px;
-  }
-  .guide-actions {
-    gap: 2px;
-  }
   .guide-toolbar {
-    padding-inline: 10px;
+    gap: 2px;
+    width: 98%;
+  }
+  .guide-toolbar:has(.guide-finish) {
+    display: flex;
+    flex-direction: column;
+  }
+  .guide-preview {
+    opacity: 0.35;
+  }
+  .guide-poster p {
+    max-width: 75%;
   }
 }

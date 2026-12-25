@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react'
 import { PrimeLogo } from '../../components/PrimeLogo'
+import { frames } from './frames'
 import { Scene } from './Scene'
 import { lessons } from './lessons'
 import { buildTimeline, clock } from './playback'
@@ -35,6 +36,10 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const primary = useRef<HTMLButtonElement>(null)
   const chapter = timeline.chapters[frame.step.chapter]
+  const stepIndex = timeline.steps.indexOf(frame.step)
+  const chapterStart = timeline.steps.findIndex((step) => step.chapter === frame.step.chapter)
+  const chapterEnd = timeline.steps.findIndex((step) => step.chapter > frame.step.chapter)
+  const stepCount = (chapterEnd < 0 ? timeline.steps.length : chapterEnd) - chapterStart
   const resume = time > 0 && time < timeline.duration
   const playLabel = playing ? t('Pause', 'Пауза') : t('Play', 'Воспроизвести')
   const sizeLabel = expanded ? t('Restore', 'Свернуть') : t('Expand', 'Развернуть')
@@ -99,31 +104,36 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
       {overview ? (
         <div className="guide-intro">
           <section className="guide-poster">
+            <div className="guide-preview" aria-hidden="true">
+              <img src={frames.result.src} alt="" draggable={false} />
+            </div>
             <PrimeLogo />
             <h2>
               {t('Welcome to', 'Добро пожаловать в')} <span>Prime Desktop</span>
             </h2>
             <p>
               {t(
-                'Build a coffee shop website, from the first prompt to testing the cart. Watch the full tour or choose a chapter.',
-                'Создайте сайт кофейни от первого запроса до проверки корзины. Посмотрите весь обзор или выберите главу.'
+                'See how to build a coffee shop website, from the first prompt to testing the cart.',
+                'Посмотрите, как собрать сайт кофейни: от первого запроса до проверки корзины.'
               )}
             </p>
-            <button
-              ref={primary}
-              className="guide-cta"
-              onClick={() => {
-                player.play(null, resume ? time : 0)
-                setOverview(false)
-              }}
-            >
-              <Play size={16} fill="currentColor" />
-              {resume ? t('Continue', 'Продолжить') : t('Watch tour', 'Начать просмотр')}
-              <small>{clock(resume ? time : timeline.duration)}</small>
-            </button>
-            <button className="guide-skip" onClick={onClose}>
-              {t('Skip', 'Пропустить')}
-            </button>
+            <div className="guide-start">
+              <button
+                ref={primary}
+                className="guide-cta"
+                onClick={() => {
+                  player.play(null, resume ? time : 0)
+                  setOverview(false)
+                }}
+              >
+                <Play size={16} fill="currentColor" />
+                {resume ? t('Continue', 'Продолжить') : t('Watch tour', 'Начать просмотр')}
+                <small>{clock(resume ? time : timeline.duration)}</small>
+              </button>
+              <button className="guide-skip" onClick={onClose}>
+                {t('Skip', 'Пропустить')}
+              </button>
+            </div>
           </section>
           <section className="guide-list">
             <h3>{chaptersLabel}</h3>
@@ -136,10 +146,8 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                     String(index + 1).padStart(2, '0')
                   )}
                 </span>
-                <span>
-                  {title}
-                  <small>{clock(duration)}</small>
-                </span>
+                <span>{title}</span>
+                <small>{clock(duration)}</small>
                 <ChevronRight size={16} />
               </button>
             ))}
@@ -153,6 +161,9 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
               {chaptersLabel}
             </button>
             <strong>{chapter.title}</strong>
+            <span className="guide-step">
+              {t('Step', 'Шаг')} {stepIndex - chapterStart + 1} / {stepCount}
+            </span>
           </div>
           <div className="guide-stage">
             <button
@@ -161,7 +172,13 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
               tabIndex={-1}
               onClick={toggle}
             >
-              <Scene target={frame.step.target} progress={frame.progress} />
+              <Scene
+                english={english}
+                target={frame.step.target}
+                progress={frame.progress}
+                previousTarget={timeline.steps[stepIndex - 1]?.target}
+                nextTarget={timeline.steps[stepIndex + 1]?.target}
+              />
             </button>
           </div>
           <div className="guide-caption" aria-live="polite" aria-atomic="true">
@@ -176,7 +193,7 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
               step="any"
               aria-label={t('Seek', 'Перемотка')}
               aria-valuetext={`${clock(time - start)} / ${clock(end - start)}`}
-              style={{ backgroundSize: `${(100 * (time - start)) / (end - start)}% 4px, 100% 4px` }}
+              style={{ backgroundSize: `${(100 * (time - start)) / (end - start)}% 3px, 100% 3px` }}
               onChange={(event) => seek(event.currentTarget.valueAsNumber)}
             />
             {ended ? (
