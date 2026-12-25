@@ -788,7 +788,7 @@ input[type='number'] {
     max-height: calc(100vh - 60px);
   }
   .settings-modal .settings-layout {
-    grid-template-columns: 184px minmax(0, 1fr);
+    grid-template-columns: 212px minmax(0, 1fr);
   }
   .settings-modal .settings-body {
     padding: 24px;
