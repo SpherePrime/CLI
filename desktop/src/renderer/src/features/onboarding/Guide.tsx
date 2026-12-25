@@ -10,6 +10,8 @@ import {
   RotateCcw,
   SkipBack,
   SkipForward,
+  Volume2,
+  VolumeX,
   X
 } from 'lucide-react'
 import { PrimeLogo } from '../../components/PrimeLogo'
@@ -17,6 +19,7 @@ import { frames } from './frames'
 import { Scene } from './Scene'
 import { lessons } from './lessons'
 import { buildTimeline, clock } from './playback'
+import { useGuideMusic } from './useGuideMusic'
 import { usePlayback } from './usePlayback'
 import './guide.css'
 
@@ -29,7 +32,11 @@ export function Guide(props: GuideProps) {
 function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const t = (en: string, ru: string) => (english ? en : ru)
   const timeline = useMemo(() => buildTimeline(lessons(english)), [english])
-  const player = usePlayback(`${storageKey}.quick`, timeline)
+  const player = usePlayback(`${storageKey}.course`, timeline)
+  const { muted, toggleMute } = useGuideMusic(player)
+  const soundLabel = muted
+    ? t('Unmute music', 'Включить музыку')
+    : t('Mute music', 'Выключить музыку')
   const { time, frame, start, end, playing, ended, toggle, seek } = player
   const [overview, setOverview] = useState(true)
   const [expanded, setExpanded] = useState(false)
@@ -40,7 +47,7 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const chapterStart = timeline.steps.findIndex((step) => step.chapter === frame.step.chapter)
   const chapterEnd = timeline.steps.findIndex((step) => step.chapter > frame.step.chapter)
   const stepCount = (chapterEnd < 0 ? timeline.steps.length : chapterEnd) - chapterStart
-  const resume = time > chapter.start && time < chapter.start + chapter.duration
+  const resume = time > 0 && time < timeline.duration
   const playLabel = playing ? t('Pause', 'Пауза') : t('Play', 'Воспроизвести')
   const sizeLabel = expanded ? t('Restore', 'Свернуть') : t('Expand', 'Развернуть')
   const chaptersLabel = t('Chapters', 'Главы')
@@ -72,6 +79,11 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   function keyDown(event: KeyboardEvent<HTMLDialogElement>) {
     event.stopPropagation()
     if (overview || event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.code === 'KeyM') {
+      event.preventDefault()
+      if (!event.repeat) toggleMute()
+      return
+    }
     if (event.target instanceof HTMLInputElement && event.key !== ' ') return
     if (event.key === 'ArrowLeft') seek(frame.previous)
     else if (event.key === 'ArrowRight') seek(frame.next)
@@ -109,14 +121,14 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
             </div>
             <PrimeLogo />
             <h2>
-              {t('Quick start', 'Быстрый старт')} <span>Prime Desktop</span>
+              {t('A guide to', 'Знакомство с')} <span>Prime Desktop</span>
             </h2>
             <p>
               {resume
-                ? frame.step.caption
+                ? `${chapter.title} · ${clock(time)} / ${clock(timeline.duration)}`
                 : t(
-                    'Open a project, send a request and find the tools you need.',
-                    'Откройте проект, отправьте первый запрос и найдите нужные инструменты.'
+                    'Watch the full tour or choose a chapter. Music starts with playback.',
+                    'Посмотрите весь курс или выберите главу. Музыку можно выключить клавишей M.'
                   )}
             </p>
             <div className="guide-start">
@@ -124,15 +136,13 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                 ref={primary}
                 className="guide-cta"
                 onClick={() => {
-                  player.play(resume ? frame.step.chapter : 0, resume ? time : 0)
+                  player.play(null, resume ? time : 0)
                   setOverview(false)
                 }}
               >
                 <Play size={16} fill="currentColor" />
-                {resume ? t('Continue', 'Продолжить') : t('Watch tour', 'Начать просмотр')}
-                <small>
-                  {clock(resume ? time - chapter.start : timeline.chapters[0].duration)}
-                </small>
+                {resume ? t('Continue tour', 'Продолжить') : t('Watch all', 'Смотреть всё')}
+                <small>{clock(timeline.duration - (resume ? time : 0))}</small>
               </button>
               <button className="guide-skip" onClick={onClose}>
                 {t('Skip', 'Пропустить')}
@@ -249,6 +259,14 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                 <span className="guide-clock">
                   {clock(time - start)} / {clock(end - start)}
                 </span>
+                <button
+                  className="guide-mute"
+                  aria-label={soundLabel}
+                  title={`${soundLabel} (M)`}
+                  onClick={toggleMute}
+                >
+                  {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+                </button>
                 <button
                   aria-label={`${t('Speed', 'Скорость')} ${player.speed}×`}
                   title={t('Playback speed', 'Скорость просмотра')}

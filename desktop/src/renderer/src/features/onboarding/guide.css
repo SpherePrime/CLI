@@ -72,11 +72,17 @@ dialog.prime-guide {
   background: var(--surface);
 }
 
+.guide-intro {
+  display: grid;
+  max-height: 94vh;
+  grid-template-rows: auto minmax(116px, 1fr);
+}
+
 .guide-poster {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: clamp(20px, 4vh, 44px) clamp(24px, 4vw, 48px);
+  padding: clamp(14px, 2.8vh, 30px) clamp(24px, 4vw, 48px);
   background:
     radial-gradient(
       ellipse at 86% 32%,
@@ -115,8 +121,8 @@ dialog.prime-guide {
 }
 
 .guide-poster h2 {
-  margin: clamp(10px, 2vh, 20px) 0 12px;
-  font-size: clamp(24px, 3.3vw, 38px);
+  margin: clamp(6px, 1.2vh, 12px) 0 8px;
+  font-size: clamp(24px, 3.3vw, 34px);
   font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.1;
@@ -133,7 +139,7 @@ dialog.prime-guide {
   font-size: 14px;
   line-height: 1.55;
   color: var(--secondary);
-  margin: 0 0 clamp(16px, 3vh, 28px);
+  margin: 0 0 clamp(12px, 2vh, 22px);
   text-wrap: pretty;
 }
 
@@ -172,10 +178,13 @@ dialog.prime-guide {
 }
 
 .guide-list {
-  padding: clamp(14px, 3vh, 30px) clamp(16px, 3vw, 36px);
+  padding: clamp(12px, 2vh, 20px) clamp(16px, 3vw, 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 20px;
+  gap: 2px 20px;
 }
 
 .guide-list h3 {
@@ -190,7 +199,7 @@ dialog.prime-guide {
   grid-template-columns: 26px 1fr auto 16px;
   text-align: left;
   gap: 10px;
-  padding: clamp(10px, 1.9vh, 18px) 12px;
+  padding: clamp(6px, 1.15vh, 12px) 12px;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -290,7 +299,7 @@ dialog.prime-guide {
   margin: auto;
   padding: 4px 0 8px;
   display: grid;
-  grid-template-columns: auto auto auto minmax(64px, 1fr) auto auto auto;
+  grid-template-columns: auto auto auto minmax(64px, 1fr) auto auto auto auto;
   align-items: center;
   gap: 6px;
 }

@@ -1,4 +1,12 @@
-type Cue = [target: string, seconds: number, russian: string, english: string]
+import { extraLessons } from './extraLessons'
+import {
+  modelSetup,
+  chatOptions,
+  workbench,
+  strategies,
+  accountSetup,
+  type Cue
+} from './courseCues'
 
 const overview: Cue[] = [
   ['intro', 2, 'Быстрый старт', 'Quick start'],
@@ -84,6 +92,30 @@ const team: Cue[] = [
 ]
 const custom: Cue[] = [
   ['agents', 2, 'Откройте «Агенты» слева.', 'Open Agents on the left.'],
+  [
+    'agentCanvas',
+    3,
+    'В конструкторе соедините агентов в цепочку.',
+    'Connect agents in the workflow builder.'
+  ],
+  [
+    'agentRuns',
+    3,
+    '«Миссии чата» показывают запуски и их результаты.',
+    'Chat missions show runs and their results.'
+  ],
+  [
+    'agentMemory',
+    3,
+    'В «Памяти» храните общие инструкции для агентов.',
+    'Keep shared agent instructions in Memory.'
+  ],
+  [
+    'agentWorkflow',
+    3,
+    'Запускайте готовые цепочки из монитора.',
+    'Run saved workflows from the monitor.'
+  ],
   ['agentList', 2, 'Перейдите в «Список агентов».', 'Open the agent list.'],
   ['newAgent', 2, 'Нажмите «Создать».', 'Click Create.'],
   ['agentManual', 2, 'Выберите «Вручную».', 'Choose Manual.'],
@@ -119,10 +151,24 @@ const schedule: Cue[] = [
   ['newAutomation', 2, 'Нажмите «Новая автоматизация».', 'Click New automation.'],
   ['autoName', 2, 'Назовите правило.', 'Name the rule.'],
   ['autoPrompt', 3, 'Опишите задачу и формат отчёта.', 'Describe the task and report format.'],
+  [
+    'autoTrigger',
+    3,
+    'Можно выбрать расписание или запуск по событию.',
+    'Choose a schedule or an event trigger.'
+  ],
   ['autoTrigger', 2, 'Выберите «Ежедневно».', 'Choose Daily.'],
   ['autoTime', 3, 'Задайте время в своём часовом поясе.', 'Set the time in your time zone.'],
   ['autoEnabled', 2, 'Проверьте, что правило включено.', 'Check that the rule is enabled.'],
-  ['autoSave', 3, 'Сохраните и оставьте Prime открытым.', 'Save and leave Prime running.']
+  ['autoSave', 3, 'Сохраните и оставьте Prime открытым.', 'Save and leave Prime running.'],
+  ['autoRun', 2, 'Для проверки запустите правило вручную.', 'Run the rule manually to test it.'],
+  ['autoPause', 2, 'Приостановите ненужное расписание.', 'Pause a schedule you no longer need.'],
+  [
+    'autoReport',
+    3,
+    'Из истории откройте чат с результатом запуска.',
+    'Open a run’s chat from the history to see its result.'
+  ]
 ]
 export function lessons(english: boolean) {
   function chapter(ru: string, en: string, cues: Cue[]) {
@@ -135,10 +181,19 @@ export function lessons(english: boolean) {
       }))
     }
   }
+  const extra = extraLessons(english)
   return [
     chapter('Быстрый старт', 'Quick start', overview),
+    ...extra.slice(0, 2),
+    chapter('Модели и рассуждения', 'Models and reasoning', modelSetup),
+    chapter('Режимы чата и голос', 'Chat modes and voice', chatOptions),
+    ...extra.slice(2, 5),
+    chapter('Задачи, команды и окна', 'Tasks, teams and windows', workbench),
+    chapter('Стратегии оркестратора', 'Orchestrator strategies', strategies),
     chapter('Команда агентов', 'Agent team', team),
     chapter('Свой агент', 'Custom agent', custom),
-    chapter('Автоматизации', 'Automations', schedule)
+    chapter('Автоматизации', 'Automations', schedule),
+    ...extra.slice(5),
+    chapter('Аккаунт и настройки Prime', 'Account and Prime settings', accountSetup)
   ]
 }

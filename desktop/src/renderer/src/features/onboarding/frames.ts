@@ -1,3 +1,5 @@
+import { extraFrames } from './extraFrames'
+import { courseFrames } from './courseFrames'
 import home from './frames/home.webp'
 import prompt from './frames/prompt.webp'
 import access from './frames/access.webp'
@@ -19,6 +21,10 @@ import rules from './frames/rules.webp'
 import rule from './frames/rule.webp'
 
 export const frames: Record<string, { src: string; x: number; y: number }> = {
+  ...extraFrames,
+  ...courseFrames,
+  effort: { src: reasoning, x: 74.44, y: 85.68 },
+  modelOrchestrator: { src: models, x: 77.22, y: 29.51 },
   addProject: { src: home, x: 18.715, y: 9.691 },
   openFolder: { src: home, x: 16.632, y: 9.691 },
   project: { src: home, x: 12.917, y: 21.481 },
@@ -75,6 +81,13 @@ export const frames: Record<string, { src: string; x: number; y: number }> = {
   automations: { src: dock, x: 42.304, y: 67.407 },
   expandTools: { src: dock, x: 92.049, y: 67.407 },
   terminalTab: { src: dock, x: 27.917, y: 67.407 },
+  autoRun: { src: rules, x: 28.4, y: 44.2 },
+  autoPause: { src: rules, x: 35.8, y: 44.2 },
+  autoReport: { src: rules, x: 27.5, y: 61.1 },
+  agentCanvas: { src: agents, x: 41, y: 9.75 },
+  agentRuns: { src: agents, x: 50.8, y: 9.75 },
+  agentMemory: { src: agents, x: 81.3, y: 9.75 },
+  agentWorkflow: { src: agents, x: 87.78, y: 34.32 },
   newAutomation: { src: rules, x: 88.564, y: 15.37 },
   autoName: { src: rule, x: 59.097, y: 38.777 },
   autoPrompt: { src: rule, x: 59.097, y: 50.49 },

@@ -2,6 +2,17 @@ import { expect, it } from 'vitest'
 import { lessons } from '../../src/renderer/src/features/onboarding/lessons'
 import { frames } from '../../src/renderer/src/features/onboarding/frames'
 
+it('plays through the extended course and holds a closing frame after the final action', () => {
+  const chapters = lessons(false)
+  const steps = chapters.flatMap((chapter) => chapter.steps)
+  expect(steps.at(-1)).toMatchObject({ target: 'outro', seconds: 3 })
+  expect(chapters.length).toBeGreaterThan(7)
+  expect(steps.reduce((seconds, step) => seconds + step.seconds, 0)).toBeGreaterThan(180)
+  expect(steps.map((step) => step.target)).toEqual(
+    expect.arrayContaining(['modelSearch', 'modelFavorite', 'agentCreate', 'autoSave'])
+  )
+})
+
 it('keeps saved playback positions valid when switching languages', () => {
   const ru = lessons(false)
   const en = lessons(true)

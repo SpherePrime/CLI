@@ -13,6 +13,7 @@ export type SceneProps = {
 export function responseTarget({ target, nextTarget }: SceneProps) {
   return nextTarget &&
     target !== 'intro' &&
+    nextTarget !== 'outro' &&
     nextTarget !== 'draft' &&
     frames[target].src !== frames[nextTarget].src
     ? nextTarget
@@ -115,8 +116,8 @@ export function drawScene(
   ctx.save()
   ctx.scale(ctx.canvas.width / 1440, ctx.canvas.height / 810)
   ctx.drawImage(image, 0, 0, 1440, 810)
-  if (target === 'intro') {
-    intro(ctx, progress)
+  if (target === 'intro' || target === 'outro') {
+    intro(ctx, progress, target === 'outro')
     ctx.restore()
     return
   }

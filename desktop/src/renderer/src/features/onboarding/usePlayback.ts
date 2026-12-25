@@ -62,7 +62,11 @@ export function usePlayback(key: string, timeline: Timeline) {
       }
     }
     if (!playing) save()
+    function pauseWhenHidden() {
+      if (document.hidden) setPlaying(false)
+    }
     window.addEventListener('pagehide', save)
+    document.addEventListener('visibilitychange', pauseWhenHidden)
     let request = 0
     let last = performance.now()
     function tick(now: number) {
@@ -83,6 +87,7 @@ export function usePlayback(key: string, timeline: Timeline) {
     return () => {
       cancelAnimationFrame(request)
       window.removeEventListener('pagehide', save)
+      document.removeEventListener('visibilitychange', pauseWhenHidden)
       save()
     }
   }, [key, record, timeline, end, speed, playing])
