@@ -1,87 +1,20 @@
+import { modeRegions, modeResponses } from './modeRegions'
+import { extraRegions, extraResponses } from './extraRegions'
+import { teamRegions, teamResponses } from './teamRegions'
+import { quickRegions, quickResponses } from './quickFrames'
 import { frames } from './frames'
 
 const regions: Record<string, [number, number, number, number]> = {
-  extraRevert: [726, 341, 184, 39],
-  extraRestore: [907, 341, 210, 39],
-  extraIssues: [497, 203, 136, 36],
-  extraSshUser: [476, 455, 483, 40],
-  extraSshHost: [476, 388, 393, 40],
-  extraSshPath: [476, 523, 484, 40],
-  extraSshMethod: [476, 591, 484, 40],
-  extraProjectSearch: [76, 98, 240, 40],
-  extraCommandSearch: [523, 7, 315, 34],
-  extraWebAddress: [1153, 104, 144, 32],
-  extraGoalText: [684, 492, 340, 110],
-  extraDesignInput: [355, 667, 963, 113],
-  extraProviderTab: [90, 274, 212, 40],
-  extraToolsTab: [90, 462, 212, 40],
-  extraSkillsTab: [90, 556, 212, 40],
-  extraKeysTab: [90, 227, 212, 40],
-  extraAboutTab: [90, 650, 212, 40],
-  extraVoiceTab: [90, 368, 212, 40],
-  extraUiLanguage: [349, 263, 820, 44],
-  extraVoiceLanguage: [349, 225, 820, 42],
-  extraVoiceChoice: [349, 435, 820, 45],
-  modelSearch: [751, 271, 333, 39],
-  modelFast: [891, 220, 145, 38],
-  modelOrchestrator: [1041, 220, 140, 38],
-  modelProvider: [748, 679, 445, 48],
-  effort: [907, 675, 282, 40],
-  strictReview: [562, 556, 307, 76],
-  gameDev: [562, 637, 307, 76],
-  planMode: [475, 680, 218, 40],
-  automatic: [942, 141, 356, 74],
-  swarm: [942, 220, 176, 102],
-  deep: [1123, 220, 175, 102],
-  strategyTeam: [942, 328, 176, 101],
-  strictPlan: [1123, 328, 175, 101],
-  agentCanvas: [536, 59, 126, 40],
-  agentRuns: [658, 59, 142, 40],
-  agentMemory: [1124, 59, 92, 40],
-  agentWorkflow: [1209, 258, 109, 40],
-  jobFilters: [424, 248, 112, 37],
-  jobType: [956, 247, 165, 40],
-  groupState: [369, 712, 600, 50],
-  windowSelect: [350, 695, 178, 61],
-  limits: [369, 428, 777, 164],
-  subscription: [369, 609, 780, 45],
-  autoRun: [365, 340, 88, 36],
-  autoPause: [453, 340, 120, 36],
-  autoReport: [349, 478, 98, 37],
-  project: [76, 148, 240, 52],
-  draft: [355, 667, 963, 113],
-  composer: [355, 667, 963, 113],
-  model: [1110, 728, 91, 42],
-  modelMenu: [980, 636, 130, 35],
-  modelChoice: [750, 357, 432, 51],
-  confirmAccess: [539, 560, 311, 74],
-  worker: [1040, 148, 324, 130],
-  workerPrompt: [1038, 687, 328, 105],
-  gitFile: [1035, 221, 334, 30],
-  terminalTab: [342, 523, 112, 49],
-  agentSettings: [89, 318, 216, 45],
-  limit: [382, 551, 752, 42],
-  agentList: [362, 58, 165, 42],
-  newAgent: [262, 149, 101, 42],
-  agentManual: [318, 145, 404, 41],
-  agentPreset: [722, 197, 401, 79],
-  agentName: [316, 362, 403, 66],
-  agentRole: [721, 362, 403, 66],
-  agentTrigger: [316, 433, 403, 64],
-  agentModel: [721, 433, 403, 64],
-  agentChain: [316, 501, 808, 67],
-  agentDescription: [316, 477, 808, 65],
-  agentPrompt: [316, 546, 808, 111],
-  agentProject: [316, 657, 315, 31],
-  agentCreate: [969, 691, 154, 41],
-  automations: [541, 527, 136, 38],
-  newAutomation: [1186, 105, 179, 39],
-  autoName: [358, 270, 984, 65],
-  autoPrompt: [358, 336, 984, 124],
-  autoTrigger: [358, 460, 493, 69],
-  autoTime: [851, 460, 492, 69],
-  autoEnabled: [361, 571, 101, 33],
-  autoSave: [362, 648, 92, 37]
+  ...quickRegions,
+  ...modeRegions,
+  ...extraRegions,
+  ...teamRegions
+}
+export const responses: Record<string, string> = {
+  ...quickResponses,
+  ...modeResponses,
+  ...extraResponses,
+  ...teamResponses
 }
 export function ease(value: number) {
   const t = Math.max(0, Math.min(1, value))
@@ -90,15 +23,18 @@ export function ease(value: number) {
 export function camera(target: string, progress: number, previousTarget?: string) {
   const frame = frames[target],
     prev = frames[previousTarget ?? 'intro']
-  const [x, y, w, h] = regions[target] ?? [frame.x * 14.4 - 18, frame.y * 8.1 - 18, 36, 36]
-  const travel = ease(progress / 0.26)
+  const [x, y, w, h] = regions[target]
+  const travel = ease(progress / 0.27)
   const dx = (frame.x - prev.x) * 14.4,
     dy = (frame.y - prev.y) * 8.1
   const arc = Math.sin(travel * Math.PI) * Math.min(42, Math.hypot(dx, dy) * 0.08)
   return {
     detail: { x, y, w, h },
-    focus: ease((progress - 0.1) / 0.17) * ease((1 - progress) / 0.17),
-    click: ease((progress - 0.48) / 0.2),
+    focus: ease((progress - 0.19) / 0.1) * ease((1 - progress) / 0.17),
+    click:
+      responses[target] && responses[target] !== 'hover' && target !== 'draft'
+        ? ease((progress - 0.38) / 0.16)
+        : 0,
     cursorX: prev.x * 14.4 + dx * travel,
     cursorY: prev.y * 8.1 + dy * travel + arc * (frame.y > 50 ? -1 : 1)
   }

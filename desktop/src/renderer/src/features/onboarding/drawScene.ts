@@ -1,5 +1,4 @@
-import { camera, ease } from './camera'
-import { frames } from './frames'
+import { camera, ease, responses } from './camera'
 import { intro } from './intro'
 
 export type SceneProps = {
@@ -7,17 +6,11 @@ export type SceneProps = {
   target: string
   progress: number
   previousTarget?: string
-  nextTarget?: string
 }
 
-export function responseTarget({ target, nextTarget }: SceneProps) {
-  return nextTarget &&
-    target !== 'intro' &&
-    nextTarget !== 'outro' &&
-    nextTarget !== 'draft' &&
-    frames[target].src !== frames[nextTarget].src
-    ? nextTarget
-    : undefined
+export function responseTarget({ target }: SceneProps) {
+  const result = responses[target]
+  return result === 'hover' ? undefined : result
 }
 
 function pointer(ctx: CanvasRenderingContext2D, x: number, y: number, click: number) {
@@ -100,7 +93,9 @@ const labels: Record<string, [string, string]> = {
   files: ['Файлы', 'Files'],
   git: ['Изменения', 'Changes'],
   chatAgents: ['Агенты', 'Agents'],
-  terminal: ['Терминал', 'Terminal'],
+  quickTerminal: ['Терминал', 'Terminal'],
+  quickWorkspace: ['Рабочая область', 'Workspace'],
+  fullShield: ['Полный доступ', 'Full access'],
   tools: ['Инструменты', 'Tools'],
   agents: ['Агенты', 'Agents'],
   settings: ['Настройки', 'Settings'],
@@ -122,20 +117,32 @@ export function drawScene(
     return
   }
   const view = camera(target, progress, previousTarget)
-  const reveal = response ? ease((progress - 0.68) / 0.17) : 0
-  if (target === 'draft') {
-    const t = ease((progress - 0.26) / 0.57)
-    const caret = 376 + 146 * t
-    ctx.drawImage(image, 610, 690, 10, 23, caret, 690, 551 - caret, 23)
+  const reveal = response ? ease((progress - 0.46) / 0.09) : 0
+  if (response && target === 'draft') {
+    const prompt = 'Запусти тесты проекта.'
+    const typed = Math.floor(prompt.length * ease((progress - 0.27) / 0.56))
+    const text = prompt.slice(0, typed)
+    ctx.font = '500 14px Inter, Arial'
+    const caret = 378 + ctx.measureText(text).width
+    if (typed) {
+      ctx.drawImage(response, 590, 680, 220, 40, 368, 680, 220, 40)
+      ctx.fillStyle = '#ebe9e6'
+      ctx.fillText(text, 378, 706)
+    }
     ctx.fillStyle = '#ffae7e'
     ctx.fillRect(caret, 691, 2, 20)
-  }
-  if (response && reveal) {
+    if (progress >= 0.83) ctx.drawImage(response, 0, 0, 1440, 810)
+  } else if (response && reveal) {
     ctx.globalAlpha = reveal
     ctx.drawImage(response, 0, 0, 1440, 810)
     ctx.globalAlpha = 1
   }
-  highlight(ctx, view, view.focus * (1 - reveal), labels[target]?.[english ? 1 : 0] ?? '')
-  pointer(ctx, view.cursorX, view.cursorY, target === 'draft' ? 0 : view.click)
+  highlight(
+    ctx,
+    view,
+    view.focus * (target === 'draft' ? 1 : 1 - reveal),
+    labels[target]?.[english ? 1 : 0] ?? ''
+  )
+  pointer(ctx, view.cursorX, view.cursorY, view.click)
   ctx.restore()
 }

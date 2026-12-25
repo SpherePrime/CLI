@@ -6,30 +6,51 @@ const chapters: Chapter[] = [
     'Чаты и поиск',
     'Chats and search',
     [
-      ['extraProjectThread', 2, 'Новый чат проекта — здесь.', 'Start a project chat here.'],
+      [
+        'extraProjectThread',
+        3,
+        'Плюс создаёт чат в текущем проекте.',
+        'Use + to start a chat in this project.'
+      ],
       [
         'extraProjectSearch',
         3,
-        'Чтобы вернуться к чату, введите часть названия.',
-        'Find a past chat by typing part of its title.'
+        'Введите WebSocket для поиска по названию.',
+        'Type WebSocket to search chat titles.'
       ],
-      ['extraFilteredThread', 2, 'Откройте найденный чат.', 'Open the matching chat.'],
-      ['extraCommandSearch', 2, 'Поиск команд: Ctrl+K.', 'Find commands with Ctrl+K.'],
-      ['extraCommandMatch', 2, 'Найдите «Выбрать модель».', 'Find Choose model.'],
-      ['extraPersonalThread', 2, 'Начните личный чат.', 'Start a personal chat.'],
+      [
+        'extraFilteredThread',
+        3,
+        'Вернитесь к обсуждению WebSocket.',
+        'Reopen the WebSocket conversation.'
+      ],
+      [
+        'extraCommandSearch',
+        3,
+        'Откройте быстрые действия: Ctrl+K.',
+        'Open quick actions with Ctrl+K.'
+      ],
+      [
+        'extraCommandInput',
+        3,
+        'Введите «модель» для фильтрации команд.',
+        'Type “model” to filter commands.'
+      ],
+      ['extraCommandMatch', 2, 'Откройте список моделей.', 'Open the model picker.'],
+      ['extraPersonalThread', 3, 'Начните чат без проекта.', 'Start a chat without a project.'],
       [
         'extraPersonalProject',
         3,
         'Понадобились файлы? Нажмите «Выбрать проект».',
         'Need files? Click Choose project.'
       ],
-      ['extraPickProject', 2, 'Выберите проект из списка.', 'Pick a project from the list.'],
+      ['extraPickProject', 2, 'Выберите папку api-gateway.', 'Choose the api-gateway folder.'],
       ['extraThreadMenu', 2, 'Откройте меню чата.', 'Open the chat menu.'],
       [
         'extraExportChat',
         3,
-        'Сохраните переписку в формате Markdown.',
-        'Export the conversation as Markdown.'
+        'Экспорт сохраняет переписку в Markdown.',
+        'Export saves the conversation as Markdown.'
       ]
     ]
   ],
@@ -42,11 +63,16 @@ const chapters: Chapter[] = [
       [
         'extraGoalText',
         3,
-        'Опишите результат и способ его проверки.',
-        'Describe the outcome and how to verify it.'
+        'Опишите, как проверить поиск при пустом запросе.',
+        'Specify how search should handle an empty query.'
       ],
-      ['extraGoalSave', 2, 'Сохраните цель на потом.', 'Save the goal for later.'],
-      ['extraGoalRun', 2, 'Или начните сразу.', 'Or start now.'],
+      ['extraGoalSave', 3, '«Сохранить» оставит цель на потом.', 'Save keeps the goal for later.'],
+      [
+        'extraGoalRun',
+        3,
+        '«Начать» запустит работу над целью сразу.',
+        'Start begins work on the goal immediately.'
+      ],
       [
         'extraMeter',
         3,
@@ -56,8 +82,8 @@ const chapters: Chapter[] = [
       [
         'extraCompactChat',
         3,
-        'Если места мало, сожмите контекст вручную.',
-        'Running low on space? Compact the context.'
+        'Сжатие освобождает место для продолжения чата.',
+        'Compacting frees up context for more messages.'
       ]
     ]
   ],
@@ -66,22 +92,38 @@ const chapters: Chapter[] = [
     'From design to files',
     [
       ['extraDesignerOpen', 2, 'Откройте «Дизайнер».', 'Open Designer.'],
-      ['extraDesignInput', 2, 'Опишите экран и палитру.', 'Describe the screen and colors.'],
+      [
+        'extraDesignInput',
+        3,
+        'Опишите экран, фон и цвет главной кнопки.',
+        'Describe the page, background and button color.'
+      ],
       [
         'extraDesignHandoff',
         3,
-        'Подходит? Нажмите «Сделать этот дизайн».',
-        'Like the design? Click Build this design.'
+        'Передайте готовый макет в разработку.',
+        'Hand the finished mockup over for implementation.'
       ],
       [
         'extraDesignProject',
         3,
-        'Выберите проект для нового чата с макетом.',
-        'Pick a project for a new chat with the mockup.'
+        'Выберите проект. Макет появится в новом чате.',
+        'Pick a project to open a new chat with the mockup.'
       ],
       ['extraDeskOpen', 2, 'Откройте рабочую область.', 'Open the workspace.'],
       ['extraReadmeFile', 2, 'Откройте README.md.', 'Open README.md.'],
-      ['extraEditorSave', 2, 'Сохраните файл: Ctrl+S.', 'Save the file with Ctrl+S.']
+      [
+        'extraEditorInput',
+        3,
+        'Обновите список функций прямо в README.',
+        'Edit the feature list directly in the README.'
+      ],
+      [
+        'extraEditorSave',
+        3,
+        'Сохраните правки кнопкой или Ctrl+S.',
+        'Save your edits here or press Ctrl+S.'
+      ]
     ]
   ],
   [
@@ -90,25 +132,36 @@ const chapters: Chapter[] = [
     [
       ['extraDockOpen', 2, 'Откройте инструменты проекта.', 'Open project tools.'],
       ['extraLaunchTab', 2, 'Перейдите в «Запуск».', 'Open the Launch tab.'],
-      ['extraLaunchNew', 2, 'Добавьте команду запуска.', 'Add a launch command.'],
+      ['extraLaunchNew', 2, 'Откройте форму новой команды.', 'Open the new command form.'],
+      [
+        'extraLaunchDialog',
+        3,
+        'Введите команду, например npm run ui:preview.',
+        'Enter a command such as npm run ui:preview.'
+      ],
       [
         'extraLaunchSaved',
         3,
-        'Выберите сохранённую команду для просмотра логов.',
-        'Select a saved command to see its logs.'
+        'У выбранной команды видны статус и логи.',
+        'The selected command shows its status and logs.'
       ],
-      ['extraLaunchPreview', 2, 'Откройте предпросмотр.', 'Open the preview.'],
+      [
+        'extraLaunchPreview',
+        3,
+        'Откройте сайт в браузере Prime.',
+        'Preview the site in the Prime browser.'
+      ],
       [
         'extraWebAddress',
         3,
-        'Введите адрес страницы и нажмите Enter.',
-        'Enter a page address and press Enter.'
+        'Введите адрес страницы в строку браузера.',
+        'Type the page URL in the address bar.'
       ],
       [
         'extraWebSelect',
         3,
-        'Включите выбор элемента и укажите его на странице.',
-        'Enable the picker and select a page element.'
+        'Прицел позволяет выбрать элемент страницы.',
+        'The picker lets you select an element on the page.'
       ],
       [
         'extraAppTab',
@@ -120,8 +173,8 @@ const chapters: Chapter[] = [
       [
         'extraAppAttach',
         3,
-        'Подключите окно тестируемого приложения.',
-        'Attach the window of the app under test.'
+        '«Подключить» связывает окно с текущей проверкой.',
+        'Attach links the window to the current app test.'
       ]
     ]
   ],
@@ -131,28 +184,28 @@ const chapters: Chapter[] = [
     [
       ['extraRemoteOpen', 2, 'Откройте «SSH-серверы».', 'Open SSH servers.'],
       ['extraSshNew', 2, 'Добавьте сервер.', 'Add a server.'],
-      ['extraSshHost', 2, 'Введите хост и порт.', 'Enter the host and port.'],
-      ['extraSshUser', 2, 'Укажите имя пользователя.', 'Enter the username.'],
-      ['extraSshPath', 2, 'Укажите удалённую папку.', 'Enter the remote folder.'],
       [
-        'extraSshMethod',
+        'extraSshHost',
         3,
-        'Выберите способ входа и сохраните настройки.',
-        'Choose an authentication method and save.'
+        'Введите адрес хоста. Проверьте порт SSH.',
+        'Enter the hostname and check the SSH port.'
       ],
+      ['extraSshUser', 2, 'Укажите пользователя сервера.', 'Enter the remote username.'],
+      ['extraSshPath', 3, 'Введите путь к папке на сервере.', 'Type the remote project path.'],
+      ['extraSshMethod', 3, 'Откройте список способов входа.', 'View authentication options.'],
       [
         'extraSshProject',
         3,
-        'После подключения откройте удалённый проект.',
-        'Once connected, open the remote project.'
+        'Откройте проект на подключённом сервере.',
+        'Open a project on a connected server.'
       ],
       ['extraDockOpen', 2, 'Откройте инструменты проекта.', 'Open project tools.'],
       ['extraSourceTab', 2, 'Перейдите в GitHub.', 'Switch to GitHub.'],
       [
         'extraCommitPick',
         3,
-        'Выберите коммит для просмотра изменений.',
-        'Pick a commit to inspect its changes.'
+        'Справа видны изменения выбранного коммита.',
+        'The selected commit’s changes appear on the right.'
       ],
       [
         'extraRevert',
@@ -170,14 +223,14 @@ const chapters: Chapter[] = [
       [
         'extraIssues',
         3,
-        'Список задач репозитория находится в Issues.',
-        'Find repository tasks under Issues.'
+        'Переключитесь на задачи репозитория.',
+        'Switch to the repository’s issues.'
       ],
       [
         'extraSourcePr',
         3,
-        'Чтобы предложить изменения, создайте pull request.',
-        'Create a pull request to propose changes.'
+        'Откройте форму и выберите разные ветки.',
+        'Open the pull request form and choose distinct branches.'
       ]
     ]
   ],
@@ -191,23 +244,44 @@ const chapters: Chapter[] = [
       [
         'extraProviderType',
         3,
-        'Выберите тип подключения и укажите адрес API.',
-        'Select a connection type and enter the API URL.'
+        'Посмотрите доступные типы подключения.',
+        'Review connection types.'
       ],
-      ['extraProviderFormat', 2, 'Проверьте формат API.', 'Check the API format.'],
-      ['extraProviderSave', 2, 'Сохраните подключение.', 'Save the connection.'],
+      [
+        'extraProviderAddress',
+        3,
+        'Укажите ID, название и адрес API сервера.',
+        'Enter the ID, name and server API URL.'
+      ],
+      [
+        'extraProviderFormat',
+        3,
+        'Выберите формат API по документации провайдера.',
+        'Match the API format to the provider’s documentation.'
+      ],
+      [
+        'extraProviderSave',
+        3,
+        'Сохраните настройки после проверки адреса.',
+        'Check the endpoint before saving the connection.'
+      ],
       [
         'extraToolsTab',
         3,
         'Для внешних инструментов откройте MCP.',
         'Open MCP for external tools.'
       ],
-      ['extraToolsScope', 2, 'Выберите область действия.', 'Choose the scope.'],
+      [
+        'extraToolsScope',
+        3,
+        'Уточните, где будут доступны инструменты.',
+        'Check where these tools will be available.'
+      ],
       [
         'extraToolsInspect',
         3,
-        'Откройте инструменты и диагностику сервера.',
-        'Inspect server tools and diagnostics.'
+        'Раскройте диагностику подключённого сервера.',
+        'Expand diagnostics for the connected server.'
       ],
       [
         'extraSkillsTab',
@@ -218,14 +292,20 @@ const chapters: Chapter[] = [
       [
         'extraSkillOpen',
         3,
-        'Прочитайте инструкции выбранного навыка.',
-        'Read the instructions for a skill.'
+        'Здесь можно прочитать инструкции навыка.',
+        'Read the selected skill’s instructions here.'
+      ],
+      [
+        'extraSkillPath',
+        3,
+        'Укажите папку с каталогами навыков.',
+        'Enter the folder containing your skill directories.'
       ],
       [
         'extraSkillFolder',
         3,
-        'Добавьте папку с каталогами навыков и SKILL.md.',
-        'Add a folder of skill directories with SKILL.md files.'
+        '«Добавить папку» подключает каталоги с SKILL.md.',
+        'Add folder registers directories with SKILL.md files.'
       ]
     ]
   ],
@@ -243,30 +323,45 @@ const chapters: Chapter[] = [
       [
         'extraDictate',
         3,
-        'Нажмите микрофон для голосового ввода.',
-        'Click the microphone to dictate text.'
+        'Микрофон вводит надиктованный текст в чат.',
+        'The microphone transcribes speech into the chat.'
       ],
       ['extraPreferences', 2, 'Откройте настройки.', 'Open Settings.'],
       ['extraVoiceTab', 2, 'Выберите «Голос и речь».', 'Select Voice and speech.'],
-      ['extraVoiceLanguage', 2, 'Задайте язык распознавания.', 'Set the recognition language.'],
-      ['extraVoiceChoice', 2, 'Выберите голос ответа.', 'Choose a reply voice.'],
-      ['extraVoiceListen', 2, 'Прослушайте пример.', 'Listen to a sample.'],
+      ['extraVoiceLanguage', 2, 'Выберите язык устной речи.', 'Choose the language you speak.'],
+      [
+        'extraVoiceChoice',
+        3,
+        'Посмотрите доступные голоса для ответов.',
+        'Review the voices available for spoken replies.'
+      ],
+      [
+        'extraVoiceListen',
+        3,
+        'Здесь можно прослушать образец голоса.',
+        'Preview the selected voice here.'
+      ],
       [
         'extraUiLanguage',
         3,
-        'В «Интерфейсе» выберите язык приложения.',
-        'Set the app language under Interface.'
+        'В разделе «Интерфейс» откройте список языков.',
+        'Open the language list under Interface.'
       ],
-      ['extraUiTheme', 2, 'Выберите тему системы.', 'Match your system theme.'],
+      ['extraUiTheme', 3, 'Синхронизируйте тему с системой.', 'Match your system theme.'],
       ['extraKeysTab', 2, 'Откройте горячие клавиши.', 'Open keyboard shortcuts.'],
       [
         'extraKeyChange',
         3,
-        'Нажмите на сочетание и введите новое.',
-        'Click a shortcut and press a new key combination.'
+        'Нажмите на сочетание и введите новое. Esc — отмена.',
+        'Click a shortcut, then press new keys. Esc cancels.'
       ],
       ['extraAboutTab', 2, 'Откройте «О приложении».', 'Open About.'],
-      ['extraUpdateCheck', 2, 'Проверьте обновления.', 'Check for updates.']
+      [
+        'extraUpdateCheck',
+        3,
+        'Здесь можно проверить обновления Prime Desktop.',
+        'Check for Prime Desktop updates here.'
+      ]
     ]
   ]
 ]

@@ -1,91 +1,132 @@
 export type Cue = [target: string, seconds: number, russian: string, english: string]
 
 export const modelSetup: Cue[] = [
-  ['model', 2, 'Откройте настройки модели.', 'Open the model controls.'],
+  ['modeModel', 2, 'Нажмите на модель в поле ввода.', 'Click the model in the composer.'],
   [
-    'effort',
+    'modeEffort',
     3,
-    'Сдвиньте ползунок вправо для более глубокого разбора.',
-    'Move right for deeper reasoning.'
+    'Для сложного разбора сдвиньте ползунок вправо.',
+    'Move the slider right for deeper reasoning.'
   ],
-  ['modelMenu', 2, 'Откройте список моделей.', 'Open the model list.'],
+  ['modePicker', 2, 'Название модели открывает список.', 'Click the model name to open the list.'],
   [
-    'modelFast',
+    'modeFast',
     3,
-    'На вкладке «Быстрая» задайте модель для быстрых задач.',
-    'Set a model for quick tasks on the Fast tab.'
-  ],
-  [
-    'modelOrchestrator',
-    3,
-    'Для оркестратора можно выбрать другую модель.',
-    'The orchestrator can use a separate model.'
+    'Для коротких задач выберите модель во вкладке «Быстрая».',
+    'Choose a model for short tasks on the Fast tab.'
   ],
   [
-    'modelSearch',
+    'modeOrchestrator',
     3,
-    'Введите название модели или провайдера.',
-    'Search by model or provider name.'
+    'Для разделения ролей откройте «Оркестратор».',
+    'Open Orchestrator to split the work between two roles.'
   ],
+  [
+    'modePlanner',
+    3,
+    'Планировщику поручите разбор задачи и проверку.',
+    'Pick a planner to analyze the task and review the result.'
+  ],
+  [
+    'modeExecutor',
+    3,
+    'Исполнителю выберите модель для правок и тестов.',
+    'Choose an executor for edits and tests.'
+  ],
+  ['modePair', 3, 'Включите обе роли для сложной задачи.', 'Enable both roles for complex work.'],
+  [
+    'modeMain',
+    3,
+    'Для обычного чата вернитесь к основной модели.',
+    'Return to Main for everyday chat.'
+  ],
+  ['modelSearch', 2, 'Введите часть названия модели.', 'Type part of the model name.'],
   [
     'modelFavorite',
-    2,
-    'Звезда закрепит модель в избранном.',
-    'Star a model to add it to Favorites.'
+    3,
+    'Нажмите звезду, чтобы добавить модель в избранное.',
+    'Click the star to add the model to Favorites.'
   ],
   [
-    'modelProvider',
+    'modeProvider',
     3,
-    'Нужного сервиса нет? Подключите провайдера здесь.',
-    'Missing a service? Connect a provider here.'
+    'Нет нужной модели? Подключите провайдера.',
+    'Missing a model? Connect its provider here.'
   ]
 ]
+
 export const chatOptions: Cue[] = [
   [
-    'send',
+    'modeQueue',
     3,
-    'Пока Prime занят, новый запрос попадёт в очередь.',
-    'While Prime works, new requests join the queue.'
+    'Пока Prime занят, новые запросы ждут в очереди.',
+    'New requests wait in the queue while Prime works.'
   ],
   [
-    'composer',
+    'modeQueueEdit',
     3,
-    'В очереди можно изменить или удалить сообщение.',
-    'Edit or remove pending messages in the queue.'
+    'Карандаш открывает сообщение для правки.',
+    'Click the pencil to edit a queued message.'
   ],
   ['workMode', 2, 'Откройте меню «Работа».', 'Open the Work menu.'],
   [
     'planMode',
     3,
-    'Для обсуждения без правок выберите «План».',
-    'Choose Plan to discuss without editing.'
+    'Выберите «План», чтобы обсудить решение без правок.',
+    'Choose Plan to discuss an approach without editing files.'
+  ],
+  ['modeReturn', 2, 'Согласовали план? Откройте меню снова.', 'Ready to proceed? Reopen the menu.'],
+  [
+    'modeWork',
+    3,
+    'Верните «Работу», чтобы агент мог менять файлы.',
+    'Switch back to Work to let the agent edit files.'
+  ],
+  ['chatModes', 2, 'Откройте «Режимы чата».', 'Open Chat modes.'],
+  [
+    'modeGoal',
+    3,
+    'Для задачи из нескольких шагов задайте цель чата.',
+    'Set a chat goal for a task with several steps.'
   ],
   [
-    'chatModes',
+    'modeGoalText',
     3,
-    'В «Режимах» задайте правила этого чата.',
-    'Set chat-specific rules under Modes.'
+    'Опишите результат и способ проверки.',
+    'Describe the outcome and how to verify it.'
+  ],
+  [
+    'modeGoalStart',
+    3,
+    'Нажмите «Начать»: агент будет работать до проверки цели.',
+    'Click Start to have the agent pursue and verify the goal.'
   ],
   [
     'strictReview',
     3,
-    'Строгая проверка подключает независимого ревьюера.',
-    'Strict review adds an independent reviewer.'
+    'Перед выпуском включите независимую проверку правок.',
+    'Enable Strict review for a second opinion before release.'
   ],
   [
     'gameDev',
     3,
-    'GameDev включает работу с 3D и игровыми движками.',
-    'GameDev focuses on 3D assets and game engines.'
+    'Для проверки сцен и игровых ассетов включите GameDev.',
+    'Enable GameDev to inspect scenes and game assets.'
   ],
-  ['dictation', 2, 'Микрофон превращает речь в текст.', 'Use the microphone for dictation.'],
+  [
+    'dictation',
+    3,
+    'Микрофон превращает диктовку в текст запроса.',
+    'Use the microphone to dictate a prompt.'
+  ],
   [
     'voiceCall',
     3,
-    'Для голосового диалога нажмите значок звуковой волны.',
-    'Click the waveform for a voice conversation.'
+    'Звуковая волна — для разговора с Prime вслух.',
+    'Use the waveform for a spoken conversation with Prime.'
   ]
 ]
+
 export const workbench: Cue[] = [
   ['jobsButton', 2, 'Откройте фоновые задачи.', 'Open Background tasks.'],
   [
@@ -95,84 +136,113 @@ export const workbench: Cue[] = [
     'Waiting shows tasks that need your input.'
   ],
   ['jobType', 2, 'Отфильтруйте задачи по типу.', 'Filter tasks by type.'],
-  ['jobOpen', 2, 'Стрелка открывает источник задачи.', 'Open the source with the arrow.'],
-  ['jobStop', 2, 'Квадрат останавливает задачу.', 'The square stops the task.'],
+  ['jobOpen', 2, 'Стрелка открывает источник задачи.', 'Open the task source with the arrow.'],
+  ['jobStop', 3, 'Чтобы прервать задачу, нажмите квадрат.', 'Click the square to stop a task.'],
   ['dockButton', 2, 'Откройте инструменты проекта.', 'Open Project tools.'],
-  ['shellNew', 3, '«Новый» создаёт ещё одну вкладку терминала.', 'New adds a terminal tab.'],
+  [
+    'shellNew',
+    3,
+    'Для отдельной команды создайте вкладку терминала.',
+    'Create another terminal tab for a separate command.'
+  ],
   [
     'shellTransfer',
     3,
-    'Передайте управление терминалом агенту.',
-    'Hand terminal control to the agent.'
+    'Эта кнопка передаёт управление терминалом агенту.',
+    'This button hands terminal control to the agent.'
   ],
   ['teamsTab', 2, 'Переключитесь на «Команды».', 'Switch to Teams.'],
   [
+    'groupState',
+    3,
+    'Под задачей видны статус и время работы.',
+    'Check the status and elapsed time below each task.'
+  ],
+  [
     'group',
     3,
-    'В новой группе распределите задачи между агентами.',
+    'Создайте группу, чтобы распределить задачи между агентами.',
     'Create a group to assign tasks to agents.'
   ],
   [
-    'groupState',
-    3,
-    'Напротив каждой задачи виден её статус.',
-    'Each task shows its current status.'
+    'windowsTab',
+    2,
+    'Для работы с приложением откройте «Окна».',
+    'Open Windows to work with desktop apps.'
   ],
-  ['windowsTab', 2, 'Для работы с приложением откройте «Окна».', 'Open Windows for desktop apps.'],
   ['windowSearch', 2, 'Найдите окно по названию.', 'Search for a window by name.'],
   [
     'windowSelect',
     3,
-    'Выберите окно и проверьте запрос на доступ.',
-    'Select the window and review the access request.'
+    'Выберите окно и проверьте доступ.',
+    'Select the window and check its access settings.'
   ]
 ]
+
 export const strategies: Cue[] = [
   ['orchestra', 2, 'Откройте меню оркестратора.', 'Open the orchestrator menu.'],
-  ['strategySwitch', 2, 'Включите его для этого чата.', 'Enable it for this chat.'],
+  [
+    'strategySwitch',
+    3,
+    'Для совместной работы агентов включите оркестратор.',
+    'Enable the orchestrator to coordinate multiple agents.'
+  ],
   [
     'automatic',
     3,
-    'В режиме «Авто» Prime сам выбирает стратегию.',
-    'Auto lets Prime choose the strategy.'
+    'Не уверены в стратегии? «Авто» подберёт её по задаче.',
+    'Unsure which strategy fits? Auto chooses for the task.'
   ],
   [
     'swarm',
     3,
-    '«Рой» распределяет независимые задачи параллельно.',
-    'Swarm runs independent tasks in parallel.'
+    'Выберите «Рой» для параллельных задач: /swarm.',
+    'Choose Swarm for independent parallel tasks: /swarm.'
   ],
   [
     'deep',
     3,
-    '«Глубокий разбор» помогает найти причину ошибки.',
-    'Deep analysis investigates the root cause of a bug.'
+    'Для поиска причины ошибки выберите «Глубокий разбор».',
+    'Choose Deep analysis to investigate a bug’s root cause.'
   ],
   [
     'strategyTeam',
     3,
-    '«Команда» проверяет результат каждого этапа.',
-    'Team checks each stage before moving on.'
+    '«Команда» разделит большой проект на этапы с проверкой.',
+    'Team divides a large project into reviewed stages.'
   ],
   [
     'strictPlan',
     3,
-    '«Строгий план» ждёт одобрения перед правками.',
-    'Strict plan waits for approval before edits.'
+    'Перед крупной правкой запросите «Строгий план».',
+    'Choose Strict plan to approve a major change before edits.'
+  ],
+  [
+    'reviewAgent',
+    3,
+    '«Агент решает» запрашивает одобрение для рискованных шагов.',
+    'Agent decides asks for approval on risky or complex steps.'
+  ],
+  [
+    'reviewAuto',
+    3,
+    'Для рутины выберите «Авто»: без пауз на одобрение плана.',
+    'For routine work, Auto skips plan approval pauses.'
   ],
   [
     'reviewPolicy',
     3,
-    'Выберите, когда показывать план на согласование.',
-    'Choose when plans require your review.'
+    'Для контроля каждого плана включите «Запрос ревью».',
+    'Choose Request review to approve each plan before edits.'
   ],
   [
     'graph',
     3,
-    'Откройте граф, чтобы проследить связи задач.',
+    'Откройте граф, чтобы увидеть связи задач.',
     'Open the graph to trace task dependencies.'
   ]
 ]
+
 export const accountSetup: Cue[] = [
   ['profile', 2, 'Нажмите на аккаунт справа вверху.', 'Click your account at the top right.'],
   [
@@ -181,40 +251,37 @@ export const accountSetup: Cue[] = [
     'Здесь видны остаток лимита и время сброса.',
     'Check remaining usage and reset times.'
   ],
-  [
-    'subscription',
-    2,
-    'Тариф и подписка доступны ниже.',
-    'Manage your plan and subscription below.'
-  ],
+  ['subscription', 2, 'Откройте тарифы и подписку.', 'Open Plans and subscription.'],
   [
     'sudoInfo',
     3,
-    'Настройки sudo доступны только в Linux.',
-    'Sudo settings are available on Linux only.'
+    'В Linux настройте sudo для команд с повышенными правами.',
+    'On Linux, configure sudo for privileged commands.'
   ],
-  ['serverTab', 2, 'Откройте раздел LSP.', 'Open the LSP section.'],
-  [
-    'serverAdd',
-    3,
-    'Добавьте языковой сервер для анализа кода.',
-    'Add a language server for code analysis.'
-  ],
-  ['serverStatus', 2, 'Проверьте статус сервера.', 'Check the server status.'],
+  ['serverTab', 2, 'Для анализа кода откройте LSP.', 'Open LSP for code analysis.'],
+  ['serverStatus', 2, 'Проверьте доступность сервера.', 'Check whether the server is available.'],
+  ['serverAdd', 3, 'Для другого языка добавьте сервер.', 'Add a server for another language.'],
   ['options', 2, 'Откройте «Настройки Prime».', 'Open Prime settings.'],
   [
     'scope',
     3,
     'Выберите область: все проекты или только текущий.',
-    'Choose global or project-specific settings.'
+    'Apply changes globally or to this project only.'
+  ],
+  ['smart', 2, 'Откройте режим инструментов.', 'Open the tool mode menu.'],
+  [
+    'modeStandard',
+    3,
+    'Для малого набора выберите «Обычный»: весь список сразу.',
+    'For a small toolset, Standard lists all tools upfront.'
   ],
   [
-    'smart',
+    'modeSmart',
     3,
-    'SmartTools находит инструменты по мере надобности.',
-    'SmartTools finds tools when needed.'
+    'Для большого набора SmartTools ищет инструменты по запросу.',
+    'For large toolsets, SmartTools finds tools on demand.'
   ],
-  ['language', 2, 'Здесь меняется язык Prime.', 'Choose the language for Prime.'],
+  ['language', 2, 'Выберите язык Prime.', 'Choose the language for Prime.'],
   [
     'alerts',
     3,
@@ -224,32 +291,32 @@ export const accountSetup: Cue[] = [
   [
     'summary',
     3,
-    'Автосжатие освобождает место в длинном чате.',
-    'Auto-summary makes room in long chats.'
+    'В длинных чатах включите автосжатие контекста.',
+    'Enable automatic summarization for long chats.'
   ],
   [
     'lsp',
     3,
-    'Автозапуск LSP включает анализ кода при работе.',
+    'Для анализа кода включите автозапуск LSP.',
     'Start language servers automatically for code analysis.'
   ],
   [
     'retry',
     3,
-    'Здесь включается повтор после сбоя провайдера.',
+    'Включите повтор после сбоя провайдера.',
     'Enable automatic retries after provider errors.'
   ],
   [
     'closeSettings',
     2,
-    'Настройки сохраняются автоматически.',
-    'Your changes are saved automatically.'
+    'Закройте настройки. Изменения уже сохранены.',
+    'Close settings. Your changes are already saved.'
   ],
   [
     'reopen',
     3,
-    'Чтобы повторить урок, нажмите на книгу слева.',
-    'Click the book on the left to revisit any lesson.'
+    'Книга слева открывает список уроков.',
+    'The book on the left opens the lesson list.'
   ],
   [
     'outro',

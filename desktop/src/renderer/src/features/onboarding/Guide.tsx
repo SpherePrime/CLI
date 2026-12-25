@@ -193,9 +193,6 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                 previousTarget={
                   stepIndex > chapterStart ? timeline.steps[stepIndex - 1].target : undefined
                 }
-                nextTarget={
-                  stepIndex + 1 === chapterEnd ? undefined : timeline.steps[stepIndex + 1]?.target
-                }
               />
             </button>
           </div>
