@@ -29,7 +29,7 @@ export function Guide(props: GuideProps) {
 function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const t = (en: string, ru: string) => (english ? en : ru)
   const timeline = useMemo(() => buildTimeline(lessons(english)), [english])
-  const player = usePlayback(storageKey, timeline)
+  const player = usePlayback(`${storageKey}.quick`, timeline)
   const { time, frame, start, end, playing, ended, toggle, seek } = player
   const [overview, setOverview] = useState(true)
   const [expanded, setExpanded] = useState(false)
@@ -40,7 +40,7 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const chapterStart = timeline.steps.findIndex((step) => step.chapter === frame.step.chapter)
   const chapterEnd = timeline.steps.findIndex((step) => step.chapter > frame.step.chapter)
   const stepCount = (chapterEnd < 0 ? timeline.steps.length : chapterEnd) - chapterStart
-  const resume = time > 0 && time < timeline.duration
+  const resume = time > chapter.start && time < chapter.start + chapter.duration
   const playLabel = playing ? t('Pause', 'Пауза') : t('Play', 'Воспроизвести')
   const sizeLabel = expanded ? t('Restore', 'Свернуть') : t('Expand', 'Развернуть')
   const chaptersLabel = t('Chapters', 'Главы')
@@ -105,30 +105,34 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
         <div className="guide-intro">
           <section className="guide-poster">
             <div className="guide-preview" aria-hidden="true">
-              <img src={frames.result.src} alt="" draggable={false} />
+              <img src={frames.intro.src} alt="" draggable={false} />
             </div>
             <PrimeLogo />
             <h2>
-              {t('Welcome to', 'Добро пожаловать в')} <span>Prime Desktop</span>
+              {t('Quick start', 'Быстрый старт')} <span>Prime Desktop</span>
             </h2>
             <p>
-              {t(
-                'See how to build a coffee shop website, from the first prompt to testing the cart.',
-                'Посмотрите, как собрать сайт кофейни: от первого запроса до проверки корзины.'
-              )}
+              {resume
+                ? frame.step.caption
+                : t(
+                    'Open a project, send a request and find the tools you need.',
+                    'Откройте проект, отправьте первый запрос и найдите нужные инструменты.'
+                  )}
             </p>
             <div className="guide-start">
               <button
                 ref={primary}
                 className="guide-cta"
                 onClick={() => {
-                  player.play(null, resume ? time : 0)
+                  player.play(resume ? frame.step.chapter : 0, resume ? time : 0)
                   setOverview(false)
                 }}
               >
                 <Play size={16} fill="currentColor" />
                 {resume ? t('Continue', 'Продолжить') : t('Watch tour', 'Начать просмотр')}
-                <small>{clock(resume ? time : timeline.duration)}</small>
+                <small>
+                  {clock(resume ? time - chapter.start : timeline.chapters[0].duration)}
+                </small>
               </button>
               <button className="guide-skip" onClick={onClose}>
                 {t('Skip', 'Пропустить')}
@@ -176,8 +180,12 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                 english={english}
                 target={frame.step.target}
                 progress={frame.progress}
-                previousTarget={timeline.steps[stepIndex - 1]?.target}
-                nextTarget={timeline.steps[stepIndex + 1]?.target}
+                previousTarget={
+                  stepIndex > chapterStart ? timeline.steps[stepIndex - 1].target : undefined
+                }
+                nextTarget={
+                  stepIndex + 1 === chapterEnd ? undefined : timeline.steps[stepIndex + 1]?.target
+                }
               />
             </button>
           </div>

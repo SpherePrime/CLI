@@ -1,287 +1,129 @@
 type Cue = [target: string, seconds: number, russian: string, english: string]
 
 const overview: Cue[] = [
+  ['intro', 2, 'Быстрый старт', 'Quick start'],
   [
-    'result',
-    4,
-    'Два капучино, один возврат. Справится ли корзина?',
-    'Two cappuccinos, one cancellation. Will the cart get it right?'
+    'addProject',
+    3,
+    'Плюс рядом с «Проекты» создаёт проект.',
+    'Use the plus next to Projects to create a project.'
   ],
   [
     'openFolder',
-    4,
-    'Начнём с папки сайта. Нажмите значок папки рядом с «Проекты».',
-    'Click the folder icon next to Projects to open the site folder.'
-  ],
-  ['project', 3, 'Выберите проект coffee-shop.', 'Choose the coffee-shop project.'],
-  [
-    'newChat',
     3,
-    'Плюс рядом с «Чаты проекта» откроет новый чат.',
-    'Click the plus next to Project chats to start a chat.'
+    'Есть готовый проект? Откройте его папку.',
+    'Already have a project? Open its folder.'
   ],
+  ['project', 2, 'Выберите проект слева.', 'Select the project on the left.'],
+  ['newChat', 3, 'Нажмите плюс рядом с «Чаты проекта».', 'Click the plus next to Project chats.'],
+  ['draft', 3, 'Напишите вопрос о проекте.', 'Ask a question about the project.'],
+  ['attach', 2, 'Скрепка добавляет файлы.', 'Attach files with the paperclip.'],
+  ['model', 2, 'Нажмите на модель.', 'Click the current model.'],
   [
-    'draft',
-    5,
-    'Опишите результат: нужен сайт кофейни с меню и корзиной.',
-    'Describe the result: a coffee shop site with a menu and cart.'
-  ],
-  ['attach', 3, 'Есть эскиз? Прикрепите его скрепкой.', 'Use the paperclip to attach a sketch.'],
-  [
-    'model',
+    'modelMenu',
     3,
-    'Здесь выбирают модель и уровень рассуждений.',
-    'Choose a model and reasoning level here.'
+    'Под уровнем рассуждений нажмите название.',
+    'Click the name below the reasoning level.'
   ],
-  ['modelMenu', 3, 'Нажмите на название под уровнем.', 'Click the model name below the level.'],
-  [
-    'modelChoice',
-    4,
-    'Выберите модель. Звезда добавит её в избранное.',
-    'Select a model. Use the star to add it to Favorites.'
-  ],
-  [
-    'permissions',
-    3,
-    'Перед отправкой проверьте доступ инструментов.',
-    'Check tool access before sending.'
-  ],
+  ['modelChoice', 2, 'Выберите модель из списка.', 'Pick a model from the list.'],
+  ['permissions', 2, 'Щит открывает настройки доступа.', 'Click the shield for permissions.'],
   [
     'confirmAccess',
-    4,
-    '«С подтверждением» — Prime спросит перед защищённым действием.',
-    'Confirmation mode asks you before protected actions.'
+    3,
+    'Выберите «С подтверждением» для контроля действий.',
+    'Choose confirmation mode to review actions.'
   ],
-  ['send', 3, 'Отправьте задачу стрелкой.', 'Send the task with the arrow.'],
-  [
-    'workspace',
-    4,
-    'Чтобы следить за работой, раскройте правую панель.',
-    'Open the right panel to follow the work.'
-  ],
-  [
-    'chatAgents',
-    4,
-    'Здесь видно, кому Prime поручил часть задачи.',
-    'See which workers Prime has brought in.'
-  ],
+  ['send', 2, 'Стрелка отправляет запрос.', 'Send with the arrow.'],
+  ['workspace', 3, 'Раскройте рабочую область справа.', 'Open the workspace on the right.'],
+  ['files', 2, 'Здесь находятся файлы проекта.', 'Browse project files here.'],
+  ['git', 2, 'Откройте «Изменения».', 'Open Changes.'],
+  ['gitFile', 3, 'Выберите файл для сравнения версий.', 'Select a file to compare revisions.'],
+  ['chatAgents', 3, 'Здесь видны агенты текущего чата.', 'See the agents in this chat.'],
   [
     'worker',
-    4,
-    'Откройте «Проверку корзины». Что делает агент?',
-    'Open Cart check. What is the agent doing?'
-  ],
-  [
-    'workerPrompt',
-    4,
-    'Можно уточнить задание: «Проверь и пустую корзину».',
-    'Send a follow-up: “Check the empty cart too.”'
-  ],
-  ['terminal', 3, 'Откройте терминал проекта.', 'Open the project terminal.'],
-  [
-    'terminalTab',
-    4,
-    'В нашем примере тесты прошли. А что увидит покупатель?',
-    'The tests passed. What will a customer see?'
-  ],
-  ['git', 3, 'Сначала загляните в «Изменения».', 'First, open Changes.'],
-  ['gitFile', 4, 'Выберите файл, чтобы сравнить версии.', 'Choose a file to compare revisions.'],
-  [
-    'browser',
-    5,
-    'Попросите Prime запустить сайт и откройте его во встроенном браузере.',
-    'Ask Prime to launch the site and open it in the built-in browser.'
-  ],
-  ['result', 3, 'Добавим капучино за 220 ₽.', 'Add a cappuccino for ₽220.'],
-  ['addAgain', 2, 'И ещё один.', 'And one more.'],
-  ['removeOne', 3, 'Два — 440 ₽. Убираем один.', 'Two cost ₽440. Remove one.'],
-  ['total', 3, 'Снова 220 ₽. Корзина считает верно.', 'Back to ₽220. The total is correct.'],
-  [
-    'agents',
-    4,
-    'Для повторных проверок создайте своего агента.',
-    'Create a custom agent for repeat checks.'
-  ],
-  ['agentList', 3, 'Перейдите в «Список агентов».', 'Open the agent list.'],
-  [
-    'newAgent',
-    4,
-    'Нажмите «Создать». Настройки разберём в главе «Свой агент».',
-    'Click Create. The Custom agent chapter covers the setup.'
-  ],
-  [
-    'tools',
     3,
-    'Проверять сайт по расписанию? Откройте инструменты.',
-    'Want scheduled checks? Open Project tools.'
+    'Нажмите на задачу, чтобы увидеть ход работы.',
+    'Open a task to follow its progress.'
   ],
+  ['terminal', 3, 'Откройте терминал верхней кнопкой.', 'Open the terminal from the top bar.'],
+  ['terminalTab', 2, 'Здесь можно запускать команды.', 'Run project commands here.'],
   [
     'automations',
-    4,
-    'Выберите «Автоматизации» и задайте расписание.',
-    'Choose Automations to set a schedule.'
+    3,
+    '«Автоматизации» запускают задачи по расписанию.',
+    'Use Automations for scheduled tasks.'
   ],
-  [
-    'composer',
-    5,
-    'Теперь ваш проект. Начните с вопроса: «Как запустить его локально?»',
-    'Your turn. Start with “How do I run this project locally?”'
-  ]
+  ['newAutomation', 3, 'Создайте правило или вернитесь к чату.', 'Create a rule or return to chat.']
 ]
-
 const team: Cue[] = [
   [
     'composer',
-    4,
-    'Для разовой задачи не нужно создавать команду вручную.',
-    'You don’t need to set up a team for a one-off job.'
+    3,
+    'В чате попросите разделить работу между агентами.',
+    'Ask Prime to split work between agents.'
   ],
-  [
-    'send',
-    6,
-    'Напишите: «Раздели меню и корзину между агентами. Затем проверь оформление заказа».',
-    'Ask: “Split the menu and cart between agents. Then test checkout.”'
-  ],
-  ['workspace', 3, 'Раскройте рабочую область справа.', 'Expand the workspace on the right.'],
-  ['chatAgents', 4, 'У каждого чата свой список агентов.', 'Each chat has its own agent list.'],
-  [
-    'worker',
-    4,
-    'На карточке — задача и статус. Нажмите, чтобы открыть переписку.',
-    'The card shows the task and status. Click to open its chat.'
-  ],
+  ['workspace', 2, 'Откройте рабочую область.', 'Open the workspace.'],
+  ['chatAgents', 2, 'Выберите «Агенты».', 'Select Agents.'],
+  ['worker', 3, 'На карточке видны задача и статус.', 'Each card shows a task and its status.'],
   [
     'workerPrompt',
-    4,
-    'Здесь можно уточнить задачу только этому агенту.',
-    'Send a follow-up to this worker only.'
-  ],
-  [
-    'workerStop',
-    4,
-    'Квадрат останавливает выбранного агента.',
-    'The square stops the selected worker.'
-  ],
-  [
-    'settings',
     3,
-    'Чтобы ограничить число агентов, откройте настройки.',
-    'Open Settings to limit the number of agents.'
+    'Здесь можно уточнить задачу этому агенту.',
+    'Send this agent a follow-up here.'
   ],
+  ['workerStop', 2, 'Квадрат останавливает агента.', 'The square stops the agent.'],
+  ['settings', 2, 'Откройте настройки.', 'Open Settings.'],
   [
     'agentSettings',
-    4,
-    'Выберите «Оркестратор» и прокрутите до «Команды агентов».',
-    'Open Orchestrator and scroll to Agent team.'
+    3,
+    'В «Оркестраторе» найдите «Команду агентов».',
+    'Find Agent team under Orchestrator.'
   ],
-  [
-    'parallel',
-    5,
-    'Выключатель запретит новые запуски. Текущие задачи продолжатся.',
-    'Switch this off to prevent new runs. Active tasks will continue.'
-  ],
-  [
-    'limit',
-    5,
-    'Задайте максимум помощников и нажмите Enter. Основной чат не считается.',
-    'Enter the worker limit and press Enter. The main chat doesn’t count.'
-  ]
+  ['parallel', 3, 'Здесь можно запретить новые запуски.', 'Disable new agent runs here.'],
+  ['limit', 3, 'Введите лимит агентов и нажмите Enter.', 'Enter the agent limit and press Enter.']
 ]
-
 const custom: Cue[] = [
-  [
-    'agents',
-    4,
-    'Сохраним проверку корзины. Откройте «Агенты» слева.',
-    'Let’s save our cart check. Open Agents on the left.'
-  ],
-  ['agentList', 3, 'Перейдите в «Список агентов».', 'Open the agent list.'],
-  ['newAgent', 3, 'Нажмите «Создать» рядом с поиском.', 'Click Create next to the search field.'],
-  ['agentManual', 3, 'Выберите «Вручную».', 'Choose Manual.'],
+  ['agents', 2, 'Откройте «Агенты» слева.', 'Open Agents on the left.'],
+  ['agentList', 2, 'Перейдите в «Список агентов».', 'Open the agent list.'],
+  ['newAgent', 2, 'Нажмите «Создать».', 'Click Create.'],
+  ['agentManual', 2, 'Выберите «Вручную».', 'Choose Manual.'],
   [
     'agentPreset',
-    5,
-    'Сначала выберите шаблон: он заменит инструкцию и настройки.',
-    'Choose a template first. It replaces the instructions and settings.'
+    3,
+    'Начните с шаблона, затем измените настройки.',
+    'Choose a preset before editing settings.'
   ],
-  ['agentName', 3, 'Назовите агента «Проверка корзины».', 'Name the agent “Cart check”.'],
-  [
-    'agentRole',
-    6,
-    'Воркер выполняет задачу, координатор распределяет работу, верификатор проверяет.',
-    'A worker does the task, an orchestrator delegates and a verifier checks the result.'
-  ],
+  ['agentName', 2, 'Дайте агенту имя.', 'Name your agent.'],
+  ['agentRole', 3, 'Для выполнения задач выберите «Воркер».', 'Choose Worker to carry out tasks.'],
   [
     'agentTrigger',
-    4,
-    'При ручном запуске вы сами решаете, когда начать.',
-    'Use a manual trigger to decide when to start.'
+    3,
+    'Для запуска по команде оставьте «Вручную».',
+    'Keep Manual to run on demand.'
   ],
-  ['agentModel', 3, 'Оставьте автоподбор модели.', 'Keep automatic model selection.'],
-  [
-    'agentChain',
-    4,
-    'Выберите цепочку, в которой будет работать агент.',
-    'Choose a workflow for your agent.'
-  ],
-  [
-    'agentDescription',
-    4,
-    'Описание — короткая цель: «Проверка суммы заказа».',
-    'Describe the goal: “Check the order total.”'
-  ],
+  ['agentModel', 2, 'Оставьте автоподбор модели.', 'Keep automatic model selection.'],
+  ['agentChain', 2, 'Выберите цепочку.', 'Select a workflow.'],
+  ['agentDescription', 2, 'Кратко опишите цель.', 'Describe the goal briefly.'],
   [
     'agentPrompt',
-    6,
-    'А здесь нужны шаги: «Добавь два капучино, удали один и проверь сумму».',
-    'Give the steps: “Add two cappuccinos, remove one and check the total.”'
+    3,
+    'Укажите действия и ожидаемый результат.',
+    'Specify the steps and expected result.'
   ],
-  [
-    'agentProject',
-    4,
-    'Проверьте, что агент привязан к папке сайта.',
-    'Check that the agent is linked to the site folder.'
-  ],
-  [
-    'agentCreate',
-    4,
-    'Нажмите «Создать агента». Он будет ждать вашей команды.',
-    'Click Create agent. It will wait for your command.'
-  ]
+  ['agentProject', 3, 'Проверьте привязку к проекту.', 'Check the linked project.'],
+  ['agentCreate', 2, 'Нажмите «Создать агента».', 'Click Create agent.']
 ]
-
 const schedule: Cue[] = [
-  ['tools', 3, 'Откройте инструменты проекта.', 'Open Project tools.'],
-  [
-    'automations',
-    4,
-    'Для ежедневной проверки выберите «Автоматизации».',
-    'Choose Automations for a daily check.'
-  ],
-  ['newAutomation', 3, 'Нажмите «Новая автоматизация».', 'Click New automation.'],
-  ['autoName', 3, 'Дайте правилу имя «Утренняя проверка».', 'Name the rule “Morning check”.'],
-  [
-    'autoPrompt',
-    5,
-    'Задайте результат: «Проверь меню и корзину и пришли отчёт».',
-    'Set the outcome: “Check the menu and cart and send a report.”'
-  ],
-  ['autoTrigger', 4, 'Выберите триггер «Ежедневно».', 'Choose the Daily trigger.'],
-  ['autoTime', 3, 'Укажите 09:00 по местному времени.', 'Set 09:00 local time.'],
-  [
-    'autoEnabled',
-    4,
-    'Снимите флажок, если хотите запустить правило позже.',
-    'Uncheck Enabled if you want to start later.'
-  ],
-  [
-    'autoSave',
-    5,
-    'Сохраните правило. Для запуска по расписанию оставьте Prime открытым.',
-    'Save the rule. Leave Prime running so the schedule can run.'
-  ]
+  ['tools', 2, 'Откройте инструменты проекта.', 'Open Project tools.'],
+  ['automations', 2, 'Выберите «Автоматизации».', 'Select Automations.'],
+  ['newAutomation', 2, 'Нажмите «Новая автоматизация».', 'Click New automation.'],
+  ['autoName', 2, 'Назовите правило.', 'Name the rule.'],
+  ['autoPrompt', 3, 'Опишите задачу и формат отчёта.', 'Describe the task and report format.'],
+  ['autoTrigger', 2, 'Выберите «Ежедневно».', 'Choose Daily.'],
+  ['autoTime', 3, 'Задайте время в своём часовом поясе.', 'Set the time in your time zone.'],
+  ['autoEnabled', 2, 'Проверьте, что правило включено.', 'Check that the rule is enabled.'],
+  ['autoSave', 3, 'Сохраните и оставьте Prime открытым.', 'Save and leave Prime running.']
 ]
-
 export function lessons(english: boolean) {
   function chapter(ru: string, en: string, cues: Cue[]) {
     return {

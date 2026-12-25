@@ -14,9 +14,6 @@ import inspector from './frames/inspector.webp'
 import worker from './frames/worker.webp'
 import workerChat from './frames/workerChat.webp'
 import changes from './frames/changes.webp'
-import shop from './frames/shop.webp'
-import shopOne from './frames/shopOne.webp'
-import shopTwo from './frames/shopTwo.webp'
 import dock from './frames/dock.webp'
 import rules from './frames/rules.webp'
 import rule from './frames/rule.webp'
@@ -74,13 +71,7 @@ export const frames: Record<string, { src: string; x: number; y: number }> = {
   workerStop: { src: workerChat, x: 93.854, y: 11.184 },
   gitSource: { src: changes, x: 83.472, y: 20.741 },
   gitFile: { src: changes, x: 83.472, y: 29.012 },
-  result: { src: shop, x: 92.5, y: 55.926 },
-  addAgain: { src: shopOne, x: 92.5, y: 55.926 },
-  removeOne: { src: shopTwo, x: 87.5, y: 55.926 },
-  total: { src: shopOne, x: 90.831, y: 85.123 },
-  browserAddress: { src: shop, x: 85.104, y: 14.815 },
-  browserPick: { src: shop, x: 92.118, y: 14.815 },
-  browserReload: { src: shop, x: 76.701, y: 14.815 },
+  intro: { src: home, x: 50, y: 50 },
   automations: { src: dock, x: 42.304, y: 67.407 },
   expandTools: { src: dock, x: 92.049, y: 67.407 },
   terminalTab: { src: dock, x: 27.917, y: 67.407 },

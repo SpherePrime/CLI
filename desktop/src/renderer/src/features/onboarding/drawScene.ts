@@ -1,5 +1,6 @@
 import { camera, ease } from './camera'
 import { frames } from './frames'
+import { intro } from './intro'
 
 export type SceneProps = {
   english: boolean
@@ -9,194 +10,131 @@ export type SceneProps = {
   nextTarget?: string
 }
 
-const outputs: Record<string, string> = {
-  model: 'modelMenu',
-  modelMenu: 'modelChoice',
-  permissions: 'confirmAccess',
-  workspace: 'chatAgents',
-  chatAgents: 'worker',
-  worker: 'workerPrompt',
-  terminal: 'terminalTab',
-  git: 'gitFile',
-  browser: 'result',
-  agents: 'agentList',
-  agentList: 'newAgent',
-  newAgent: 'agentManual',
-  settings: 'agentSettings',
-  agentSettings: 'parallel',
-  tools: 'automations',
-  automations: 'newAutomation',
-  newAutomation: 'autoName',
-  result: 'addAgain',
-  addAgain: 'removeOne',
-  removeOne: 'total'
-}
-
 export function responseTarget({ target, nextTarget }: SceneProps) {
-  return nextTarget && outputs[target] === nextTarget ? nextTarget : undefined
-}
-
-function round(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  r: number
-) {
-  ctx.beginPath()
-  ctx.roundRect(x, y, w, h, r)
+  return nextTarget &&
+    target !== 'intro' &&
+    nextTarget !== 'draft' &&
+    frames[target].src !== frames[nextTarget].src
+    ? nextTarget
+    : undefined
 }
 
 function pointer(ctx: CanvasRenderingContext2D, x: number, y: number, click: number) {
   ctx.save()
   ctx.translate(x, y)
   if (click > 0 && click < 1) {
-    ctx.strokeStyle = `rgba(255,164,101,${1 - click})`
-    ctx.lineWidth = 5
+    ctx.strokeStyle = `rgba(255,172,114,${1 - click})`
+    ctx.lineWidth = 3
     ctx.beginPath()
-    ctx.arc(0, 0, 9 + 46 * click, 0, Math.PI * 2)
+    ctx.arc(0, 0, 6 + 26 * click, 0, Math.PI * 2)
     ctx.stroke()
   }
-  const size = 1 - 0.21 * Math.sin(click * Math.PI)
-  ctx.scale(x > 1400 ? -size : size, y > 770 ? -size : size)
-  ctx.shadowColor = '#080812b0'
-  ctx.shadowBlur = 6
+  const scale = 0.8 - 0.15 * Math.sin(click * Math.PI)
+  ctx.scale(scale, scale)
+  ctx.shadowColor = '#080812ac'
+  ctx.shadowBlur = 5
   ctx.shadowOffsetY = 3
   ctx.fillStyle = 'white'
-  ctx.lineWidth = 2.2
+  ctx.lineWidth = 2
   ctx.lineJoin = 'round'
   ctx.strokeStyle = '#16171d'
   ctx.beginPath()
   ctx.moveTo(0, 0)
-  for (const [a, b] of [
-    [10, 35],
-    [16, 23],
-    [24, 35],
-    [30, 31],
-    [22, 19],
-    [35, 18]
-  ])
-    ctx.lineTo(a, b)
+  ctx.lineTo(9, 34)
+  ctx.lineTo(15, 22)
+  ctx.lineTo(23, 34)
+  ctx.lineTo(29, 30)
+  ctx.lineTo(21, 18)
+  ctx.lineTo(34, 17)
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
   ctx.restore()
 }
 
+function highlight(
+  ctx: CanvasRenderingContext2D,
+  view: ReturnType<typeof camera>,
+  opacity: number,
+  label: string
+) {
+  const { x, y, w, h } = view.detail
+  ctx.save()
+  ctx.globalAlpha = opacity
+  ctx.beginPath()
+  ctx.rect(0, 0, 1440, 810)
+  ctx.roundRect(x, y, w, h, Math.min(14, h / 4))
+  ctx.fillStyle = '#06081259'
+  ctx.fill('evenodd')
+  ctx.beginPath()
+  ctx.roundRect(x, y, w, h, Math.min(14, h / 4))
+  ctx.strokeStyle = '#ffae7e'
+  ctx.shadowColor = '#ff894b99'
+  ctx.shadowBlur = 12
+  ctx.lineWidth = 2.5
+  ctx.stroke()
+  if (label) {
+    ctx.font = '600 20px Inter, Arial'
+    const width = ctx.measureText(label).width + 32
+    const left = Math.max(16, Math.min(1424 - width, x + (w - width) / 2))
+    const top = y > 100 ? y - 57 : y + h + 14
+    ctx.shadowColor = '#0007'
+    ctx.fillStyle = '#ffbb90'
+    ctx.beginPath()
+    ctx.roundRect(left, top, width, 41, 12)
+    ctx.fill()
+    ctx.shadowColor = 'transparent'
+    ctx.fillStyle = '#251810'
+    ctx.fillText(label, left + 16, top + 28)
+  }
+  ctx.restore()
+}
+const labels: Record<string, [string, string]> = {
+  addProject: ['Новый проект', 'New project'],
+  openFolder: ['Открыть папку', 'Open folder'],
+  newChat: ['Новый чат', 'New chat'],
+  attach: ['Прикрепить', 'Attach'],
+  permissions: ['Доступ', 'Permissions'],
+  workspace: ['Рабочая область', 'Workspace'],
+  files: ['Файлы', 'Files'],
+  git: ['Изменения', 'Changes'],
+  chatAgents: ['Агенты', 'Agents'],
+  terminal: ['Терминал', 'Terminal'],
+  tools: ['Инструменты', 'Tools'],
+  agents: ['Агенты', 'Agents'],
+  settings: ['Настройки', 'Settings'],
+  workerStop: ['Остановить', 'Stop']
+}
 export function drawScene(
   ctx: CanvasRenderingContext2D,
   props: SceneProps,
   image: HTMLImageElement,
   response?: HTMLImageElement
 ) {
-  const { target, progress, previousTarget } = props
-  const view = camera(target, progress, previousTarget)
-  const { source, detail, cart, click } = view
-  const reveal = response ? ease((progress - 0.66) / 0.105) : 0
-  const alpha = view.focus * (cart ? 1 : 1 - reveal)
+  const { target, progress, previousTarget, english } = props
   ctx.save()
   ctx.scale(ctx.canvas.width / 1440, ctx.canvas.height / 810)
   ctx.drawImage(image, 0, 0, 1440, 810)
-  const typed = ease((progress - 0.18) / 0.61)
-  const caret = 378 + 342 * typed
-  if (target === 'draft') ctx.drawImage(image, 760, 690, 10, 24, caret, 690, 721 - caret, 24)
+  if (target === 'intro') {
+    intro(ctx, progress)
+    ctx.restore()
+    return
+  }
+  const view = camera(target, progress, previousTarget)
+  const reveal = response ? ease((progress - 0.68) / 0.17) : 0
+  if (target === 'draft') {
+    const t = ease((progress - 0.26) / 0.57)
+    const caret = 376 + 146 * t
+    ctx.drawImage(image, 610, 690, 10, 23, caret, 690, 551 - caret, 23)
+    ctx.fillStyle = '#ffae7e'
+    ctx.fillRect(caret, 691, 2, 20)
+  }
   if (response && reveal) {
     ctx.globalAlpha = reveal
     ctx.drawImage(response, 0, 0, 1440, 810)
     ctx.globalAlpha = 1
   }
-  ctx.fillStyle = `rgba(6,7,12,${alpha * (cart ? 0.76 : 0.51)})`
-  if (cart) {
-    const glow = ctx.createRadialGradient(
-      940 + (target === 'result' && !previousTarget ? progress * 60 : 0),
-      300,
-      30,
-      820,
-      320,
-      900
-    )
-    glow.addColorStop(0, '#663926')
-    glow.addColorStop(0.52, '#2c1e21')
-    glow.addColorStop(1, '#11101a')
-    ctx.fillStyle = glow
-  }
-  ctx.fillRect(0, 0, 1440, 810)
-  const { x, y, w, h } = detail
-  ctx.save()
-  ctx.globalAlpha = alpha
-  round(ctx, x, y, w, h, Math.min(18, h / 5))
-  ctx.shadowColor = '#000b'
-  ctx.shadowBlur = 30
-  ctx.shadowOffsetY = 12
-  ctx.fillStyle = '#1b1b20'
-  ctx.fill()
-  ctx.shadowColor = 'transparent'
-  ctx.clip()
-  const paint = (img: HTMLImageElement) =>
-    ctx.drawImage(img, source.x, source.y, source.w, source.h, x, y, w, h)
-  paint(image)
-  if (cart && response && reveal) {
-    ctx.globalAlpha = reveal
-    paint(response)
-  }
-  if (target === 'draft') {
-    const scale = w / source.w
-    const left = x + (caret - source.x) * scale
-    ctx.drawImage(image, 760, 690, 10, 24, left, y + 25 * scale, (721 - caret) * scale, 24 * scale)
-    ctx.fillStyle = '#ffa36d'
-    ctx.fillRect(left, y + 26 * scale, 2, 20 * scale)
-  }
-  ctx.restore()
-  ctx.strokeStyle = `rgba(255,164,109,${alpha * 0.94})`
-  ctx.lineWidth = 3
-  ctx.stroke()
-  if (cart) {
-    const opening = target === 'result' && !previousTarget
-    const count = target === 'removeOne' ? 2 : target === 'result' ? 0 : 1
-    const amount = reveal > 0.5 ? (target === 'removeOne' ? 1 : count + 1) : count
-    const en = props.english
-    const entrance = opening ? ease(progress / 0.24) : 1
-    ctx.save()
-    ctx.translate(0, 42 * (1 - entrance))
-    ctx.globalAlpha = 0.45 + 0.55 * entrance
-    ctx.fillStyle = '#ffae7e'
-    ctx.fillRect(115, 247, 110 * entrance, 5)
-    ctx.font = '600 28px Inter, sans-serif'
-    ctx.fillText(
-      opening ? 'PRIME DESKTOP' : en ? 'CAPPUCCINO    /    ₽220' : 'КАПУЧИНО    /    220 ₽',
-      115,
-      314
-    )
-    ctx.fillStyle = 'white'
-    ctx.font = '700 76px Inter, sans-serif'
-    ctx.fillText(
-      opening ? (en ? 'Zyorna Coffee' : 'Кофейня «Зёрна»') : `${amount} × 220 = ${amount * 220} ₽`,
-      110,
-      410
-    )
-    ctx.font = '500 33px Inter, sans-serif'
-    ctx.fillStyle = '#f0d7c8'
-    const subtitle = opening
-      ? en
-        ? 'From first prompt to first order'
-        : 'От запроса до первого заказа'
-      : target === 'total'
-        ? en
-          ? 'Total verified'
-          : 'Сумма верна'
-        : en
-          ? 'Checking the cart'
-          : 'Проверка корзины'
-    ctx.fillText(subtitle, 115, 480 + 22 * (1 - entrance))
-    ctx.restore()
-  }
-  if (previousTarget && target !== 'total') {
-    const move = ease(progress / 0.29)
-    const follow = move * (cart ? 1 : 1 - reveal)
-    const cursorX = view.cursorX + (view.tipX - frames[target].x * 14.4) * follow
-    const cursorY = view.cursorY + (view.tipY - frames[target].y * 8.1) * follow
-    pointer(ctx, cursorX, cursorY, click)
-  }
+  highlight(ctx, view, view.focus * (1 - reveal), labels[target]?.[english ? 1 : 0] ?? '')
+  pointer(ctx, view.cursorX, view.cursorY, target === 'draft' ? 0 : view.click)
   ctx.restore()
 }
