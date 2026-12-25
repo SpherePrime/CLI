@@ -14,7 +14,7 @@ export function useModalWindowChrome() {
       frame = 0
       const next = Boolean(
         document.querySelector(
-          'dialog.modal[open], dialog.image-lightbox[open], dialog.video-lightbox[open], .prime-billing-overlay'
+          'dialog.modal[open], dialog.prime-guide[open], dialog.image-lightbox[open], dialog.video-lightbox[open], .prime-billing-overlay'
         )
       )
       if (next === dimmed) return

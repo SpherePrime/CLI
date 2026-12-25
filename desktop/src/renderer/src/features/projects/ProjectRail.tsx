@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  BookOpen,
   Bot,
   Command,
   FolderOpen,
@@ -19,6 +20,7 @@ import { pickReturnProjectTarget } from '../designer/designHandoff'
 export function ProjectRail({
   workspace: w,
   children,
+  onGuide,
   onCommands,
   onSettings,
   onJobs,
@@ -33,6 +35,7 @@ export function ProjectRail({
 }: {
   workspace: Workspace
   children: ReactNode
+  onGuide?: () => void
   onCommands: () => void
   onSettings: () => void
   onJobs: () => void
@@ -45,7 +48,8 @@ export function ProjectRail({
   onToggle?: () => void
   onExpandSidebar?: () => void
 }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const guideLabel = language === 'en' ? 'Prime guide' : 'Обучение Prime'
   const [open, setOpen] = useState(false)
   const [reopenTick, setReopenTick] = useState(0)
   const root = useRef<HTMLDivElement>(null)
@@ -226,6 +230,17 @@ export function ProjectRail({
       <button className="icon" title={t('Плагины')} aria-label={t('Плагины')} onClick={onPlugins}>
         <Puzzle size={18} />
       </button>
+      {onGuide && (
+        <button
+          className="icon"
+          title={guideLabel}
+          aria-label={guideLabel}
+          aria-haspopup="dialog"
+          onClick={onGuide}
+        >
+          <BookOpen size={18} />
+        </button>
+      )}
       <button
         className="icon"
         title={t('Настройки')}

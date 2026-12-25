@@ -1,3 +1,5 @@
+import { GuideEntry, useGuideUpdate } from '../features/onboarding/GuideEntry'
+import { guideStorageKey } from '../features/onboarding/guideEntryState'
 import { NewYear } from '../features/newYear/NewYear'
 import { PanelBoundary } from '../components/PanelBoundary'
 import { CreateProjectDialog } from '../features/projects/CreateProjectDialog'
@@ -58,6 +60,7 @@ const FileEditor = lazy(() => import('../features/files/FileEditor'))
 
 export function App() {
   const w = useWorkspace()
+  const guideUpdate = useGuideUpdate()
   const languageRef = useRef(w.preferences.language)
   languageRef.current = w.preferences.language
   useEffect(() => {
@@ -118,7 +121,9 @@ export function App() {
           ready={canEnterWorkspace && ready}
           failed={failed && (!runtimeReady || canEnterWorkspace)}
         >
-          {canEnterWorkspace || (failed && !runtimeReady) ? <WorkspaceView workspace={w} /> : null}
+          {canEnterWorkspace || (failed && !runtimeReady) ? (
+            <WorkspaceView workspace={w} guideUpdate={guideUpdate} />
+          ) : null}
         </StartupScreen>
       )}
       <UpdateScreen
@@ -128,7 +133,13 @@ export function App() {
   )
 }
 
-function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
+function WorkspaceView({
+  workspace: w,
+  guideUpdate
+}: {
+  workspace: Workspace
+  guideUpdate: ReturnType<typeof useGuideUpdate>
+}) {
   const { t } = useI18n()
   const workspaceIds = useMemo(() => w.projects.map((item) => item.id), [w.projects])
   const documents = useDocuments(w.errorHandler, workspaceIds)
@@ -136,6 +147,8 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
   useModalWindowChrome()
   const [editorFraction, setEditorFraction] = useState(1.2)
   const [modal, setModal] = useState('')
+  const guideKey = w.accountLoaded && w.account.signedIn ? guideStorageKey(w.account.email) : null
+  const openGuide = useCallback(() => setModal('guide'), [])
   const [settingsTab, setSettingsTab] = useState('appearance')
   const [billingOverlay, setBillingOverlay] = useState<BillingOverlayReason | null>(null)
   const openBillingModal = useCallback(() => setBillingOverlay('manual'), [])
@@ -612,6 +625,7 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
           <>
             <ProjectRail
               workspace={navWorkspace}
+              onGuide={guideKey ? openGuide : undefined}
               onCommands={() => setModal('commands')}
               onSettings={() => {
                 setSettingsTab('appearance')
@@ -808,6 +822,26 @@ function WorkspaceView({ workspace: w }: { workspace: Workspace }) {
             )}
         </div>
         <PanelBoundary resetKey={modal}>
+          {guideKey && (
+            <GuideEntry
+              storageKey={guideKey}
+              ready={w.startupReady && w.info.runtime === 'ready' && !w.info.error && !w.error}
+              needsInput={
+                !!modal ||
+                !!billingOverlay ||
+                !!pendingDesign ||
+                w.projectCreationOpen ||
+                chatOrchestratorOpen ||
+                w.questions.length > 0 ||
+                w.permissions.length > 0
+              }
+              offline={!!w.account.offline}
+              update={guideUpdate}
+              open={modal === 'guide'}
+              onOpen={openGuide}
+              onClose={() => setModal('')}
+            />
+          )}
           {modal === 'commands' && (
             <CommandPalette
               actions={quickActions}

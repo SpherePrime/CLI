@@ -1,0 +1,342 @@
+dialog.prime-guide {
+  width: min(1120px, 94vw, max(700px, 150vh));
+  height: min(850px, 93vh, calc(53vw + 208px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 15%, transparent);
+  border-radius: 22px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 32px 100px #0007;
+  overflow: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.prime-guide::backdrop {
+  background: #070914aa;
+  backdrop-filter: blur(9px);
+}
+
+.prime-guide button {
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  color: inherit;
+  font-weight: 500;
+  padding: 8px;
+}
+
+.prime-guide button:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+.prime-guide :is(button, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.prime-guide .guide-close {
+  position: absolute;
+  top: 9px;
+  right: 12px;
+  z-index: 1;
+  color: var(--secondary);
+}
+
+.prime-guide.guide-overview {
+  width: min(860px, 94vw);
+  height: fit-content;
+  max-height: 94vh;
+}
+
+.guide-intro {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+}
+
+.guide-poster,
+.guide-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(24px, 5vh, 52px) clamp(22px, 3vw, 42px);
+}
+
+.guide-poster {
+  align-items: flex-start;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 10% -30%,
+      color-mix(in srgb, var(--accent) 34%, transparent),
+      transparent 74%
+    ),
+    var(--sidebar);
+}
+
+.guide-poster::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: -1;
+  background: repeating-radial-gradient(
+    ellipse at 68% 28%,
+    transparent 0 12px,
+    color-mix(in srgb, var(--accent) 22%, transparent) 13px,
+    transparent 14px
+  );
+  mask-image: radial-gradient(ellipse 32% 30% at 75% 20%, black, transparent);
+}
+
+.guide-poster .prime-logo {
+  width: 46px;
+  height: 46px;
+  color: var(--accent);
+}
+
+.guide-poster h2 {
+  margin: clamp(20px, 4vh, 40px) 0 14px;
+  font-size: clamp(24px, 2.25vw, 29px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+
+.guide-poster h2 span {
+  display: block;
+  color: var(--accent);
+}
+
+.guide-poster p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--secondary);
+  margin: 0 0 clamp(20px, 4vh, 36px);
+}
+
+.prime-guide button:is(.guide-cta, .guide-play) {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+  padding-inline: 16px;
+}
+
+.prime-guide button:is(.guide-cta, .guide-play):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--text));
+}
+
+.guide-poster .guide-cta,
+.guide-poster .guide-skip {
+  width: 100%;
+  min-height: 43px;
+}
+
+.guide-poster .guide-cta {
+  margin-top: auto;
+}
+
+.guide-cta small {
+  opacity: 0.8;
+  font-size: 12px;
+  padding-left: 10px;
+  border-left: 1px solid currentColor;
+}
+
+.guide-poster .guide-skip {
+  margin-top: 6px;
+  color: var(--secondary);
+}
+
+.guide-list h3 {
+  font-size: 14px;
+  margin: 0 0 13px;
+  padding-left: 10px;
+  color: var(--secondary);
+}
+
+.guide-list button {
+  display: grid;
+  grid-template-columns: 27px 1fr 18px;
+  text-align: left;
+  gap: 12px;
+  padding: clamp(12px, 2.2vh, 20px) 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.guide-list button + button {
+  border-top: 1px solid var(--border);
+}
+
+.guide-index {
+  font:
+    14px 'JetBrains Mono',
+    monospace;
+  color: var(--accent);
+}
+
+.guide-list small,
+.guide-list button > svg {
+  display: block;
+  color: var(--secondary);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.prime-guide.guide-expanded {
+  width: 100vw;
+  height: 100vh;
+  border: none;
+  border-radius: 0;
+}
+
+.guide-player {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 52px minmax(100px, 1fr) auto auto;
+}
+
+.guide-heading,
+.guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-heading {
+  padding: 0 58px 0 12px;
+  font-size: 14px;
+}
+
+.guide-heading button {
+  color: var(--secondary);
+}
+
+.guide-heading strong {
+  border-left: 1px solid var(--border);
+  padding-left: 16px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 550;
+}
+
+.guide-stage {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: #07080a;
+}
+
+.prime-guide button.guide-screen {
+  width: min(100cqw, 177.77778cqh);
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+  padding: 0;
+  display: block;
+}
+
+.guide-caption {
+  display: grid;
+  place-items: center;
+  padding: 12px 5% 4px;
+  font-size: clamp(16px, min(2vw, 2.55vh), 24px);
+  line-height: 1.4;
+  font-weight: 500;
+  min-height: calc(3lh + 16px);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.guide-toolbar {
+  padding: 0 20px 14px;
+}
+
+.prime-guide input[type='range'] {
+  display: block;
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  border: 0;
+  box-shadow: none;
+  width: 100%;
+  height: 22px;
+  background:
+    linear-gradient(var(--accent), var(--accent)) left center no-repeat,
+    linear-gradient(var(--muted), var(--muted)) left center / 100% 4px no-repeat;
+  background-position: left center, left center;
+  background-size: 0 4px, 100% 4px;
+}
+
+.prime-guide input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.guide-actions {
+  min-height: 40px;
+  margin-top: 4px;
+}
+
+.guide-actions .guide-clock {
+  color: var(--secondary);
+  margin-inline: 8px auto;
+  font-size: 12px;
+}
+
+.prime-guide button.guide-play {
+  border-radius: 50%;
+  padding: 10px;
+}
+
+.guide-finish {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+@media (max-height: 640px) {
+  .guide-player {
+    grid-template-rows: 44px minmax(90px, 1fr) auto auto;
+  }
+  .guide-toolbar {
+    padding-bottom: 6px;
+  }
+  .guide-actions {
+    margin-top: 0;
+  }
+  .guide-caption {
+    padding-top: 6px;
+    min-height: calc(3lh + 10px);
+  }
+  .prime-guide .guide-close {
+    top: 5px;
+  }
+  .guide-poster,
+  .guide-list {
+    padding-block: 18px;
+  }
+}
+
+@media (max-width: 700px) {
+  .guide-intro {
+    grid-template-columns: 1fr;
+  }
+  .guide-poster h2 {
+    margin-top: 12px;
+  }
+  .guide-actions {
+    gap: 2px;
+  }
+  .guide-toolbar {
+    padding-inline: 10px;
+  }
+}
