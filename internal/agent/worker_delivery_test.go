@@ -15,11 +15,22 @@ import (
 
 type deliveryModel struct {
 	finishStreamModel
+	userTexts    []string
 	prompts      []string
 	beforeFinish func()
 }
 
 func (m *deliveryModel) Stream(ctx context.Context, call fantasy.Call) (fantasy.StreamResponse, error) {
+	for _, entry := range call.Prompt {
+		if entry.Role != fantasy.MessageRoleUser {
+			continue
+		}
+		for _, part := range entry.Content {
+			if text, ok := part.(fantasy.TextPart); ok {
+				m.userTexts = append(m.userTexts, text.Text)
+			}
+		}
+	}
 	data, err := json.Marshal(call.Prompt)
 	if err != nil {
 		return nil, err
@@ -57,6 +68,7 @@ func TestWorkerDeliveryParentRetainsReportAfterNextTool(t *testing.T) {
 	_, err = parent.Run(t.Context(), SessionAgentCall{SessionID: session.ID, Prompt: "coordinate"})
 	require.NoError(t, err)
 	require.Len(t, model.prompts, 3)
+	require.NotContains(t, strings.Join(model.userTexts, "\n"), "build ready")
 	for _, prompt := range model.prompts[1:] {
 		require.Equal(t, 1, strings.Count(prompt, "build ready"))
 	}
@@ -118,6 +130,7 @@ func TestWorkerDeliveryBetweenStepsAndAtFinish(t *testing.T) {
 	status, output := job.snapshot()
 	require.Equal(t, "done", status, output)
 	require.Len(t, model.prompts, 4)
+	require.NotContains(t, strings.Join(model.userTexts, "\n"), "update")
 	for _, prompt := range model.prompts[1:] {
 		require.Equal(t, 1, strings.Count(prompt, "first update"))
 		require.Equal(t, 1, strings.Count(prompt, "second update"))

@@ -181,15 +181,20 @@ func TestWatchAutoBackgroundJob_WakesOnSilentHang(t *testing.T) {
 	bgShell, err := shell.GetBackgroundShellManager().Start(
 		context.Background(), t.TempDir(), nil, sleepThenCommand(20, "echo late"), "hung game test")
 	require.NoError(t, err)
+	stopped := make(chan struct{})
 	t.Cleanup(func() {
 		_ = shell.GetBackgroundShellManager().Kill(bgShell.ID)
+		<-stopped
 		shell.GetBackgroundShellManager().Remove(bgShell.ID)
 	})
 
 	wakes := make(chan wakeRecord, 4)
-	go watchAutoBackgroundJob(bgShell, "stall-session", func(sessionID, shellID, description, command string, exitCode int, output string) {
-		wakes <- wakeRecord{sessionID, shellID, description, command, exitCode, output}
-	})
+	go func() {
+		defer close(stopped)
+		watchAutoBackgroundJob(bgShell, "stall-session", func(sessionID, shellID, description, command string, exitCode int, output string) {
+			wakes <- wakeRecord{sessionID, shellID, description, command, exitCode, output}
+		})
+	}()
 
 	select {
 	case record := <-wakes:

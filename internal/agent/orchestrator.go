@@ -569,7 +569,7 @@ func sanitizeMessagesForModel(messages []fantasy.Message, producers []modelIdent
 	assistantIdx := 0
 
 	for _, msg := range messages {
-		if msg.Role != fantasy.MessageRoleAssistant {
+		if msg.Role != fantasy.MessageRoleAssistant || isInternalEventCall(msg) {
 			out = append(out, msg)
 			continue
 		}

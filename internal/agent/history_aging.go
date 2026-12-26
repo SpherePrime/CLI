@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/internal/skills"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
@@ -97,6 +98,9 @@ func ageToolHistory(ctx context.Context, scope string, store toolArtifactStore, 
 				}
 			case fantasy.ToolResultPart:
 				call := calls[p.ToolCallID]
+				if call.Name == message.InternalEventTool {
+					continue
+				}
 				if inlineDocumentedTool(call.Name) && !isSmartSearch(call.Name) && call.Name != readToolDocumentationName && call.Name != readToolResultName {
 					continue
 				}

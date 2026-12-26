@@ -715,6 +715,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	if call.inbox != nil && len(call.inbox.initial) > 0 && !call.HiddenUserMessage {
 		call.Prompt = call.inbox.initial[0]
 		call.inbox.initial = call.inbox.initial[1:]
+		call.HiddenUserMessage = call.inbox.resumed
 	}
 	earlySteering := call.steeringCalls
 	steeringCancelled := false
@@ -902,9 +903,9 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 			return nil, err
 		}
 	}
-	needsTitle := !hasUserTextMessage(msgs) || IsDefaultSessionTitle(currentSession.Title)
+	needsTitle := !call.HiddenUserMessage && (!hasUserTextMessage(msgs) || IsDefaultSessionTitle(currentSession.Title))
 
-	if len(currentSession.Todos) > 0 && !call.KeepTodos {
+	if len(currentSession.Todos) > 0 && !call.KeepTodos && !call.HiddenUserMessage {
 		currentSession.Todos = nil
 		if _, err := a.sessions.Save(ctx, currentSession); err != nil {
 			return nil, fmt.Errorf("failed to clear todos for new task: %w", err)
@@ -914,7 +915,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 	call.Attachments = a.materializeSessionAttachments(call.SessionID, call.Attachments)
 
 	// Add the user message to the session.
-	_, err = a.createUserMessage(ctx, call)
+	currentInput, err := a.createUserMessage(ctx, call)
 	if err != nil {
 		return nil, err
 	}
@@ -1103,9 +1104,14 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 		}
 	}
 
+	prompt := message.PromptWithTextAttachments(call.Prompt, call.Attachments)
+	if currentInput.IsInternalEvent() {
+		history = append(history, currentInput.ToAIMessage()...)
+		prompt = ""
+	}
 	var workerMessages []stepInsertion
 	result, err = agent.Stream(genCtx, fantasy.AgentStreamCall{
-		Prompt:            message.PromptWithTextAttachments(call.Prompt, call.Attachments),
+		Prompt:            prompt,
 		Files:             files,
 		Messages:          history,
 		Headers:           sessionHeaders(call.SessionID),
@@ -1154,7 +1160,7 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 					return callContext, prepared, createErr
 				}
 				parts := filterAIMessageParts(userMessage.ToAIMessage(), largeModel.CatwalkCfg.SupportsImages)
-				if queued.HiddenUserMessage && strings.HasPrefix(queued.Prompt, workerReportPrefix) {
+				if userMessage.IsInternalEvent() {
 					workerMessages = append(workerMessages, stepInsertion{position: len(options.Messages), messages: parts})
 				} else {
 					prepared.Messages = append(prepared.Messages, parts...)
@@ -1260,6 +1266,9 @@ func (a *sessionAgent) Run(ctx context.Context, call SessionAgentCall) (result *
 
 			if hasSteeringCall(steeringCalls) {
 				prepared.Messages = withSteeringInstruction(prepared.Messages)
+			}
+			if slices.ContainsFunc(prepared.Messages, isInternalEventCall) {
+				prepared.Messages = append([]fantasy.Message{fantasy.NewSystemMessage(eventAttributionPolicy)}, prepared.Messages...)
 			}
 			prepared.Messages = withTeamNote(prepared.Messages, call.TeamNote)
 			prepared.Messages = withGoalNote(prepared.Messages, call.GoalNote)
@@ -1869,7 +1878,7 @@ func (a *sessionAgent) preparePrompt(msgs []message.Message, supportsImages bool
 func (a *sessionAgent) prepareSessionPrompt(msgs []message.Message, supportsImages bool, opts preparePromptOptions, attachments ...message.Attachment) ([]fantasy.Message, []fantasy.FilePart) {
 	var history []fantasy.Message
 	if !a.isSubAgent && !opts.hasTodos && a.agent.ID != config.AgentDesigner {
-		history = append(history, fantasy.NewUserMessage(
+		history = append(history, fantasy.NewSystemMessage(
 			fmt.Sprintf(
 				"<system_reminder>%s</system_reminder>",
 				`Your todo list is currently empty. DO NOT mention this to the user because they are already aware. If you are working on tasks that would benefit from a todo list please use the todos tool to create one. If not, please feel free to ignore. Again do not mention this message to the user.`,
@@ -1877,7 +1886,7 @@ func (a *sessionAgent) prepareSessionPrompt(msgs []message.Message, supportsImag
 		))
 	}
 	if !a.isSubAgent && opts.compacted {
-		history = append(history, fantasy.NewUserMessage(
+		history = append(history, fantasy.NewSystemMessage(
 			fmt.Sprintf(
 				"<system_reminder>%s</system_reminder>",
 				`This session is being continued from a previous conversation that ran out of context. The conversation history before this point was compacted into the summary below. All system prompt instructions, workspace rules, and tool protocols remain in full effect. Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, and do not preface with "I'll continue" or similar. Continue working seamlessly without mentioning this reminder to the user.`,
@@ -1946,6 +1955,11 @@ func (a *sessionAgent) prepareSessionPrompt(msgs []message.Message, supportsImag
 		// Tool results are emitted right after their assistant message.
 		if m.Role == message.Tool {
 			continue
+		}
+		if a.isSubAgent && m.Role == message.User && strings.HasPrefix(m.Content().Text, teamMessagePrefix) {
+			text := m.Content()
+			text.Hidden = true
+			m.Parts = []message.ContentPart{text}
 		}
 		aiMsgs := filterAIMessageParts(m.ToAIMessage(), supportsImages)
 		history = append(history, aiMsgs...)
@@ -2179,7 +2193,7 @@ func (a *sessionAgent) getSessionMessages(ctx context.Context, session session.S
 		}
 		if summaryMsgIndex != -1 {
 			msgs = msgs[summaryMsgIndex:]
-			msgs[0].Role = message.User
+			msgs[0].Role = message.Assistant
 		}
 	}
 	filtered := make([]message.Message, 0, len(msgs))
@@ -2196,7 +2210,7 @@ func (a *sessionAgent) getSessionMessages(ctx context.Context, session session.S
 // text content (as opposed to only shell commands or other non-text parts).
 func hasUserTextMessage(msgs []message.Message) bool {
 	for _, msg := range msgs {
-		if msg.Role != message.User {
+		if msg.Role != message.User || msg.IsInternalEvent() {
 			continue
 		}
 		for _, part := range msg.Parts {
@@ -2896,6 +2910,7 @@ func buildSummaryPromptWithOptions(todos []session.Todo, compacted bool) string 
 	} else {
 		sb.WriteString("Summarize the conversation above for another agent to resume. Return only the required Markdown sections. Do not continue the task or call tools.")
 	}
+	sb.WriteString(" Preserve attribution: distinguish actual user instructions and approvals from agent findings, team messages and automated events.")
 	if len(todos) > 0 {
 		sb.WriteString("\n\n## Current Todo List\n\n")
 		for _, t := range todos {

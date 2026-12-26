@@ -599,10 +599,11 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		parent, err := env.sessions.Create(t.Context(), "parent")
 		require.NoError(t, err)
 
-		var bgShell *shell.BackgroundShell
+		var started atomic.Pointer[shell.BackgroundShell]
 		subAgent := newMockAgent("job-provider", 1024, func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
 			appendUserMsg(t, env.messages, call.SessionID, call.Prompt)
-			bgShell = startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			bgShell := startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			started.Store(bgShell)
 			appendAssistantToolCallMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName)
 			appendToolResultMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName, tools.BashResponseMetadata{
 				Background:     true,
@@ -623,13 +624,13 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		require.NoError(t, err)
 
 		require.Eventually(t, func() bool {
-			return bgShell != nil && c.hasActiveSubagentBackgroundJobs(job.sessionID)
+			return started.Load() != nil && c.hasActiveSubagentBackgroundJobs(job.sessionID)
 		}, 2*time.Second, 10*time.Millisecond)
 
 		statusBefore, _ := job.snapshot()
 		require.Equal(t, "running", statusBefore)
 
-		require.NoError(t, shell.GetBackgroundShellManager().Kill(bgShell.ID))
+		require.NoError(t, shell.GetBackgroundShellManager().Kill(started.Load().ID))
 		require.True(t, job.wait(t.Context(), 5*time.Second))
 		statusAfter, outputAfter := job.snapshot()
 		require.Equal(t, "done", statusAfter)
@@ -644,10 +645,11 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		parent, err := env.sessions.Create(t.Context(), "parent")
 		require.NoError(t, err)
 
-		var bgShell *shell.BackgroundShell
+		var started atomic.Pointer[shell.BackgroundShell]
 		subAgent := newMockAgent("job-provider", 1024, func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
 			appendUserMsg(t, env.messages, call.SessionID, call.Prompt)
-			bgShell = startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			bgShell := startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			started.Store(bgShell)
 			appendAssistantToolCallMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName)
 			appendToolResultMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName, tools.BashResponseMetadata{
 				Background:     true,
@@ -668,7 +670,7 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		require.NoError(t, err)
 
 		require.Eventually(t, func() bool {
-			return bgShell != nil && c.hasActiveSubagentBackgroundJobs(job.sessionID)
+			return started.Load() != nil && c.hasActiveSubagentBackgroundJobs(job.sessionID)
 		}, 2*time.Second, 10*time.Millisecond)
 
 		require.NoError(t, c.StopAgentWorker(t.Context(), parent.ID, job.id))
@@ -689,10 +691,11 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		parent, err := env.sessions.Create(t.Context(), "parent")
 		require.NoError(t, err)
 
-		var bgShell *shell.BackgroundShell
+		var started atomic.Pointer[shell.BackgroundShell]
 		subAgent := newMockAgent("job-provider", 1024, func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
 			appendUserMsg(t, env.messages, call.SessionID, call.Prompt)
-			bgShell = startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			bgShell := startSessionBgShell(t, call.SessionID, portableSleepCommand(10))
+			started.Store(bgShell)
 			appendAssistantToolCallMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName)
 			appendToolResultMsg(t, env.messages, call.SessionID, "tc-1", tools.BashToolName, tools.BashResponseMetadata{
 				Background:     true,
@@ -712,7 +715,7 @@ func TestExecuteWorker_FinishesWhenBackgroundShellKilledOrJobStopped(t *testing.
 		}, config.AgentTask)
 		require.NoError(t, err)
 		t.Cleanup(func() {
-			if bgShell != nil {
+			if bgShell := started.Load(); bgShell != nil {
 				_ = shell.GetBackgroundShellManager().Kill(bgShell.ID)
 			}
 		})

@@ -179,7 +179,9 @@ func (a *sessionAgent) estimateBaseContextTokens() int64 {
 
 func addMessageParts(msg message.Message, add func(string, int64)) {
 	textKey := ContextAssistant
-	if msg.Role == message.User {
+	if msg.IsInternalEvent() {
+		textKey = ContextToolResults
+	} else if msg.Role == message.User {
 		textKey = ContextUserMessages
 	}
 	for _, part := range msg.Parts {

@@ -160,9 +160,11 @@ func TestMCPCallCancelBoundsHungServerWait(t *testing.T) {
 	MCPBackgroundAfter = 5 * time.Second
 	mcpCancelGrace = 50 * time.Millisecond
 
+	started := make(chan struct{})
 	unblock := make(chan struct{})
 	t.Cleanup(func() { close(unblock) })
 	runMCPTool = func(_ context.Context, _ *config.ConfigStore, _, _, _, _, _ string) (mcp.ToolResult, error) {
+		close(started)
 		<-unblock
 		return mcp.ToolResult{}, nil
 	}
@@ -174,9 +176,13 @@ func TestMCPCallCancelBoundsHungServerWait(t *testing.T) {
 	}
 
 	ctx, cancel := context.WithCancel(context.WithValue(context.Background(), SessionIDContextKey, "hung-sess"))
+	defer cancel()
 	go func() {
-		time.Sleep(20 * time.Millisecond)
-		cancel()
+		select {
+		case <-started:
+			cancel()
+		case <-ctx.Done():
+		}
 	}()
 
 	start := time.Now()

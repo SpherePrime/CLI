@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
@@ -52,7 +53,7 @@ func projectToolMessages(ctx context.Context, scope string, store toolArtifactSt
 				continue
 			}
 			call := calls[result.ToolCallID]
-			if inlineDocumentedTool(call.Name) || isProtectedSkillView(call.Name, call.Input) {
+			if call.Name == message.InternalEventTool || inlineDocumentedTool(call.Name) || isProtectedSkillView(call.Name, call.Input) {
 				continue
 			}
 			project := func(raw string, outcome fantasy.ToolOutcome) string {

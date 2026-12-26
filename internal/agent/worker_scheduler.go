@@ -113,6 +113,7 @@ func (c *coordinator) executeWorker(job *agentJob, ctx context.Context) {
 			if !job.hasRun {
 				prompts = append([]string{params.Prompt}, prompts...)
 			}
+			params.inbox.resumed = job.hasRun
 			params.inbox.initial = prompts
 			params.Prompt = strings.Join(prompts, "\n\n")
 			job.pending = nil

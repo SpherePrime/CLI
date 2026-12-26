@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/SpherePrime/CLI/internal/message"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
@@ -82,14 +83,26 @@ func hasToolMessages(prompt fantasy.Prompt) bool {
 	return false
 }
 
-// sanitizeToolMessages rewrites every "tool" message as a user message with
-// the tool results as text. Assistant tool_calls and everything else are
-// kept verbatim.
+func isInternalEventCall(msg fantasy.Message) bool {
+	if msg.Role != fantasy.MessageRoleAssistant || len(msg.Content) != 1 {
+		return false
+	}
+	call, ok := fantasy.AsMessagePart[fantasy.ToolCallPart](msg.Content[0])
+	return ok && call.ToolName == message.InternalEventTool
+}
+
 func sanitizeToolMessages(prompt fantasy.Prompt) fantasy.Prompt {
 	out := make(fantasy.Prompt, 0, len(prompt))
 	for _, msg := range prompt {
 		if msg.Role != fantasy.MessageRoleTool {
 			out = append(out, msg)
+			continue
+		}
+		if len(out) > 0 && isInternalEventCall(out[len(out)-1]) {
+			out[len(out)-1] = fantasy.Message{
+				Role:    fantasy.MessageRoleAssistant,
+				Content: toolResultAsTextPart(msg),
+			}
 			continue
 		}
 		out = append(out, fantasy.Message{
