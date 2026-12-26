@@ -13,6 +13,14 @@ it('plays through the extended course and holds a closing frame after the final 
   )
 })
 
+it('opens account settings directly after the skills lesson in either language', () => {
+  for (const english of [false, true]) {
+    const chapters = lessons(english)
+    expect(chapters.at(-2)?.steps.some(step => step.target === 'extraSkillOpen')).toBe(true)
+    expect(chapters.at(-1)?.steps[0].target).toBe('profile')
+  }
+})
+
 it('keeps saved playback positions valid when switching languages', () => {
   const ru = lessons(false)
   const en = lessons(true)

@@ -308,61 +308,6 @@ const chapters: Chapter[] = [
         'Add folder registers directories with SKILL.md files.'
       ]
     ]
-  ],
-  [
-    'Голос и интерфейс',
-    'Voice and interface',
-    [
-      ['extraPluginTab', 2, 'Откройте «Плагины».', 'Open Plugins.'],
-      [
-        'extraPluginEnable',
-        3,
-        'Включите плагин для локальной диктовки.',
-        'Enable the local dictation plugin.'
-      ],
-      [
-        'extraDictate',
-        3,
-        'Микрофон вводит надиктованный текст в чат.',
-        'The microphone transcribes speech into the chat.'
-      ],
-      ['extraPreferences', 2, 'Откройте настройки.', 'Open Settings.'],
-      ['extraVoiceTab', 2, 'Выберите «Голос и речь».', 'Select Voice and speech.'],
-      ['extraVoiceLanguage', 2, 'Выберите язык устной речи.', 'Choose the language you speak.'],
-      [
-        'extraVoiceChoice',
-        3,
-        'Посмотрите доступные голоса для ответов.',
-        'Review the voices available for spoken replies.'
-      ],
-      [
-        'extraVoiceListen',
-        3,
-        'Здесь можно прослушать образец голоса.',
-        'Preview the selected voice here.'
-      ],
-      [
-        'extraUiLanguage',
-        3,
-        'В разделе «Интерфейс» откройте список языков.',
-        'Open the language list under Interface.'
-      ],
-      ['extraUiTheme', 3, 'Синхронизируйте тему с системой.', 'Match your system theme.'],
-      ['extraKeysTab', 2, 'Откройте горячие клавиши.', 'Open keyboard shortcuts.'],
-      [
-        'extraKeyChange',
-        3,
-        'Нажмите на сочетание и введите новое. Esc — отмена.',
-        'Click a shortcut, then press new keys. Esc cancels.'
-      ],
-      ['extraAboutTab', 2, 'Откройте «О приложении».', 'Open About.'],
-      [
-        'extraUpdateCheck',
-        3,
-        'Здесь можно проверить обновления Prime Desktop.',
-        'Check for Prime Desktop updates here.'
-      ]
-    ]
   ]
 ]
 

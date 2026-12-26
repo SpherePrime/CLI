@@ -145,9 +145,11 @@ dialog.prime-guide {
 
 .guide-start {
   display: flex;
-  gap: 12px;
+  gap: 6px;
   align-items: center;
   flex-wrap: wrap;
+  width: fit-content;
+  padding-right: 4px;
 }
 
 .prime-guide button:is(.guide-cta, .guide-play) {
@@ -171,6 +173,13 @@ dialog.prime-guide {
   font-size: 12px;
   padding-left: 10px;
   border-left: 1px solid currentColor;
+}
+
+.guide-poster .guide-restart {
+  background: var(--surface);
+  border-radius: 24px;
+  min-height: 42px;
+  padding-inline: 12px;
 }
 
 .guide-poster .guide-skip {
@@ -242,12 +251,18 @@ dialog.prime-guide {
 }
 
 .guide-heading button {
+  flex-shrink: 0;
   color: var(--secondary);
 }
 
+.guide-heading .guide-back {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  padding-inline: 12px;
+}
+
 .guide-heading strong {
-  border-left: 1px solid var(--border);
-  padding-left: 16px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

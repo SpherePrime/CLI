@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {
   CheckCircle2,
+  ChevronLeft,
   ChevronRight,
   ListVideo,
   Maximize,
@@ -51,9 +52,12 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   const playLabel = playing ? t('Pause', 'Пауза') : t('Play', 'Воспроизвести')
   const sizeLabel = expanded ? t('Restore', 'Свернуть') : t('Expand', 'Развернуть')
   const chaptersLabel = t('Chapters', 'Главы')
+  const previousChapter = t('Previous chapter', 'Предыдущая глава')
+  const nextChapter = t('Next chapter', 'Следующая глава')
   const previous = t('Previous step', 'Предыдущий шаг')
   const next = t('Next step', 'Следующий шаг')
   const close = t('Close', 'Закрыть')
+  const showNextChapter = player.chapter !== null && player.chapter + 1 < timeline.chapters.length
   const replay = t('Replay', 'Повторить')
 
   useLayoutEffect(() => {
@@ -67,13 +71,24 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
   }, [overview, ended])
 
   function openChapters() {
-    player.pause()
+    player.returnToCourse()
+    setExpanded(false)
     setOverview(true)
   }
 
   function openChapter(index: number) {
     player.play(index, timeline.chapters[index].start)
     setOverview(false)
+  }
+
+  function playCourse(position: number) {
+    player.play(null, position)
+    setOverview(false)
+  }
+
+  function changeChapter(index: number) {
+    if (player.chapter === null) playCourse(timeline.chapters[index].start)
+    else openChapter(index)
   }
 
   function keyDown(event: KeyboardEvent<HTMLDialogElement>) {
@@ -106,8 +121,8 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
       onKeyDown={keyDown}
       onCancel={(event) => {
         event.preventDefault()
-        if (!overview && expanded) setExpanded(false)
-        else onClose()
+        if (overview) onClose()
+        else openChapters()
       }}
     >
       <button className="guide-close" onClick={onClose} aria-label={close} title={close}>
@@ -135,15 +150,18 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
               <button
                 ref={primary}
                 className="guide-cta"
-                onClick={() => {
-                  player.play(null, resume ? time : 0)
-                  setOverview(false)
-                }}
+                onClick={() => playCourse(resume ? time : 0)}
               >
                 <Play size={16} fill="currentColor" />
                 {resume ? t('Continue tour', 'Продолжить') : t('Watch all', 'Смотреть всё')}
                 <small>{clock(timeline.duration - (resume ? time : 0))}</small>
               </button>
+              {resume && (
+                <button className="guide-restart" onClick={() => playCourse(0)}>
+                  <RotateCcw size={16} />
+                  {t('Start over', 'С начала')}
+                </button>
+              )}
               <button className="guide-skip" onClick={onClose}>
                 {t('Skip', 'Пропустить')}
               </button>
@@ -170,11 +188,29 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
       ) : (
         <div className="guide-player">
           <div className="guide-heading">
-            <button onClick={openChapters}>
+            <button className="guide-back" onClick={openChapters} title={`${chaptersLabel} (Esc)`}>
               <ListVideo size={18} />
               {chaptersLabel}
             </button>
+            <button
+              aria-label={previousChapter}
+              title={previousChapter}
+              disabled={frame.step.chapter === 0}
+              onClick={() => changeChapter(frame.step.chapter - 1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
             <strong>{chapter.title}</strong>
+            {!(ended && showNextChapter) && (
+              <button
+                aria-label={nextChapter}
+                title={nextChapter}
+                disabled={frame.step.chapter === timeline.chapters.length - 1}
+                onClick={() => changeChapter(frame.step.chapter + 1)}
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
             <span className="guide-step">
               {t('Step', 'Шаг')} {stepIndex - chapterStart + 1} / {stepCount}
             </span>
@@ -217,15 +253,29 @@ function GuideDialog({ onClose, storageKey, english }: GuideProps) {
                   <RotateCcw size={16} />
                   {replay}
                 </button>
-                {player.chapter !== null && player.chapter + 1 < timeline.chapters.length && (
-                  <button onClick={() => openChapter(frame.step.chapter + 1)}>
-                    {t('Next chapter', 'Следующая глава')}
+                {showNextChapter && (
+                  <button
+                    ref={primary}
+                    className="guide-cta"
+                    onClick={() => openChapter(frame.step.chapter + 1)}
+                  >
+                    {nextChapter}
                     <ChevronRight size={16} />
                   </button>
                 )}
-                <button ref={primary} className="guide-cta" onClick={onClose}>
-                  {t('Finish', 'Завершить')}
-                </button>
+                {player.chapter === null ? (
+                  <button ref={primary} className="guide-cta" onClick={onClose}>
+                    {t('Finish', 'Завершить')}
+                  </button>
+                ) : (
+                  <button
+                    ref={showNextChapter ? undefined : primary}
+                    className={showNextChapter ? undefined : 'guide-cta'}
+                    onClick={openChapters}
+                  >
+                    {t('Back to chapters', 'К списку глав')}
+                  </button>
+                )}
               </div>
             ) : (
               <div className="guide-actions">

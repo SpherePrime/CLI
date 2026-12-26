@@ -14,6 +14,7 @@ function load(key: string, timeline: Timeline) {
   }
   return {
     time,
+    courseTime: time,
     watched: timeline.chapters.map(({ duration }, index) => {
       const seconds = Array.isArray(watched) && watched[index]
       return typeof seconds === 'number' && seconds > 0 && seconds <= duration ? seconds : 0
@@ -24,6 +25,7 @@ function load(key: string, timeline: Timeline) {
 export function usePlayback(key: string, timeline: Timeline) {
   const [record] = useState(() => load(key, timeline))
   const [time, setTime] = useState(record.time)
+  const [seekId, setSeekId] = useState(0)
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
   const [chapter, setChapter] = useState<number | null>(null)
@@ -34,17 +36,29 @@ export function usePlayback(key: string, timeline: Timeline) {
   const frame = frameAt(timeline, time, end)
   const savedSecond = useRef(Math.floor(time))
 
+  function moveTo(position: number, index: number | null) {
+    record.time = position
+    if (index === null) record.courseTime = position
+    setTime(position)
+  }
+
   function seek(position: number) {
-    record.time = Math.max(start, Math.min(end, position))
-    setTime(record.time)
+    setSeekId((id) => id + 1)
+    moveTo(Math.max(start, Math.min(end, position)), chapter)
     if (record.time === end) setPlaying(false)
   }
 
   function play(index: number | null, position: number) {
+    setSeekId((id) => id + 1)
     setChapter(index)
-    record.time = position
-    setTime(position)
+    moveTo(position, index)
     setPlaying(true)
+  }
+
+  function returnToCourse() {
+    setPlaying(false)
+    setChapter(null)
+    moveTo(record.courseTime, null)
   }
 
   function toggle() {
@@ -55,7 +69,7 @@ export function usePlayback(key: string, timeline: Timeline) {
   useLayoutEffect(() => {
     function save() {
       try {
-        localStorage.setItem(`${key}.progress`, String(record.time))
+        localStorage.setItem(`${key}.progress`, String(record.courseTime))
         localStorage.setItem(`${key}.watched`, JSON.stringify(record.watched))
       } catch (error) {
         console.warn('Cannot save guide progress', error)
@@ -74,8 +88,7 @@ export function usePlayback(key: string, timeline: Timeline) {
       const next = advance(from, Math.max(0, Math.min(now - last, 250)), speed, end)
       last = now
       trackWatch(timeline, record.watched, from, next)
-      record.time = next
-      setTime(next)
+      moveTo(next, chapter)
       if (Math.floor(next) !== savedSecond.current) {
         savedSecond.current = Math.floor(next)
         save()
@@ -90,7 +103,7 @@ export function usePlayback(key: string, timeline: Timeline) {
       document.removeEventListener('visibilitychange', pauseWhenHidden)
       save()
     }
-  }, [key, record, timeline, end, speed, playing])
+  }, [key, record, timeline, chapter, end, speed, playing])
 
   return {
     time,
@@ -103,9 +116,10 @@ export function usePlayback(key: string, timeline: Timeline) {
     speed,
     setSpeed,
     toggle,
+    seekId,
     seek,
     play,
-    pause: () => setPlaying(false),
+    returnToCourse,
     watched: record.watched
   }
 }

@@ -39,11 +39,6 @@ import extraPersonal from './frames/extraPersonal.webp'
 import extraPickProject from './frames/extraPickProject.webp'
 import extraPickedProject from './frames/extraPickedProject.webp'
 import extraSettings from './frames/extraSettings.webp'
-import extraLanguages from './frames/extraLanguages.webp'
-import extraTheme from './frames/extraTheme.webp'
-import extraKeys from './frames/extraKeys.webp'
-import extraKeyRecord from './frames/extraKeyRecord.webp'
-import extraAbout from './frames/extraAbout.webp'
 import extraProviders from './frames/extraProviders.webp'
 import extraConnection from './frames/extraConnection.webp'
 import extraProviderTypes from './frames/extraProviderTypes.webp'
@@ -56,11 +51,6 @@ import extraServerUser from './frames/extraServerUser.webp'
 import extraServerPath from './frames/extraServerPath.webp'
 import extraServerOptions from './frames/extraServerOptions.webp'
 import extraRemoteProject from './frames/extraRemoteProject.webp'
-import extraPlugins from './frames/extraPlugins.webp'
-import extraPluginActive from './frames/extraPluginActive.webp'
-import extraSpeech from './frames/extraSpeech.webp'
-import extraVoiceLanguages from './frames/extraVoiceLanguages.webp'
-import extraVoiceChoices from './frames/extraVoiceChoices.webp'
 
 export const extraFrames: Record<string, { src: string; x: number; y: number }> = {
   extraAppLink: { src: extraApps, x: 83.472, y: 33.181 },
@@ -80,8 +70,6 @@ export const extraFrames: Record<string, { src: string; x: number; y: number }> 
   extraRemoteOpen: { src: extraProjects, x: 20.799, y: 9.691 },
   extraDockOpen: { src: extraProjects, x: 2.222, y: 78.272 },
   extraPreferences: { src: extraProjects, x: 2.222, y: 95.309 },
-  extraDictate: { src: extraProjects, x: 86.875, y: 92.469 },
-  extraPluginTab: { src: extraProjects, x: 2.222, y: 83.951 },
   extraNewThread: { src: extraNewThread, x: 58.125, y: 86.105 },
   extraFilteredThread: { src: extraFiltered, x: 13.438, y: 31.111 },
   extraThreadOpened: { src: extraThreadOpened, x: 13.438, y: 31.111 },
@@ -129,19 +117,9 @@ export const extraFrames: Record<string, { src: string; x: number; y: number }> 
   extraPersonalProject: { src: extraPersonal, x: 33.665, y: 92.469 },
   extraPickProject: { src: extraPickProject, x: 38.819, y: 64.691 },
   extraPickedProject: { src: extraPickedProject, x: 33.665, y: 92.469 },
-  extraUiTheme: { src: extraSettings, x: 70.994, y: 55.079 },
-  extraUiLanguage: { src: extraSettings, x: 52.708, y: 35.203 },
-  extraKeysTab: { src: extraSettings, x: 13.646, y: 30.494 },
   extraProviderTab: { src: extraSettings, x: 13.646, y: 36.296 },
-  extraVoiceTab: { src: extraSettings, x: 13.646, y: 47.901 },
   extraToolsTab: { src: extraSettings, x: 13.646, y: 59.506 },
   extraSkillsTab: { src: extraSettings, x: 13.646, y: 71.111 },
-  extraAboutTab: { src: extraSettings, x: 13.646, y: 82.716 },
-  extraUiOptions: { src: extraLanguages, x: 52.708, y: 42.099 },
-  extraThemeChanged: { src: extraTheme, x: 70.994, y: 55.079 },
-  extraKeyChange: { src: extraKeys, x: 73.472, y: 36.975 },
-  extraKeyRecord: { src: extraKeyRecord, x: 68.874, y: 36.975 },
-  extraUpdateCheck: { src: extraAbout, x: 31.113, y: 59.03 },
   extraProviderAdd: { src: extraProviders, x: 74.543, y: 20.494 },
   extraProviderType: { src: extraConnection, x: 52.708, y: 24.709 },
   extraProviderAddress: { src: extraConnection, x: 52.708, y: 44.709 },
@@ -157,11 +135,4 @@ export const extraFrames: Record<string, { src: string; x: number; y: number }> 
   extraSshMethod: { src: extraServerPath, x: 50, y: 75.363 },
   extraSshOptions: { src: extraServerOptions, x: 50, y: 59.383 },
   extraRemoteProject: { src: extraRemoteProject, x: 58.125, y: 86.105 },
-  extraPluginEnable: { src: extraPlugins, x: 63.859, y: 56.74 },
-  extraPluginActive: { src: extraPluginActive, x: 63.628, y: 56.74 },
-  extraVoiceLanguage: { src: extraSpeech, x: 52.708, y: 30.299 },
-  extraVoiceChoice: { src: extraSpeech, x: 52.708, y: 56.383 },
-  extraVoiceListen: { src: extraSpeech, x: 28.575, y: 80.457 },
-  extraVoiceLanguages: { src: extraVoiceLanguages, x: 52.708, y: 46.173 },
-  extraVoiceChoices: { src: extraVoiceChoices, x: 52.708, y: 58.642 }
 }
