@@ -19,7 +19,7 @@ use std::{
 };
 use tauri::{AppHandle, Manager};
 
-const LEGACY_INSTRUCTIONS: &str = "Use desktop_capabilities to discover project-bound terminal, app launch, working context, GitHub and SSH tools. Do not supply workspace IDs or roots. Use terminal_create for new agent-owned terminals; existing user-owned terminals require explicit user handover. Use the Prime built-in browser for page automation. browser_tabs returns stable tab IDs. Each chat has its own tabs: page tools without tabId use this chat's tab, created in the background, and never touch the user's tabs or other chats. browser_new_tab opens in the background. browser_select_tab sets this chat's default tab. Use browser_snapshot references for clicking and typing. Verify websites and web apps only in the built-in browser with browser_* tools, never with app_* tools. After creating or changing a native desktop GUI application, verify it yourself with app_launch, app_find and app_* actions (each action returns interface changes as text, no vision needed), app_audit for layout problems and app_check for every verified behaviour, then app_close.";
+const LEGACY_INSTRUCTIONS: &str = "Use desktop_capabilities to discover project-bound terminal, app launch, working context and GitHub tools. SSH tools work without a project using profileId. Do not supply workspace IDs or roots. Use terminal_create for new agent-owned terminals; existing user-owned terminals require explicit user handover. Use the Prime built-in browser for page automation. browser_tabs returns stable tab IDs. Each chat has its own tabs: page tools without tabId use this chat's tab, created in the background, and never touch the user's tabs or other chats. browser_new_tab opens in the background. browser_select_tab sets this chat's default tab. Use browser_snapshot references for clicking and typing. Verify websites and web apps only in the built-in browser with browser_* tools, never with app_* tools. After creating or changing a native desktop GUI application, verify it yourself with app_launch, app_find and app_* actions (each action returns interface changes as text, no vision needed), app_audit for layout problems and app_check for every verified behaviour, then app_close.";
 const MAX_BODY: usize = 1024 * 1024;
 const MAX_HEADERS: usize = 16 * 1024;
 const MAX_CONNECTIONS: usize = 64;
@@ -199,6 +199,16 @@ fn cancel_call(workspace: Option<&str>, message: &Value) -> bool {
     true
 }
 
+fn available_tools(workspace: Option<&str>, area: Option<&Area>) -> Vec<Value> {
+    let mut definitions = tools::definitions();
+    if workspace.is_some() {
+        definitions.extend(workbench::definitions());
+    } else {
+        definitions.extend(crate::remote::tools::definitions());
+    }
+    areas::filter(area, definitions)
+}
+
 fn handle(
     app: &AppHandle,
     state: &BrowserState,
@@ -224,18 +234,18 @@ fn handle(
         ),
         "ping" => reply(id, json!({})),
         "tools/list" => {
-            let mut definitions = tools::definitions();
-            if workspace.is_some() {
-                definitions.extend(workbench::definitions());
-            }
-            let definitions = areas::filter(area, definitions);
+            let definitions = available_tools(workspace, area);
             reply(id, json!({"tools":definitions}))
         }
         "tools/call" => {
             let params = &message["params"];
             let name = params["name"].as_str().unwrap_or("");
             if area.is_some_and(|area| !areas::contains(area, name)) {
-                return Some(fail(id, -32602, "Tool does not belong to this desktop MCP area"));
+                return Some(fail(
+                    id,
+                    -32602,
+                    "Tool does not belong to this desktop MCP area",
+                ));
             }
             let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
             let session_id = params["_meta"]["prime/sessionId"]
@@ -248,11 +258,14 @@ fn handle(
                 if let Ok(mut calls) = in_flight().lock() {
                     calls.insert(key.clone(), cancel.clone());
                 }
-                let result = tools::run(app, state, session_id.as_deref(), name, &arguments, &cancel);
+                let result =
+                    tools::run(app, state, session_id.as_deref(), name, &arguments, &cancel);
                 if let Ok(mut calls) = in_flight().lock() {
                     calls.remove(&key);
                 }
                 result
+            } else if name.starts_with("ssh_") {
+                workbench::run_ssh(app, workspace, name, &arguments)
             } else if let Some(workspace_id) = workspace {
                 let context = WorkbenchContext {
                     workspace_id: workspace_id.to_owned(),
@@ -512,6 +525,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ssh_without_project_binding() {
+        let tools = available_tools(None, None);
+        for name in ["ssh_profiles", "ssh_connect", "ssh_exec", "ssh_read_file"] {
+            assert!(tools.iter().any(|tool| tool["name"] == name), "{name}");
+        }
+        assert!(!tools.iter().any(|tool| tool["name"] == "terminal_create"));
+    }
+
+    #[test]
     fn cancellation_reaches_only_the_matching_call() {
         let flag = Arc::new(AtomicBool::new(false));
         let other = Arc::new(AtomicBool::new(false));
@@ -589,7 +611,8 @@ mod tests {
         let limiter = ConnectionLimiter::new(1);
         let first = limiter.acquire(Duration::from_millis(50)).unwrap();
         let waiter_limiter = limiter.clone();
-        let handle = thread::spawn(move || waiter_limiter.acquire(Duration::from_millis(500)).is_some());
+        let handle =
+            thread::spawn(move || waiter_limiter.acquire(Duration::from_millis(500)).is_some());
         thread::sleep(Duration::from_millis(20));
         drop(first);
         assert!(handle.join().unwrap());

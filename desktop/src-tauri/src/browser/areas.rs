@@ -30,7 +30,7 @@ pub const AREAS: &[Area] = &[
     Area {
         name: "ssh",
         prefixes: &["ssh_"],
-        summary: "Saved SSH connections: remote commands, files, search, uploads, downloads and port forwards.",
+        summary: "Saved SSH connections work without a project. Use profileId and absolute server paths starting at / within the SSH user's permissions. Remote commands, files, search, uploads, downloads and port forwards.",
     },
     Area {
         name: "windows",

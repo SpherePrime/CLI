@@ -200,6 +200,31 @@ fn empty_context() -> Value {
     json!({"enabled":false,"goal":"","constraints":"","criteria":"","sources":[]})
 }
 
+pub fn run_ssh(
+    app: &AppHandle,
+    workspace: Option<&str>,
+    name: &str,
+    args: &Value,
+) -> Result<Value, String> {
+    validate(name, args)?;
+    let mut result =
+        crate::remote::tools::run(app, workspace, name, args).map_err(|error| error.message)?;
+    if let Some(image) = result["image"].as_str().map(str::to_owned) {
+        let (mime, data) = image
+            .strip_prefix("data:")
+            .and_then(|image| image.split_once(";base64,"))
+            .filter(|(mime, _)| mime.starts_with("image/"))
+            .ok_or("Invalid SSH image result")?;
+        if let Some(object) = result.as_object_mut() {
+            object.remove("image");
+        }
+        return Ok(
+            json!([{"type":"text","text":result.to_string()},{"type":"image","mimeType":mime,"data":data}]),
+        );
+    }
+    Ok(super::evaluate::text(result.to_string()))
+}
+
 pub fn run(
     app: &AppHandle,
     context: &WorkbenchContext,
@@ -282,24 +307,6 @@ pub fn run(
             .map(Value::Object)
             .unwrap_or_else(empty_context),
         "context_update" => context_update(app, context, &root, key, remote, args)?,
-        name if name.starts_with("ssh_") => {
-            let mut result = crate::remote::tools::run(app, &context.workspace_id, name, args)
-                .map_err(|error| error.message)?;
-            if let Some(image) = result["image"].as_str().map(str::to_owned) {
-                let (mime, data) = image
-                    .strip_prefix("data:")
-                    .and_then(|image| image.split_once(";base64,"))
-                    .filter(|(mime, _)| mime.starts_with("image/"))
-                    .ok_or("Invalid SSH image result")?;
-                if let Some(object) = result.as_object_mut() {
-                    object.remove("image");
-                }
-                return Ok(
-                    json!([{"type":"text","text":result.to_string()},{"type":"image","mimeType":mime,"data":data}]),
-                );
-            }
-            result
-        }
         name if name.starts_with("launch_") => {
             if remote {
                 return Err("Remote launch tools require the SSH launch adapter; local execution is not allowed".to_owned());
@@ -309,7 +316,9 @@ pub fn run(
         name if name.starts_with("window_") => {
             return crate::computer::tools::run(app, context, name, args)
         }
-        name if name.starts_with("app_") => return crate::appui::tools::run(app, context, name, args),
+        name if name.starts_with("app_") => {
+            return crate::appui::tools::run(app, context, name, args)
+        }
         _ => return Err(format!("Unknown project tool: {name}")),
     };
     Ok(super::evaluate::text(result.to_string()))

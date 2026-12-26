@@ -150,7 +150,9 @@ export function RemotePanel({ api, subscribe, onError, onOpenProject, chooseKey 
         <EmptyState
           icon={Cable}
           title={t('Подключите первый сервер')}
-          text={t('Укажите адрес и папку проекта. Отпечаток сервера проверяется перед входом.')}
+          text={t(
+            'Укажите адрес сервера и имя пользователя. Отпечаток сервера проверяется перед входом.'
+          )}
           action={{
             label: t('Добавить сервер'),
             icon: Plus,
@@ -179,9 +181,6 @@ export function RemotePanel({ api, subscribe, onError, onOpenProject, chooseKey 
                   <Circle size={7} fill="currentColor" />
                   {t(statusLabel(profile.status))}
                 </span>
-              </div>
-              <div className="remote-root" title={profile.root}>
-                {profile.root}
               </div>
               {profile.error && (
                 <p role="alert" className="remote-error">

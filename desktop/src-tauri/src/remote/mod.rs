@@ -40,7 +40,7 @@ pub fn workspace_directory(
             profile.host,
             profile.port,
             profile.user,
-            profile.root
+            profile.workspace_identity_root()
         ]))?)
     );
     let directory = state
@@ -72,7 +72,7 @@ pub fn workspace_directory(
 
 pub fn workspace_key(profile: &Profile) -> String {
     let root = profile
-        .root
+        .workspace_identity_root()
         .split('/')
         .map(|part| url::form_urlencoded::byte_serialize(part.as_bytes()).collect::<String>())
         .collect::<Vec<_>>()
@@ -262,10 +262,7 @@ impl RemoteManager {
         if saved["version"].as_u64() != Some(1) {
             return Err(HostError::new("REMOTE_STORE", "remote.corrupt"));
         }
-        let profiles = saved["profiles"]
-            .as_array()
-            .cloned()
-            .unwrap_or_default();
+        let profiles = saved["profiles"].as_array().cloned().unwrap_or_default();
         let hosts: HashMap<String, String> = saved["hosts"]
             .as_object()
             .map(|hosts| {
@@ -291,11 +288,15 @@ impl RemoteManager {
                 skipped += 1;
                 continue;
             };
-            let Ok(profile) = profile.validate() else {
+            let Ok(profile) = profile.server_profile() else {
                 skipped += 1;
                 continue;
             };
-            if next.profiles.iter().any(|existing| existing.id == profile.id) {
+            if next
+                .profiles
+                .iter()
+                .any(|existing| existing.id == profile.id)
+            {
                 skipped += 1;
                 continue;
             }
@@ -333,7 +334,10 @@ impl RemoteManager {
                 .cloned()
         };
         let Some(profile) = profile else {
-            return Err(HostError::new("MIGRATION_PROFILE", "Legacy profile is missing"));
+            return Err(HostError::new(
+                "MIGRATION_PROFILE",
+                "Legacy profile is missing",
+            ));
         };
         if profile.legacy_binding() != expected_binding {
             return Err(HostError::new(
@@ -365,6 +369,7 @@ impl RemoteManager {
                 .iter()
                 .map(|profile| {
                     let mut value = serde_json::to_value(profile).unwrap();
+                    value.as_object_mut().unwrap().remove("legacyWorkspaceRoot");
                     let status = state.statuses.get(&profile.id).cloned().unwrap_or_else(|| {
                         ConnectionStatus {
                             status: "disconnected".into(),
@@ -536,8 +541,10 @@ impl RemoteManager {
         match request["action"].as_str().unwrap_or("") {
             "list" => return Ok(self.snapshot()),
             "save" => {
-                let profile =
-                    serde_json::from_value::<Profile>(request["input"].clone())?.validate()?;
+                let mut profile = serde_json::from_value::<Profile>(request["input"].clone())?;
+                profile.root = "/".to_owned();
+                profile.legacy_workspace_root = None;
+                let mut profile = profile.validate()?;
                 self.disconnect(&profile.id)?;
                 let mut state = self.inner.lock().unwrap();
                 let mut next = state.store.value.clone();
@@ -549,6 +556,7 @@ impl RemoteManager {
                     if existing.credential_id() != profile.credential_id() {
                         vault::remove(existing)?;
                     }
+                    profile.legacy_workspace_root = existing.legacy_workspace_root.clone();
                     *existing = profile;
                 } else {
                     next.profiles.push(profile);
@@ -666,7 +674,8 @@ impl RemoteManager {
             }
             let pin_fp = verified_fp.filter(|fp| trusted.as_deref() != Some(fp.as_str()));
             Ok(Ok((connection, pin_fp)))
-        })();
+        })(
+        );
         let mut state = self.inner.lock().unwrap();
         state.pending.remove(id);
         if state.generations.get(id) != Some(&generation) {
@@ -816,6 +825,16 @@ mod tests {
     use super::*;
 
     #[test]
+    fn ssh_without_project_folder() {
+        let input = json!({
+            "name":"Osnova", "host":"localhost", "port":22,
+            "user":"fixture", "auth":"agent", "runtime":"bundled"
+        });
+        let profile: Profile = serde_json::from_value(input).unwrap();
+        assert_eq!(profile.validate().unwrap().root, "/");
+    }
+
+    #[test]
     fn profile_validation_and_store_round_trip() {
         let directory = tempfile::tempdir().unwrap();
         let profile=serde_json::from_value::<Profile>(json!({"name":"Fixture","host":"localhost","port":22,"user":"fixture","root":"/project/./nested/","auth":"agent","runtime":"bundled"})).unwrap().validate().unwrap();
@@ -826,6 +845,15 @@ mod tests {
         store.persist(next).unwrap();
         let restored = Store::load(directory.path()).unwrap();
         assert_eq!(restored.value.profiles[0].id, profile.id);
+        assert_eq!(restored.value.profiles[0].root, "/");
+        assert_eq!(
+            workspace_key(&restored.value.profiles[0]),
+            workspace_key(&profile)
+        );
+        assert_eq!(
+            restored.value.profiles[0].credential_id(),
+            profile.credential_id()
+        );
         let mut invalid = profile;
         invalid.root = "/project/../outside".into();
         assert!(invalid.validate().is_err());
@@ -954,7 +982,11 @@ mod tests {
         assert_eq!(skipped, 0);
         let reloaded = Store::load(directory.path()).unwrap();
         assert_eq!(
-            reloaded.value.hosts.get("[prod.example.com]:22").map(String::as_str),
+            reloaded
+                .value
+                .hosts
+                .get("[prod.example.com]:22")
+                .map(String::as_str),
             Some(fingerprint.as_str())
         );
     }
@@ -1010,7 +1042,10 @@ mod tests {
 
         assert_eq!(manager.resolve_profile_id(&first.id).unwrap(), first.id);
         assert_eq!(manager.resolve_profile_id("Staging Box").unwrap(), first.id);
-        assert_eq!(manager.resolve_profile_id("  staging box  ").unwrap(), first.id);
+        assert_eq!(
+            manager.resolve_profile_id("  staging box  ").unwrap(),
+            first.id
+        );
         assert_eq!(manager.resolve_profile_id(&dup_a.id).unwrap(), dup_a.id);
 
         let ambiguous = manager.resolve_profile_id("Worker").unwrap_err();

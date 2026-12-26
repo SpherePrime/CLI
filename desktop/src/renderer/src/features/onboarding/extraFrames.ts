@@ -48,7 +48,6 @@ import extraSsh from './frames/extraSsh.webp'
 import extraServer from './frames/extraServer.webp'
 import extraServerHost from './frames/extraServerHost.webp'
 import extraServerUser from './frames/extraServerUser.webp'
-import extraServerPath from './frames/extraServerPath.webp'
 import extraServerOptions from './frames/extraServerOptions.webp'
 import extraRemoteProject from './frames/extraRemoteProject.webp'
 
@@ -127,12 +126,11 @@ export const extraFrames: Record<string, { src: string; x: number; y: number }> 
   extraProviderFormat: { src: extraProviderFields, x: 52.708, y: 54.709 },
   extraProviderSave: { src: extraProviderFields, x: 31.846, y: 82.363 },
   extraProviderFormats: { src: extraProviderFormats, x: 52.708, y: 33.58 },
-  extraSshNew: { src: extraSsh, x: 66.528, y: 40.014 },
-  extraSshProject: { src: extraSsh, x: 38.423, y: 61.395 },
-  extraSshHost: { src: extraServer, x: 47.049, y: 50.239 },
-  extraSshUser: { src: extraServerHost, x: 50, y: 58.634 },
-  extraSshPath: { src: extraServerUser, x: 50, y: 67.029 },
-  extraSshMethod: { src: extraServerPath, x: 50, y: 75.363 },
-  extraSshOptions: { src: extraServerOptions, x: 50, y: 59.383 },
+  extraSshNew: { src: extraSsh, x: 66.528, y: 41.372 },
+  extraSshProject: { src: extraSsh, x: 38.423, y: 60.037 },
+  extraSshHost: { src: extraServer, x: 46.701, y: 50.239 },
+  extraSshUser: { src: extraServerHost, x: 49.653, y: 58.634 },
+  extraSshMethod: { src: extraServerUser, x: 49.653, y: 66.968 },
+  extraSshOptions: { src: extraServerOptions, x: 49.653, y: 50.988 },
   extraRemoteProject: { src: extraRemoteProject, x: 58.125, y: 86.105 },
 }

@@ -10,7 +10,10 @@ pub struct Profile {
     pub host: String,
     pub port: u16,
     pub user: String,
+    #[serde(default)]
     pub root: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub legacy_workspace_root: Option<String>,
     pub auth: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_path: Option<String>,
@@ -24,7 +27,23 @@ fn new_id() -> String {
 }
 
 impl Profile {
+    pub fn server_profile(self) -> HostResult<Self> {
+        let mut profile = self.validate()?;
+        if profile.root != "/" {
+            profile.legacy_workspace_root =
+                Some(std::mem::replace(&mut profile.root, "/".to_owned()));
+        }
+        Ok(profile)
+    }
+
+    pub fn workspace_identity_root(&self) -> &str {
+        self.legacy_workspace_root.as_deref().unwrap_or(&self.root)
+    }
+
     pub fn validate(mut self) -> HostResult<Self> {
+        if self.root.trim().is_empty() {
+            self.root = "/".to_owned();
+        }
         if uuid::Uuid::parse_str(&self.id).is_err()
             || self.port == 0
             || !["agent", "key", "password"].contains(&self.auth.as_str())

@@ -37,7 +37,7 @@ impl Store {
                 saved.profiles = saved
                     .profiles
                     .into_iter()
-                    .map(Profile::validate)
+                    .map(Profile::server_profile)
                     .collect::<HostResult<Vec<_>>>()?;
                 let unique: std::collections::HashSet<_> =
                     saved.profiles.iter().map(|profile| &profile.id).collect();

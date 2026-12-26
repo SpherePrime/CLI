@@ -879,6 +879,16 @@ export function installPreviewHost() {
       return existing || projects[0]
     },
     async remote(request) {
+      if (request.action === 'save') {
+        const id = request.input.id ?? crypto.randomUUID()
+        remoteState = {
+          ...remoteState,
+          profiles: [
+            ...remoteState.profiles.filter((item) => item.id !== id),
+            { ...request.input, id, status: 'disconnected' }
+          ]
+        }
+      }
       if (request.action === 'remove') {
         remoteState = {
           ...remoteState,

@@ -34,8 +34,22 @@ try {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(composer).toHaveValue('CDP preview')
+  await page.getByRole('button', { name: 'SSH-серверы' }).click()
+  await page.locator('.remote-header button').click()
+  const editor = page.locator('.remote-editor')
+  await expect(editor.locator('input')).toHaveCount(4)
+  await editor.getByLabel('Название').fill('Staging')
+  await editor.getByLabel('Хост').fill('staging.example.com')
+  await editor.getByLabel('Пользователь').fill('deploy')
+  await editor.getByRole('button', { name: 'Сохранить' }).click()
+  await expect(editor).toHaveCount(0)
+  const saved = await page.evaluate(async () => {
+    const { profiles } = await window.prime.remote({ action: 'list' })
+    return profiles.find(profile => profile.name === 'Staging')
+  })
+  assert.equal(saved.root, '/')
   assert.deepEqual(errors, [])
-  console.log('PASS desktop preview: draft, settings, theme, Escape')
+  console.log('PASS desktop preview: draft, settings, theme, Escape, SSH profile')
 } finally {
   await Promise.all([browser?.close(), server.close()])
 }

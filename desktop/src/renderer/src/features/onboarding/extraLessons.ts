@@ -191,7 +191,6 @@ const chapters: Chapter[] = [
         'Enter the hostname and check the SSH port.'
       ],
       ['extraSshUser', 2, 'Укажите пользователя сервера.', 'Enter the remote username.'],
-      ['extraSshPath', 3, 'Введите путь к папке на сервере.', 'Type the remote project path.'],
       ['extraSshMethod', 3, 'Откройте список способов входа.', 'View authentication options.'],
       [
         'extraSshProject',

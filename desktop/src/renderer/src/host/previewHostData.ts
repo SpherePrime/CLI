@@ -283,7 +283,7 @@ export function createPreviewProjects(): Project[] {
     {
       id: 'ws-ssh',
       kind: 'project',
-      path: 'ssh://prod-eu/srv/app',
+      path: 'ssh://prod-eu/',
       clientId: 'preview-client',
       connection: 'ready',
       remote: {
@@ -292,7 +292,7 @@ export function createPreviewProjects(): Project[] {
         host: '10.0.4.18',
         port: 22,
         user: 'deploy',
-        root: '/srv/app'
+        root: '/'
       }
     }
   ]
@@ -1122,7 +1122,7 @@ export function createPreviewRemote(): RemoteSnapshot {
         host: '10.0.4.18',
         port: 22,
         user: 'deploy',
-        root: '/srv/app',
+        root: '/',
         auth: 'agent',
         runtime: 'bundled',
         status: 'connected'

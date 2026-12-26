@@ -103,14 +103,8 @@
 .is-connected .remote-status {
   color: var(--accent);
 }
-.remote-root {
-  font-family: var(--font-mono, monospace);
-  font-size: 11px;
-  color: var(--muted);
-  padding: 11px 0;
-  overflow-wrap: anywhere;
-}
 .remote-card-actions {
+  margin-top: 12px;
   display: flex;
   align-items: center;
   gap: 7px;

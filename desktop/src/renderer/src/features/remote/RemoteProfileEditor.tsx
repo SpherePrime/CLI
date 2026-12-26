@@ -12,21 +12,20 @@ type Props = {
 }
 export function RemoteProfileEditor({ initial, busy, onSave, onClose, chooseKey }: Props) {
   const { t } = useI18n()
-  const [value, setValue] = useState<RemoteProfileInput>(
-    initial ?? {
-      name: '',
-      host: '',
-      port: 22,
-      user: '',
-      root: '',
-      auth: 'agent',
-      runtime: 'bundled'
-    }
-  )
+  const [value, setValue] = useState<RemoteProfileInput>({
+    name: '',
+    host: '',
+    port: 22,
+    user: '',
+    auth: 'agent',
+    runtime: 'bundled',
+    ...initial,
+    root: '/'
+  })
   const update = (patch: Partial<RemoteProfileInput>) =>
     setValue((current) => ({ ...current, ...patch }))
   const field = (
-    key: 'name' | 'host' | 'user' | 'root' | 'keyPath' | 'runtimePath',
+    key: 'name' | 'host' | 'user' | 'keyPath' | 'runtimePath',
     label: string,
     placeholder?: string
   ) => (
@@ -71,7 +70,6 @@ export function RemoteProfileEditor({ initial, busy, onSave, onClose, chooseKey 
         </label>
       </div>
       {field('user', 'Пользователь', 'developer')}
-      {field('root', 'Папка проекта', '/home/developer/project')}
       <label>
         {t('Аутентификация')}
         <Select
@@ -104,7 +102,7 @@ export function RemoteProfileEditor({ initial, busy, onSave, onClose, chooseKey 
       )}
       <p className="remote-hint">
         {t(
-          'Модели и API-ключи остаются на этом компьютере. Команды и файлы проекта доступны через SSH.'
+          'Работа на сервере начинается в корневой папке (/). Модели и API-ключи остаются на этом компьютере.'
         )}
       </p>
       <button className="primary" disabled={busy} type="submit">

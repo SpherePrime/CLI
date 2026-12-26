@@ -222,7 +222,9 @@ export function Inspector({
     const parent = parentFolder(entry)
     const remote = w.project!.remote
     const absolute = remote
-      ? [remote.root.replace(/\/$/, ''), target].filter(Boolean).join('/')
+      ? target
+        ? `${remote.root.replace(/\/$/, '')}/${target}`
+        : remote.root
       : [w.project!.path, target.replaceAll('/', '\\')].filter(Boolean).join('\\')
     const items: MenuItem[] = []
     if (entry && !entry.directory)

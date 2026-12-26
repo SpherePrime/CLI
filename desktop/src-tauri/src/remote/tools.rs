@@ -17,17 +17,17 @@ pub fn definitions() -> Vec<Value> {
         schema("ssh_profiles", "List saved SSH profiles and connection status. Passwords and private key material are never returned.", json!({}), &[]),
         schema("ssh_connect", "Connect a saved SSH profile by profile ID or profile name using stored credentials or SSH agent and ~/.ssh/known_hosts. Returns status \"verifying\" when manual host verification is required in the SSH panel. Never request passwords in chat.", json!({}), &["profileId"]),
         schema("ssh_disconnect", "Disconnect a saved SSH profile only when requested.", json!({}), &["profileId"]),
-        schema("ssh_exec", "Run a command in the selected SSH root. timeout is milliseconds, maximum 120000. Use SSH tools for remote workspace operations; no local execution fallback.", json!({"command":{"type":"string"},"description":{"type":"string"},"workingDir":{"type":"string"},"timeout":{"type":"integer","minimum":1,"maximum":120000}}), &["command"]),
-        schema("ssh_list_files", "List files in a connected SSH root, respecting ignore rules and root boundaries.", json!({"path":{"type":"string"}}), &[]),
+        schema("ssh_exec", "Run a command on the SSH server. workingDir defaults to /. timeout is milliseconds, maximum 120000. Use SSH tools for remote workspace operations; no local execution fallback.", json!({"command":{"type":"string"},"description":{"type":"string"},"workingDir":{"type":"string"},"timeout":{"type":"integer","minimum":1,"maximum":120000}}), &["command"]),
+        schema("ssh_list_files", "List files on the SSH server. Paths start at /.", json!({"path":{"type":"string"}}), &[]),
         schema("ssh_read_file", "Read a UTF-8 remote file (up to 2 MiB) or image and return its content revision. offset is a zero-based line index; limit is at most 2000 lines.", json!({"path":{"type":"string"},"offset":{"type":"integer","minimum":0},"limit":{"type":"integer","minimum":1,"maximum":2000}}), &["path"]),
         schema("ssh_write_file", "Create or save a remote text file with revision conflict protection. Optional revision must match the current content.", json!({"path":{"type":"string"},"content":{"type":"string"},"revision":{"type":"string"}}), &["path","content"]),
         schema("ssh_edit_file", "Replace exact text in a remote file with revision conflict protection.", json!({"path":{"type":"string"},"oldText":{"type":"string","minLength":1},"newText":{"type":"string"},"replaceAll":{"type":"boolean"}}), &["path","oldText","newText"]),
         schema("ssh_search", "Search remote file contents with a regular expression using ripgrep or grep.", json!({"pattern":{"type":"string"},"path":{"type":"string"}}), &["pattern"]),
         schema("ssh_glob", "Find remote file paths by a glob using ripgrep or find.", json!({"pattern":{"type":"string"},"path":{"type":"string"}}), &["pattern"]),
         schema("ssh_create_entry", "Create a new remote file or folder without replacing an existing entry.", json!({"path":{"type":"string"},"kind":{"type":"string","enum":["file","folder"]},"content":{"type":"string"}}), &["path","kind"]),
-        schema("ssh_upload_file", "Upload a local workspace file inside the SSH root. Maximum 50 MiB. Existing remote files require overwrite=true.", json!({"localPath":{"type":"string"},"path":{"type":"string"},"overwrite":{"type":"boolean"}}), &["localPath","path"]),
-        schema("ssh_download", "Download an HTTP(S) URL directly on the SSH server into a new project file. Maximum 50 MiB, existing files are never replaced.", json!({"url":{"type":"string"},"path":{"type":"string"}}), &["url","path"]),
-        schema("ssh_download_file", "Download a remote file into a new local workspace file. Maximum 20 MiB.", json!({"remotePath":{"type":"string"},"localPath":{"type":"string"}}), &["remotePath","localPath"]),
+        schema("ssh_upload_file", "Upload a local file to the server. Relative local paths use the workspace or Downloads without a project. Maximum 50 MiB. Existing remote files require overwrite=true.", json!({"localPath":{"type":"string"},"path":{"type":"string"},"overwrite":{"type":"boolean"}}), &["localPath","path"]),
+        schema("ssh_download", "Download an HTTP(S) URL directly on the SSH server into a new remote file. Maximum 50 MiB, existing files are never replaced.", json!({"url":{"type":"string"},"path":{"type":"string"}}), &["url","path"]),
+        schema("ssh_download_file", "Download a remote file into a new local file under the workspace or Downloads without a project. Maximum 20 MiB.", json!({"remotePath":{"type":"string"},"localPath":{"type":"string"}}), &["remotePath","localPath"]),
         schema("ssh_forward_port", "Forward a remote loopback TCP port to a new local loopback port through SSH. Use the returned URL for remote development servers in the built-in browser. localPort defaults to an available port.", json!({"remotePort":{"type":"integer","minimum":1,"maximum":65535},"localPort":{"type":"integer","minimum":0,"maximum":65535},"remoteHost":{"type":"string","enum":["127.0.0.1","localhost","::1"]}}), &["remotePort"]),
         schema("ssh_forwards", "List active native SSH loopback forwards and their local URLs.", json!({}), &[]),
         schema("ssh_close_forward", "Close an existing SSH forward and its active TCP connections.", json!({"id":{"type":"string"}}), &["id"]),
@@ -74,20 +74,19 @@ fn connection_failure_result(
 
 pub fn run(
     app: &tauri::AppHandle,
-    workspace_id: &str,
+    workspace_id: Option<&str>,
     name: &str,
     args: &Value,
 ) -> HostResult<Value> {
     let state = app.state::<AppState>();
-    let root = state.root(workspace_id)?;
-    let scoped_profile = state
-        .projects
-        .lock()
-        .unwrap()
-        .get(workspace_id)
-        .and_then(|project| project.get("remote"))
-        .and_then(|remote| remote["profileId"].as_str())
-        .map(str::to_owned);
+    let local_root = || match workspace_id {
+        Some(id) => state.root(id),
+        None => app
+            .path()
+            .download_dir()
+            .map_err(|error| HostError::new("LOCAL_DOWNLOADS", error.to_string())),
+    };
+    let scoped_profile = workspace_id.and_then(|id| super::workspace_profile(&state, id));
     if name == "ssh_profiles" {
         state.remotes.prune_closed();
         let profiles = state.remotes.snapshot()["profiles"]
@@ -138,20 +137,14 @@ pub fn run(
             .dispatch(app, &json!({"action":"disconnect","id":profile_id}));
     }
     if state.remotes.connection(&profile_id).is_err() {
-        state.remotes.connect_or_wait(
-            app,
-            &profile_id,
-            super::types::Credentials::default(),
-        )?;
+        state
+            .remotes
+            .connect_or_wait(app, &profile_id, super::types::Credentials::default())?;
     }
     let connection = match state.remotes.connection(&profile_id) {
         Ok(connection) => connection,
         Err(_) => {
-            return connection_failure_result(
-                name,
-                &profile_id,
-                state.remotes.status(&profile_id),
-            );
+            return connection_failure_result(name, &profile_id, state.remotes.status(&profile_id));
         }
     };
     if name == "ssh_connect" {
@@ -308,7 +301,7 @@ pub fn run(
             let path = if std::path::Path::new(source).is_absolute() {
                 dunce::canonicalize(source)?
             } else {
-                crate::files::scoped_path(&root, source, false)?
+                crate::files::scoped_path(&local_root()?, source, false)?
             };
             if path.metadata()?.len() > 50 * 1024 * 1024 {
                 return Err(HostError::new("FILE_TOO_LARGE", "Upload exceeds 50 MiB"));
@@ -324,7 +317,7 @@ pub fn run(
             files::download_url(&connection, string(args, "path")?, string(args, "url")?)
         }
         "ssh_download_file" => {
-            let path = crate::files::scoped_path(&root, string(args, "localPath")?, true)?;
+            let path = crate::files::scoped_path(&local_root()?, string(args, "localPath")?, true)?;
             let bytes = files::bytes(&connection, string(args, "remotePath")?, 20 * 1024 * 1024)?;
             let mut file = std::fs::OpenOptions::new()
                 .write(true)
