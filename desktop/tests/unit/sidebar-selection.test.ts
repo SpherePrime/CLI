@@ -6,6 +6,13 @@ import {
 
 const first = { path: '/a', id: 'one' }
 const second = { path: '/b', id: 'one' }
+test('temporary chat IDs never enter or replace a selection before creation finishes', () => {
+  const pending = { path: '/b', id: 'pending:123' }
+  expect(toggleSelection([], pending)).toEqual([])
+  expect(toggleSelection([first], pending)).toEqual([first])
+  expect(toggleSelection([{ path: '/a' }], pending)).toEqual([{ path: '/a' }])
+  expect(toggleSelection([first], second)).toEqual([first, second])
+})
 
 test('Ctrl toggles only the matching chat and never mixes chats with projects', () => {
   const both = toggleSelection([first], second)

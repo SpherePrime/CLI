@@ -1,3 +1,5 @@
+import { isPendingSessionId } from '../../../../shared/pendingSession'
+
 export type SidebarItem = { path: string; id?: string }
 
 export function isSelected(items: SidebarItem[], target: SidebarItem) {
@@ -5,6 +7,7 @@ export function isSelected(items: SidebarItem[], target: SidebarItem) {
 }
 
 export function toggleSelection(items: SidebarItem[], target: SidebarItem) {
+  if (isPendingSessionId(target.id)) return items
   if ((items[0]?.id === undefined) !== (target.id === undefined)) return [target]
   return isSelected(items, target)
     ? items.filter((item) => item.path !== target.path || item.id !== target.id)
