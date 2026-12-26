@@ -17,6 +17,8 @@ import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { notifyWarning } from '../notifications/notifications'
 import { SidebarSession } from './SidebarSession'
 import { handleContextMenuKeyDown } from './contextMenuEscape'
+import { useSidebarSelection } from './useSidebarSelection'
+import { deleteSelection, type SidebarItem } from './sidebarSelection'
 import './projectNavigation.css'
 import './projectReorder.css'
 import '../designer/designer.css'
@@ -29,7 +31,13 @@ export const SidebarChats = memo(function SidebarChats({
   onRemote: () => void
 }) {
   const { t } = useI18n()
-  const [search, setSearch] = useState('')
+  const selection = useSidebarSelection()
+  const [search, setSearchText] = useState('')
+  const setSearch = (text: string) => {
+    selection.setItems([])
+    selection.setMenu(null)
+    setSearchText(text)
+  }
   const [menu, setMenu] = useState<{ id: string; projectId: string; x: number; y: number } | null>(
     null
   )
@@ -129,11 +137,16 @@ export const SidebarChats = memo(function SidebarChats({
   const orderSessions = (project: Project, sessions: Session[]) =>
     orderTopLevelSessions(sessions, w.preferences.pinned, w.preferences.sessionOrder?.[project.id])
   const sessionsOf = (project: Project) =>
-    orderSessions(project, project.id === w.project?.id ? w.sessions : otherSessions[project.id] || [])
+    orderSessions(
+      project,
+      project.id === w.project?.id ? w.sessions : otherSessions[project.id] || []
+    )
   const closedSessionsOf = (path: string) => {
     const project = w.projects.find((item) => item.path === path)
     const sessions = closedSessions[path] || []
-    return project ? orderSessions(project, sessions) : [...sessions].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
+    return project
+      ? orderSessions(project, sessions)
+      : [...sessions].sort((a, b) => (b.created_at || 0) - (a.created_at || 0))
   }
   const sessionIds = (projectId: string) =>
     w.projects
@@ -144,55 +157,58 @@ export const SidebarChats = memo(function SidebarChats({
       sessionOrder: { ...w.preferences.sessionOrder, [projectId]: ids }
     })
   })
-  const forgetSessionOrder = (projectId: string, sessionId: string) => {
-    const order = w.preferences.sessionOrder?.[projectId]
-    if (!order?.includes(sessionId)) return
-    void w.savePreferences({
-      sessionOrder: {
-        ...w.preferences.sessionOrder,
-        [projectId]: order.filter((id) => id !== sessionId)
-      }
-    })
-  }
-  const deleteChatSession = async (project: Project, session: Session) => {
-    try {
-      if (project.id === w.project?.id || isPendingSessionId(session.id)) {
-        await w.deleteSession(session.id)
-        forgetSessionOrder(project.id, session.id)
-        return
-      }
-      await window.prime.call(project.id, 'deleteSession', { sessionId: session.id })
-      forgetSessionOrder(project.id, session.id)
+  const removeChats = async (items: SidebarItem[]) => {
+    const projects = new Map(w.projects.map((project) => [project.path, project]))
+    const removed = new Map<string, Set<string>>()
+    const failures = await deleteSelection(items, async ({ path, id }) => {
+      if (id === undefined) throw new Error(t('Не удалось открыть проект: {path}', { path }))
+      const project =
+        projects.get(path) ??
+        (path === 'chat' ? await window.prime.openChat() : await w.openProject(path))
+      if (!project) throw new Error(t('Не удалось открыть проект: {path}', { path }))
+      projects.set(path, project)
+      await w.deleteSession(id, project.id)
+      const ids = removed.get(project.id) ?? new Set<string>()
+      ids.add(id)
+      removed.set(project.id, ids)
       setOtherSessions((value) => ({
         ...value,
-        [project.id]: (value[project.id] || []).filter((item) => item.id !== session.id)
+        [project.id]: (value[project.id] || []).filter((item) => item.id !== id)
       }))
-    } catch (error) {
-      w.errorHandler(error)
+      if (path === 'chat')
+        setClosedPersonalSessions((list) => list.filter((item) => item.id !== id))
+      else
+        setClosedSessions((value) =>
+          value[path] ? { ...value, [path]: value[path].filter((item) => item.id !== id) } : value
+        )
+    })
+    if (removed.size) {
+      try {
+        const saved = await window.prime.preferences()
+        const sessionOrder = { ...saved.sessionOrder }
+        const deletedIds = new Set<string>()
+        for (const [projectId, ids] of removed) {
+          for (const id of ids) deletedIds.add(id)
+          if (sessionOrder[projectId]) {
+            sessionOrder[projectId] = sessionOrder[projectId].filter((id) => !ids.has(id))
+          }
+        }
+        await w.savePreferences({
+          sessionOrder,
+          pinned: saved.pinned.filter((id) => !deletedIds.has(id))
+        })
+      } catch (error) {
+        w.errorHandler(error)
+      }
     }
+    return failures
   }
   const openChatSession = async (project: Project, session: Session) => {
     await w.openSession(project, session, otherSessions[project.id])
   }
-  const deleteClosedSession = async (path: string, session: Session) => {
-    try {
-      const opened = await w.openProject(path)
-      if (!opened) return
-      await w.deleteSession(session.id)
-      forgetSessionOrder(opened.id, session.id)
-    } catch (error) {
-      w.errorHandler(error)
-    }
-  }
-  const deleteClosedPersonalSession = async (session: Session) => {
-    try {
-      setClosedPersonalSessions((items) => items.filter((item) => item.id !== session.id))
-      const opened = personal ?? (await window.prime.openChat())
-      await window.prime.call(opened.id, 'deleteSession', { sessionId: session.id })
-      forgetSessionOrder(opened.id, session.id)
-    } catch (error) {
-      w.errorHandler(error)
-    }
+  const deleteChat = async (path: string, id: string) => {
+    const [failure] = await removeChats([{ path, id }])
+    if (failure) w.errorHandler(failure.error)
   }
   const removeProject = async (path: string) => {
     const target = w.projects.find((project) => project.path === path)
@@ -202,6 +218,12 @@ export const SidebarChats = memo(function SidebarChats({
     // The card and its chats disappear at once; the native side finishes the
     // deletion in the background and reports chats it could not remove.
     setRemovedPaths((paths) => (paths.includes(path) ? paths : [...paths, path]))
+    let warnings: string[]
+    try {
+      warnings = (await w.deleteProject(path)).warnings
+    } finally {
+      setRemovedPaths((paths) => paths.filter((item) => item !== path))
+    }
     setClosedSessions((value) => {
       const next = { ...value }
       delete next[path]
@@ -212,17 +234,6 @@ export const SidebarChats = memo(function SidebarChats({
       for (const project of w.projects) if (project.path === path) delete next[project.id]
       return next
     })
-    setDeletingPath(null)
-    let warnings: string[] = []
-    try {
-      warnings = (await w.deleteProject(path)).warnings
-    } catch (error) {
-      w.errorHandler(error)
-    } finally {
-      // The saved project list is refreshed by now, so the card no longer needs
-      // the local override and a re-opened folder shows up again.
-      setRemovedPaths((paths) => paths.filter((item) => item !== path))
-    }
     try {
       const saved = await window.prime.preferences()
       await w.savePreferences({
@@ -233,6 +244,20 @@ export const SidebarChats = memo(function SidebarChats({
       w.errorHandler(error)
     }
     if (warnings.length) notifyWarning(t('Проект удалён не полностью'), warnings.join('; '))
+  }
+  const removeSelected = async () => {
+    const failures =
+      selection.items[0].id === undefined
+        ? await deleteSelection(selection.items, ({ path }) => removeProject(path))
+        : await removeChats(selection.items)
+    selection.setConfirming(false)
+    selection.setItems(failures.map(({ item }) => item))
+    if (failures.length) {
+      notifyWarning(
+        t('Не удалось удалить: {count}', { count: failures.length }),
+        failures.map(({ item, error }) => `${item.path}: ${String(error)}`).join('; ')
+      )
+    }
   }
   const personalChats = resolvePersonalSessions({
     personal,
@@ -253,7 +278,9 @@ export const SidebarChats = memo(function SidebarChats({
   )
   const isWorking = (project: Project, session: Session) => {
     if (project.id !== w.project?.id) return session.is_busy
-    return (session.id === w.session?.id && w.busy) || (activeBusy.get(session.id) ?? session.is_busy)
+    return (
+      (session.id === w.session?.id && w.busy) || (activeBusy.get(session.id) ?? session.is_busy)
+    )
   }
   const toggle = (id: string, open: boolean) => setExpanded((value) => ({ ...value, [id]: !open }))
   const menuProject = menu ? w.projects.find((project) => project.id === menu.projectId) : null
@@ -320,11 +347,14 @@ export const SidebarChats = memo(function SidebarChats({
       title={title}
       onTitle={setTitle}
       onRename={() => renameSession(project, session)}
-      rowProps={sessionReorder.rowProps(project.id, session.id)}
+      rowProps={{
+        ...sessionReorder.rowProps(project.id, session.id),
+        ...selection.rowProps({ path: project.path, id: session.id })
+      }}
       linkProps={sessionReorder.handleProps(project.id, session.id)}
       onCancelRename={() => setRenaming(null)}
       onOpen={() => void openChatSession(project, session)}
-      onDelete={() => void deleteChatSession(project, session)}
+      onDelete={() => void deleteChat(project.path, session.id)}
       onMenu={(x, y) => setMenu({ id: session.id, projectId: project.id, x, y })}
     />
   )
@@ -348,8 +378,9 @@ export const SidebarChats = memo(function SidebarChats({
       onTitle={setTitle}
       onRename={async () => {}}
       onCancelRename={() => {}}
+      rowProps={selection.rowProps({ path, id: session.id })}
       onOpen={() => void w.openProjectSession(path, session, closedSessionsOf(path))}
-      onDelete={() => void deleteClosedSession(path, session)}
+      onDelete={() => void deleteChat(path, session.id)}
       onMenu={() => {}}
     />
   )
@@ -366,8 +397,9 @@ export const SidebarChats = memo(function SidebarChats({
       onTitle={setTitle}
       onRename={async () => {}}
       onCancelRename={() => {}}
+      rowProps={selection.rowProps({ path: 'chat', id: session.id })}
       onOpen={() => void w.openPersonalSession(session, personalChats)}
-      onDelete={() => void deleteClosedPersonalSession(session)}
+      onDelete={() => void deleteChat('chat', session.id)}
       onMenu={() => {}}
     />
   )
@@ -424,10 +456,7 @@ export const SidebarChats = memo(function SidebarChats({
           {!needle && !designerSessions.length && (
             <div className="designer-sidebar-empty">
               <p>{t('Создайте первый дизайн-чат для концептов и макетов')}</p>
-              <button
-                className="personal-empty-chat"
-                onClick={() => void w.newDesignerChat()}
-              >
+              <button className="personal-empty-chat" onClick={() => void w.newDesignerChat()}>
                 <Plus size={14} />
                 {t('Создать первый дизайн-чат')}
               </button>
@@ -441,8 +470,13 @@ export const SidebarChats = memo(function SidebarChats({
               {t('ПРОЕКТЫ')} <b>{projectPaths.length}</b>
             </span>
             <span className="section-caption-actions">
-              <button className="icon small" aria-label={t('Открыть папку')} title={t('Открыть папку')}
-                onClick={() => void w.openFolder()} disabled={w.loading || w.info.runtime !== 'ready'}>
+              <button
+                className="icon small"
+                aria-label={t('Открыть папку')}
+                title={t('Открыть папку')}
+                onClick={() => void w.openFolder()}
+                disabled={w.loading || w.info.runtime !== 'ready'}
+              >
                 <FolderOpen size={14} />
               </button>
               <button
@@ -488,7 +522,9 @@ export const SidebarChats = memo(function SidebarChats({
               const closed = typeof entry === 'string'
               const project = closed ? undefined : entry
               const path = closed ? entry : project!.path
-              const name = project ? projectLabel(project) || path : path.split(/[\\/]/).pop() || path
+              const name = project
+                ? projectLabel(project) || path
+                : path.split(/[\\/]/).pop() || path
               const subtitle = project?.remote
                 ? `${project.remote.user}@${project.remote.host}`
                 : path.replace(/[\\/][^\\/]+[\\/]?$/, '') || path
@@ -506,11 +542,13 @@ export const SidebarChats = memo(function SidebarChats({
                   remote={Boolean(project?.remote)}
                   ready={project?.connection === 'ready'}
                   count={chats.length}
-                  headingProps={reorder.headingProps(path)}
+                  headingProps={{ ...reorder.headingProps(path), ...selection.rowProps({ path }) }}
                   buttonProps={reorder.buttonProps(path)}
                   onToggle={() => toggle(project ? project.id : path, open)}
                   onClose={() => setDeletingPath(path)}
-                  onNewChat={() => void (project ? createProjectChat(project) : w.openProjectNewChat(path))}
+                  onNewChat={() =>
+                    void (project ? createProjectChat(project) : w.openProjectNewChat(path))
+                  }
                 >
                   {!open ? null : project ? (
                     chats.length ? (
@@ -579,7 +617,9 @@ export const SidebarChats = memo(function SidebarChats({
             )}
           </section>
           {!w.projects.length && !visited.length && (
-            <div className="sidebar-empty">{t('Откройте папку, чтобы начать работу с проектом')}</div>
+            <div className="sidebar-empty">
+              {t('Откройте папку, чтобы начать работу с проектом')}
+            </div>
           )}
         </>
       )}
@@ -619,6 +659,36 @@ export const SidebarChats = memo(function SidebarChats({
           </div>,
           document.body
         )}
+      {selection.menu &&
+        createPortal(
+          <div
+            className="context-menu fly sidebar-delete-menu"
+            style={{
+              top: Math.max(8, Math.min(selection.menu.y, window.innerHeight - 64)),
+              left: Math.max(8, Math.min(selection.menu.x, window.innerWidth - 250))
+            }}
+          >
+            <button
+              onClick={() => {
+                selection.setMenu(null)
+                selection.setConfirming(true)
+              }}
+            >
+              {t('Удалить выбранные ({count})', { count: selection.items.length })}
+            </button>
+          </div>,
+          document.body
+        )}
+      {selection.confirming && (
+        <DeleteProjectDialog
+          selection={{
+            projects: selection.items[0].id === undefined,
+            count: selection.items.length
+          }}
+          close={() => selection.setConfirming(false)}
+          remove={removeSelected}
+        />
+      )}
       {deletingPath && (
         <DeleteProjectDialog
           close={() => setDeletingPath(null)}

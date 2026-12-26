@@ -1017,38 +1017,33 @@ export function useWorkspace() {
     void scheduleRefresh(false, true).catch(() => {})
   }
   async function deleteProject(path: string) {
-    try {
-      const result = (await window.prime.deleteProject(path)) as unknown as {
-        warnings?: string[]
-      } | null
-      const [saved, liveProjects] = await Promise.all([
-        window.prime.preferences(),
-        window.prime.projects().catch(() => null)
-      ])
-      setPreferences(saved)
-      const normalizedTarget = path.replace(/\\/g, '/').toLowerCase()
-      const matchesDeleted = (value?: string) =>
-        Boolean(value) && value!.replace(/\\/g, '/').toLowerCase() === normalizedTarget
-      const remaining = (liveProjects ?? projects).filter((item) => !matchesDeleted(item.path))
-      setProjects(remaining)
-      if (matchesDeleted(current.current.project?.path)) {
-        current.current = { project: null, session: null }
-        setProject(null)
-        setSession(null)
-        history.reset()
-        setSessions([])
-        setBusy(false)
-        setQueue([])
-        setPermissions([])
-        setQuestions([])
-        setResources({ mcp: {}, lsp: {}, skills: [] })
-        if (remaining[0]) await selectProject(remaining[0])
-      }
-      return { warnings: result?.warnings || [] }
-    } catch (error) {
-      errorHandler(error)
-      return { warnings: [] }
+    const result = (await window.prime.deleteProject(path)) as unknown as {
+      warnings?: string[]
+    } | null
+    const [saved, liveProjects] = await Promise.all([
+      window.prime.preferences(),
+      window.prime.projects().catch(() => null)
+    ])
+    setPreferences(saved)
+    const normalizedTarget = path.replace(/\\/g, '/').toLowerCase()
+    const matchesDeleted = (value?: string) =>
+      Boolean(value) && value!.replace(/\\/g, '/').toLowerCase() === normalizedTarget
+    const remaining = (liveProjects ?? projects).filter((item) => !matchesDeleted(item.path))
+    setProjects(remaining)
+    if (matchesDeleted(current.current.project?.path)) {
+      current.current = { project: null, session: null }
+      setProject(null)
+      setSession(null)
+      history.reset()
+      setSessions([])
+      setBusy(false)
+      setQueue([])
+      setPermissions([])
+      setQuestions([])
+      setResources({ mcp: {}, lsp: {}, skills: [] })
+      if (remaining[0]) await selectProject(remaining[0])
     }
+    return { warnings: result?.warnings || [] }
   }
   // Shows a chat immediately: a cached page is reused, otherwise the message
   // page is requested right away instead of waiting for the rest of the
@@ -1978,7 +1973,7 @@ export function useWorkspace() {
       throw error
     }
   }
-  async function deleteSession(id: string) {
+  async function deleteSession(id: string, projectId: string) {
     if (isPendingSessionId(id)) {
       // The engine has not created this chat yet; the background creation
       // removes the session it makes instead of showing it. Forgetting the
@@ -1986,9 +1981,12 @@ export function useWorkspace() {
       discardedSessions.current.add(id)
       pendingSessions.current.delete(id)
       pendingProjects.current.delete(id)
-    } else {
+    } else if (projectId === current.current.project?.id) {
       await call('deleteSession', { sessionId: id })
+    } else {
+      await window.prime.call(projectId, 'deleteSession', { sessionId: id })
     }
+    if (projectId !== current.current.project?.id) return
     history.delete(id)
     setSessions((items) => items.filter((item) => item.id !== id))
     if (current.current.session?.id === id) {

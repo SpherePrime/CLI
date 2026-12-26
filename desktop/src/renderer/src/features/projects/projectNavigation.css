@@ -53,6 +53,15 @@
   outline: 2px solid var(--accent);
   outline-offset: 0;
 }
+.sidebar .project-card .project-heading[data-multiselected],
+.sidebar .session-row[data-multiselected] {
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.context-menu.sidebar-delete-menu {
+  width: max-content;
+  max-width: calc(100vw - 16px);
+}
 .sidebar .project-card .project-item:focus-visible,
 .sidebar .session-row .session-link:focus-visible {
   outline: none;
@@ -200,7 +209,7 @@
   width: 2px;
   inset-block: 10px;
 }
-.sidebar .session-row:not(.active):hover {
+.sidebar .session-row:not(.active):not([data-multiselected]):hover {
   background: color-mix(in srgb, var(--hover) 60%, transparent);
 }
 .sidebar .session-row:hover {

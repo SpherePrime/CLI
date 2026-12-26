@@ -28,7 +28,7 @@ export function ProjectCard({
   remote?: boolean
   closed?: boolean
   count?: number
-  headingProps: HTMLAttributes<HTMLDivElement>
+  headingProps: HTMLAttributes<HTMLDivElement> & { 'data-multiselected'?: boolean }
   buttonProps: ButtonHTMLAttributes<HTMLButtonElement>
   onToggle: () => void
   onClose: () => void
@@ -48,6 +48,7 @@ export function ProjectCard({
           {...buttonProps}
           className={`project-item ${active ? 'selected' : ''}`}
           title={path}
+          aria-pressed={headingProps['data-multiselected']}
           aria-expanded={closed ? undefined : open}
           onClick={onToggle}
         >

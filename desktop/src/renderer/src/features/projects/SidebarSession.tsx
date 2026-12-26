@@ -35,7 +35,7 @@ export function SidebarSession({
   onOpen: () => void
   onDelete: () => void
   onMenu: (x: number, y: number) => void
-  rowProps?: HTMLAttributes<HTMLDivElement>
+  rowProps?: HTMLAttributes<HTMLDivElement> & { 'data-multiselected'?: boolean }
   linkProps?: HTMLAttributes<HTMLElement>
 }) {
   const { t } = useI18n()
@@ -74,6 +74,7 @@ export function SidebarSession({
           className="session-link"
           title={sessionTitle(session.title, t('Новый чат'))}
           aria-current={active ? 'page' : undefined}
+          aria-pressed={rowProps?.['data-multiselected']}
           onClick={onOpen}
           {...linkProps}
         >
