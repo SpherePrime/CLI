@@ -15,12 +15,9 @@ import {
 import type { BillingPaymentMethod, BillingPlan } from '../../../../shared/billing'
 import type { PrimeAILimits } from '../../../../shared/contracts'
 import { useI18n } from '../../i18n'
+import { BillingPeriod, billingTerms, formatRub, PlanDiscount } from './BillingPeriod'
 
 type CheckoutStage = 'choose' | 'creating' | 'preparing' | 'ready' | 'link' | 'success' | 'failed'
-
-function formatRub(value: number, locale: string) {
-  return Number(value || 0).toLocaleString(locale, { maximumFractionDigits: 2 })
-}
 
 export function PrimeBillingCheckout({
   plan,
@@ -34,10 +31,13 @@ export function PrimeBillingCheckout({
   onCompleted: (limits?: PrimeAILimits | null) => Promise<void> | void
 }) {
   const { t, locale } = useI18n()
-  const [method, setMethod] = useState<BillingPaymentMethod>('sbp')
+  const [preferredMethod, setMethod] = useState<BillingPaymentMethod>('sbp')
   const [stage, setStage] = useState<CheckoutStage>('choose')
   const [orderId, setOrderId] = useState('')
-  const [amount, setAmount] = useState(plan.priceMonthly)
+  const [months, setMonths] = useState(1)
+  const [paymentAmount, setPaymentAmount] = useState<number>()
+  const terms = billingTerms(plan)
+  const selected = terms.find((term) => term.months === months) ?? terms[0]
   const [qrImage, setQrImage] = useState('')
   const [qrText, setQrText] = useState('')
   const [paymentLink, setPaymentLink] = useState('')
@@ -47,13 +47,19 @@ export function PrimeBillingCheckout({
   const flowIdRef = useRef(0)
   const copiedTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const enoughBalance = balance >= plan.priceMonthly
+  const enoughBalance = balance >= selected.amount
+  const gatewayAvailable = selected.amount >= 10
+  const externalMethod = preferredMethod === 'balance' ? 'sbp' : preferredMethod
+  const useBalance = enoughBalance && (preferredMethod === 'balance' || !gatewayAvailable)
+  const method = useBalance ? 'balance' : gatewayAvailable ? externalMethod : null
+  const minimumMessage = t('Минимальный платёж: 10 ₽')
 
   useEffect(() => {
     setMethod('sbp')
     setStage('choose')
     setOrderId('')
-    setAmount(plan.priceMonthly)
+    setMonths(1)
+    setPaymentAmount(undefined)
     setQrImage('')
     setQrText('')
     setPaymentLink('')
@@ -64,12 +70,6 @@ export function PrimeBillingCheckout({
       clearTimeout(copiedTimerRef.current)
     }
   }, [plan])
-
-  useEffect(() => {
-    if (method === 'balance' && !enoughBalance) {
-      setMethod('sbp')
-    }
-  }, [method, enoughBalance])
 
   useEffect(() => {
     if (!orderId || (stage !== 'preparing' && stage !== 'ready' && stage !== 'link')) return
@@ -86,7 +86,7 @@ export function PrimeBillingCheckout({
           if (!active || flowIdRef.current !== currentFlow) return
           const nextLink = reqs.payment_link || reqs.payment_url || ''
           if (nextLink) setPaymentLink(nextLink)
-          if (typeof reqs.amount === 'number' && reqs.amount > 0) setAmount(reqs.amount)
+          if (typeof reqs.amount === 'number' && reqs.amount > 0) setPaymentAmount(reqs.amount)
           if (reqs.status === 'paid') {
             const st = await window.prime.billing({ action: 'status', orderId })
             if (!active || flowIdRef.current !== currentFlow) return
@@ -151,21 +151,24 @@ export function PrimeBillingCheckout({
   }, [orderId, stage, paymentLink, plan.name, onCompleted, t])
 
   async function startCheckout() {
+    if (!method) return
     const flow = ++flowIdRef.current
     setError('')
     setQrImage('')
     setQrText('')
     setPaymentLink('')
+    setPaymentAmount(undefined)
     setStage('creating')
     try {
       const result = await window.prime.billing({
         action: 'checkout',
         planId: plan.id,
+        months: selected.months,
         method
       })
       if (flowIdRef.current !== flow) return
       if (typeof result.amount === 'number' && result.amount > 0) {
-        setAmount(result.amount)
+        setPaymentAmount(result.amount)
       }
       if (result.status === 'success') {
         setActivatedPlanName(result.planName || plan.name)
@@ -203,6 +206,7 @@ export function PrimeBillingCheckout({
       .catch(() => {})
   }
 
+  const amount = stage === 'choose' ? selected.amount : paymentAmount ?? selected.amount
   const formattedAmount = `${formatRub(amount, locale)} ₽`
 
   return (
@@ -221,7 +225,7 @@ export function PrimeBillingCheckout({
             <span>{t('Назад к тарифам')}</span>
           </button>
           <span className="prime-billing-checkout-badge">
-            {plan.name} · {formattedAmount}
+            {plan.name} · {selected.months} {t('мес')} · {formattedAmount}
           </span>
         </div>
       )}
@@ -230,17 +234,21 @@ export function PrimeBillingCheckout({
         <div className="prime-billing-checkout-card">
           <div className="prime-billing-checkout-head">
             <span className="prime-billing-eyebrow">{t('Оформление подписки')}</span>
-            <h2>{plan.name}</h2>
-            <p className="prime-billing-sub">
-              {t('Выберите удобный способ оплаты — лимиты обновятся сразу после подтверждения.')}
-            </p>
+            <div className="prime-billing-checkout-title">
+              <h2>{plan.name}</h2>
+              <PlanDiscount plan={plan} />
+              <strong>{formatRub(plan.priceMonthly, locale)} ₽ / {t('мес')}</strong>
+            </div>
           </div>
+
+          <BillingPeriod terms={terms} selected={selected} onChange={setMonths} />
 
           <div className="prime-billing-methods" role="radiogroup" aria-label={t('Способ оплаты')}>
             <button
               type="button"
               role="radio"
               aria-checked={method === 'sbp'}
+              disabled={!gatewayAvailable}
               className={`prime-billing-method${method === 'sbp' ? ' is-active' : ''}`}
               onClick={() => setMethod('sbp')}
             >
@@ -249,7 +257,9 @@ export function PrimeBillingCheckout({
               </span>
               <span className="prime-billing-method-body">
                 <strong>{t('СБП (QR-код)')}</strong>
-                <span>{t('Мгновенная оплата через приложение банка')}</span>
+                <span>
+                  {gatewayAvailable ? t('Мгновенная оплата через приложение банка') : minimumMessage}
+                </span>
               </span>
             </button>
 
@@ -257,6 +267,7 @@ export function PrimeBillingCheckout({
               type="button"
               role="radio"
               aria-checked={method === 'crypto'}
+              disabled={!gatewayAvailable}
               className={`prime-billing-method${method === 'crypto' ? ' is-active' : ''}`}
               onClick={() => setMethod('crypto')}
             >
@@ -265,7 +276,9 @@ export function PrimeBillingCheckout({
               </span>
               <span className="prime-billing-method-body">
                 <strong>{t('Криптовалюта')}</strong>
-                <span>{t('QR-код или перевод из криптокошелька')}</span>
+                <span>
+                  {gatewayAvailable ? t('QR-код или перевод из криптокошелька') : minimumMessage}
+                </span>
               </span>
             </button>
 
@@ -294,13 +307,19 @@ export function PrimeBillingCheckout({
           </div>
 
           <div className="prime-billing-total">
-            <span>{t('К оплате за 1 месяц')}</span>
-            <strong>{formattedAmount}</strong>
+            <span>{t('К оплате')} · {selected.months} {t('мес')}</span>
+            <span className="prime-billing-discount">
+              {selected.originalAmount > selected.amount && (
+                <del>{formatRub(selected.originalAmount, locale)} ₽</del>
+              )}
+              <strong>{formattedAmount}</strong>
+            </span>
           </div>
 
           <button
             type="button"
             className="prime-billing-primary-btn"
+            disabled={!method}
             onClick={() => void startCheckout()}
           >
             <span>

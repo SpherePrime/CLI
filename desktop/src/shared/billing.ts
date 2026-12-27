@@ -2,10 +2,21 @@ import type { PrimeAILimits } from './contracts'
 
 export type BillingPaymentMethod = 'sbp' | 'crypto' | 'balance'
 
+export type BillingTerm = {
+  months: number
+  discountPercent: number
+  amount: number
+  originalAmount: number
+  monthlyAmount: number
+}
+
 export type BillingPlan = {
   id: string
   name: string
   priceMonthly: number
+  originalPriceMonthly?: number
+  discountPercent?: number
+  terms?: BillingTerm[]
   recommended: boolean
   requestsPer5h: number
   tokensPer5h: number
@@ -74,6 +85,6 @@ export type BillingStatusResponse = {
 
 export type BillingRequest =
   | { action: 'plans' }
-  | { action: 'checkout'; planId: string; method: BillingPaymentMethod }
+  | { action: 'checkout'; planId: string; months: number; method: BillingPaymentMethod }
   | { action: 'requisites'; orderId: string }
   | { action: 'status'; orderId: string }

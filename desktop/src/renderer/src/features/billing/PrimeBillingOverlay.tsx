@@ -23,6 +23,7 @@ import {
   getRemainingLimitPercent,
   isUnlimitedLimitWindow
 } from '../auth/primeLimitsFormat'
+import { PlanDiscount } from './BillingPeriod'
 import { PrimeBillingCheckout } from './PrimeBillingCheckout'
 import './prime-billing.css'
 
@@ -373,7 +374,10 @@ export function PrimeBillingOverlay({
                               )}
                             </div>
                           </div>
-                          <h3>{plan.name}</h3>
+                          <div className="prime-billing-checkout-title">
+                            <h3>{plan.name}</h3>
+                            <PlanDiscount plan={plan} />
+                          </div>
                           <div className="prime-billing-plan-price">
                             <strong>
                               {Number(plan.priceMonthly || 0).toLocaleString(locale, {

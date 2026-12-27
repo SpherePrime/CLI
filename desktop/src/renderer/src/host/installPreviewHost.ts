@@ -342,11 +342,26 @@ export function installPreviewHost() {
     }
   }
 
+  function previewPricing(priceMonthly: number, originalPriceMonthly = priceMonthly, discountPercent = 0) {
+    const terms = [1, 3, 6, 12].map((months, index) => {
+      const termDiscount = index * 5
+      const amount = Math.round(priceMonthly * months * (100 - termDiscount)) / 100
+      return {
+        months,
+        discountPercent: termDiscount,
+        amount,
+        originalAmount: originalPriceMonthly * months,
+        monthlyAmount: Math.round(amount * 100 / months) / 100
+      }
+    })
+    return { priceMonthly, originalPriceMonthly, discountPercent, terms }
+  }
+
   const previewBillingPlans = [
     {
       id: 'plus',
       name: 'Plus',
-      priceMonthly: 490,
+      ...previewPricing(490),
       recommended: false,
       requestsPer5h: 0,
       tokensPer5h: 500000,
@@ -360,7 +375,7 @@ export function installPreviewHost() {
     {
       id: 'pro',
       name: 'Pro',
-      priceMonthly: 990,
+      ...previewPricing(990, 1100, 10),
       recommended: true,
       requestsPer5h: 0,
       tokensPer5h: 1500000,
@@ -374,7 +389,7 @@ export function installPreviewHost() {
     {
       id: 'ultra',
       name: 'Ultra',
-      priceMonthly: 2490,
+      ...previewPricing(2490),
       recommended: false,
       requestsPer5h: 0,
       tokensPer5h: 5000000,
@@ -387,6 +402,7 @@ export function installPreviewHost() {
     }
   ]
   let previewCurrentPlanId = 'pro'
+  let previewExpiresAt = Date.now() + 24 * 86400 * 1000
   let previewBalance = 650
   const previewOrders = new Map<
     string,
@@ -403,6 +419,7 @@ export function installPreviewHost() {
   function billing(request: {
     action: 'checkout'
     planId: string
+    months: number
     method: BillingPaymentMethod
   }): Promise<BillingCheckoutResponse>
   function billing(request: { action: 'requisites'; orderId: string }): Promise<BillingRequisitesResponse>
@@ -424,7 +441,7 @@ export function installPreviewHost() {
         currentPlan: {
           id: current?.id || 'free',
           name: current?.name || 'Free',
-          expiresAt: new Date(Date.now() + 24 * 86400 * 1000).toISOString()
+          expiresAt: new Date(previewExpiresAt).toISOString()
         },
         balance: previewBalance
       } satisfies BillingPlansResponse
@@ -432,11 +449,15 @@ export function installPreviewHost() {
     if (request.action === 'checkout') {
       const plan = previewBillingPlans.find((item) => item.id === request.planId)
       if (!plan) throw new Error('Тариф недоступен для покупки')
+      const term = plan.terms.find((item) => item.months === request.months)
+      if (!term) throw new Error('Недоступный срок подписки')
       if (request.method === 'balance') {
-        if (previewBalance < plan.priceMonthly) {
+        if (previewBalance < term.amount) {
           throw new Error('Недостаточно средств на балансе')
         }
-        previewBalance -= plan.priceMonthly
+        previewBalance -= term.amount
+        const start = previewCurrentPlanId === plan.id ? previewExpiresAt : Date.now()
+        previewExpiresAt = start + term.months * 30 * 86400 * 1000
         previewCurrentPlanId = plan.id
         const nextLimits: PrimeAILimits = {
           available: true,
@@ -464,10 +485,10 @@ export function installPreviewHost() {
         return {
           status: 'success',
           orderId: `preview-bal-${Date.now()}`,
-          amount: plan.priceMonthly,
+          amount: term.amount,
           planId: plan.id,
           planName: plan.name,
-          expiresAt: new Date(Date.now() + 30 * 86400 * 1000).toISOString(),
+          expiresAt: new Date(previewExpiresAt).toISOString(),
           balance: previewBalance,
           limits: nextLimits
         } satisfies BillingCheckoutResponse
@@ -476,7 +497,7 @@ export function installPreviewHost() {
       previewOrders.set(orderId, {
         planId: plan.id,
         planName: plan.name,
-        amount: plan.priceMonthly,
+        amount: term.amount,
         method: request.method,
         checks: 0
       })
@@ -484,7 +505,7 @@ export function installPreviewHost() {
         status: 'pending',
         orderId,
         paymentUrl: `https://vpn.sphereprime.ru/pay/${orderId}`,
-        amount: plan.priceMonthly,
+        amount: term.amount,
         planId: plan.id,
         planName: plan.name
       } satisfies BillingCheckoutResponse

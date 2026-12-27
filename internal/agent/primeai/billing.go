@@ -11,19 +11,30 @@ import (
 	"strings"
 )
 
+type BillingTerm struct {
+	Months          int     `json:"months"`
+	DiscountPercent int     `json:"discountPercent"`
+	Amount          float64 `json:"amount"`
+	OriginalAmount  float64 `json:"originalAmount"`
+	MonthlyAmount   float64 `json:"monthlyAmount"`
+}
+
 type BillingPlan struct {
-	ID                      string  `json:"id"`
-	Name                    string  `json:"name"`
-	PriceMonthly            float64 `json:"priceMonthly"`
-	Recommended             bool    `json:"recommended"`
-	RequestsPer5h           int64   `json:"requestsPer5h"`
-	TokensPer5h             int64   `json:"tokensPer5h"`
-	RequestsPerWeek         int64   `json:"requestsPerWeek"`
-	TokensPerWeek           int64   `json:"tokensPerWeek"`
-	MonthlyEnabled          bool    `json:"monthlyEnabled"`
-	RequestsPerMonth        int64   `json:"requestsPerMonth"`
-	TokensPerMonth          int64   `json:"tokensPerMonth"`
-	CacheTokenWeightPercent int     `json:"cacheTokenWeightPercent"`
+	ID                      string        `json:"id"`
+	Name                    string        `json:"name"`
+	PriceMonthly            float64       `json:"priceMonthly"`
+	OriginalPriceMonthly    float64       `json:"originalPriceMonthly,omitempty"`
+	DiscountPercent         int           `json:"discountPercent,omitempty"`
+	Terms                   []BillingTerm `json:"terms,omitempty"`
+	Recommended             bool          `json:"recommended"`
+	RequestsPer5h           int64         `json:"requestsPer5h"`
+	TokensPer5h             int64         `json:"tokensPer5h"`
+	RequestsPerWeek         int64         `json:"requestsPerWeek"`
+	TokensPerWeek           int64         `json:"tokensPerWeek"`
+	MonthlyEnabled          bool          `json:"monthlyEnabled"`
+	RequestsPerMonth        int64         `json:"requestsPerMonth"`
+	TokensPerMonth          int64         `json:"tokensPerMonth"`
+	CacheTokenWeightPercent int           `json:"cacheTokenWeightPercent"`
 }
 
 type BillingBasePlan struct {
@@ -49,6 +60,7 @@ type BillingPlansResponse struct {
 }
 
 type BillingCheckoutRequest struct {
+	Months int    `json:"months,omitempty"`
 	PlanID string `json:"planId"`
 	Method string `json:"method"`
 }

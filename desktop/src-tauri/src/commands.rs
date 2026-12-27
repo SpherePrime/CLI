@@ -604,8 +604,14 @@ fn dispatch(app: &tauri::AppHandle, method: &str, args: &[Value]) -> HostResult<
                             "planId and method are required",
                         ));
                     }
+                    let months = request
+                        .get("months")
+                        .and_then(Value::as_u64)
+                        .filter(|months| matches!(*months, 1 | 3 | 6 | 12))
+                        .ok_or_else(|| HostError::new("INVALID_ARGUMENT", "Invalid billing term"))?;
                     let body = serde_json::json!({
                         "planId": plan_id,
+                        "months": months,
                         "method": method
                     });
                     engine.request("POST", "/v1/account/billing/checkout", Some(body))

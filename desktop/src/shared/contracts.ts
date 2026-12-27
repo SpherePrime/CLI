@@ -393,6 +393,7 @@ export interface DesktopApi {
   billing(request: {
     action: 'checkout'
     planId: string
+    months: number
     method: import('./billing').BillingPaymentMethod
   }): Promise<import('./billing').BillingCheckoutResponse>
   billing(request: {

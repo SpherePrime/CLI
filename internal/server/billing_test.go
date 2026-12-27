@@ -42,7 +42,9 @@ func TestAccountBillingLifecycle(t *testing.T) {
 			require.Equal(t, rawAcctToken, r.Header.Get("x-vpn-token"))
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"plans": []map[string]any{
-					{"id": "pro", "name": "Pro", "priceMonthly": 990, "recommended": true, "tokensPer5h": 1000000, "tokensPerWeek": 10000000},
+					{"id": "pro", "name": "Pro", "priceMonthly": 990, "originalPriceMonthly": 1100, "discountPercent": 10,
+						"terms":       []map[string]any{{"months": 3, "discountPercent": 5, "amount": 2821.5, "originalAmount": 3300, "monthlyAmount": 940.5}},
+						"recommended": true, "tokensPer5h": 1000000, "tokensPerWeek": 10000000},
 				},
 				"currentPlan": map[string]any{"id": "free", "name": "Free"},
 				"balance":     1200,
@@ -53,11 +55,12 @@ func TestAccountBillingLifecycle(t *testing.T) {
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&req))
 			require.Equal(t, "pro", req.PlanID)
 			require.Equal(t, "sbp", req.Method)
+			require.Equal(t, 3, req.Months)
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"status":     "pending",
 				"orderId":    "ord-123",
 				"paymentUrl": "https://pay.example/ord-123",
-				"amount":     990,
+				"amount":     2821.5,
 				"planId":     "pro",
 				"planName":   "Pro",
 			})
@@ -67,7 +70,7 @@ func TestAccountBillingLifecycle(t *testing.T) {
 				"qr":           "https://qr.nspk.ru/test",
 				"qr_image":     "data:image/png;base64,AAAA",
 				"payment_link": "https://pay.example/ord-123",
-				"amount":       990,
+				"amount":       2821.5,
 			})
 		case r.URL.Path == "/api/prime/billing/status/ord-123":
 			_ = json.NewEncoder(w).Encode(map[string]any{
@@ -107,7 +110,17 @@ func TestAccountBillingLifecycle(t *testing.T) {
 	require.Equal(t, "Pro", plans.Plans[0].Name)
 	require.Equal(t, float64(1200), plans.Balance)
 
-	body, _ := json.Marshal(proto.BillingCheckoutRequest{PlanID: "pro", Method: "sbp"})
+	require.Equal(t, 1100.0, plans.Plans[0].OriginalPriceMonthly)
+	require.Equal(t, 10, plans.Plans[0].DiscountPercent)
+	require.Len(t, plans.Plans[0].Terms, 1)
+	term := plans.Plans[0].Terms[0]
+	require.Equal(t, 3, term.Months)
+	require.Equal(t, 5, term.DiscountPercent)
+	require.Equal(t, 2821.5, term.Amount)
+	require.Equal(t, 3300.0, term.OriginalAmount)
+	require.Equal(t, 940.5, term.MonthlyAmount)
+
+	body, _ := json.Marshal(proto.BillingCheckoutRequest{PlanID: "pro", Method: "sbp", Months: 3})
 	rec = httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/v1/account/billing/checkout", bytes.NewReader(body)))
 	require.Equal(t, http.StatusOK, rec.Code)
