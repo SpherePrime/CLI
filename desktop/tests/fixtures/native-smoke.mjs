@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { startNativeProvider } from './native-provider.mjs'
+import { checkWindowRestore } from './native-window.mjs'
 import { nativeProcessFootprint } from './native-processes.mjs'
 
 if (process.platform !== 'win32') throw new Error('This fixture uses the Windows WebView2 CDP adapter')
@@ -55,6 +56,7 @@ try {
   await page.evaluate(({ workspace, id }) => window.prime.terminal(workspace, { action: 'close', id }), { workspace: project.id, id: terminal.id })
   await page.reload()
   await page.waitForFunction(() => document.body.innerText.includes('Native engine response'), null, { timeout: 30000 })
+  await checkWindowRestore(page, child.pid)
   await page.screenshot({ path: join(output, 'chat.png') })
   const footprint = await nativeProcessFootprint(child.pid)
   assert(!footprint.processes.some((process) => /^prime(?:\.exe)?$/i.test(process.Name)), 'Unexpected local CLI process')

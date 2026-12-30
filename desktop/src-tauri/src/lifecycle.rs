@@ -29,6 +29,10 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     std::env::set_var("PRIME_DESKTOP_MCP_AREAS", crate::browser::areas::names());
     app.manage(browser_server);
     app.manage(state);
+    #[cfg(windows)]
+    app.get_webview("main")
+        .ok_or("Main webview unavailable")?
+        .set_auto_resize(false)?;
     crate::permissions::install_main_webview_permissions(app.handle());
     if let Err(error) = crate::tray::create(app.handle()) {
         crate::logging::error(&format!("Tray unavailable: {error}"));
@@ -163,6 +167,25 @@ fn next_close_step(
 pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
     if window.label() != "main" {
         return;
+    }
+    #[cfg(windows)]
+    if let tauri::WindowEvent::Resized(size) = event {
+        if size.width == 0 || size.height == 0 {
+            return;
+        }
+        match window.is_minimized() {
+            Ok(true) => return,
+            Ok(false) => {}
+            Err(error) => {
+                crate::logging::error(&format!("Main window state unavailable: {error}"));
+                return;
+            }
+        }
+        if let Some(webview) = window.get_webview("main") {
+            if let Err(error) = webview.set_size(*size) {
+                crate::logging::error(&format!("Main webview resize failed: {error}"));
+            }
+        }
     }
     if let tauri::WindowEvent::CloseRequested { api, .. } = event {
         let state = window.state::<crate::state::AppState>();
