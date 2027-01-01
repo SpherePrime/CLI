@@ -11,10 +11,17 @@ import { resolveGameDevEnabled } from './gamedev'
 import { resolveStrictVerifyEnabled } from './strictVerify'
 import { translate } from '../../../../shared/localization'
 import { blockedWindows, isLimitExhausted } from '../auth/primeLimitsFormat'
-import { canResume, resumeProject, resetDeadline } from './limitResume'
+import {
+  automaticResumeTargets,
+  canResume,
+  resumeProject,
+  resetDeadline,
+  type InterruptedChat
+} from './limitResume'
 import type { MessagePage } from './messageWindow'
 
 type ResumeJob = {
+  automatic?: boolean
   path: string
   kind: Project['kind']
   sessionId: string
@@ -46,7 +53,8 @@ export function useLimitResume(
   const storage = `prime:limit-resume:v1:${account.email}`
   const online = account.signedIn && !account.offline && !!account.email
   const [jobs, setJobs] = useState<ResumeJob[]>([])
-  const [paused, setPaused] = useState<string[]>([])
+  const [paused, setPaused] = useState<InterruptedChat[]>([])
+  const automatic = preferences.autoResumeAfterLimit !== false
   const limits = useSyncExternalStore(
     limitsStore.subscribe,
     jobs.length || paused.length ? limitsStore.getSnapshot : limitsStore.getBlocked
@@ -72,15 +80,20 @@ export function useLimitResume(
     setPaused([])
   }, [read])
   const pause = useCallback(
-    (id: string) => {
-      setPaused((ids) => (ids.includes(id) ? ids : [...ids, id]))
+    (projectId: string, sessionId: string) => {
+      const previousLimits = limitsStore.getSnapshot()
+      setPaused((chats) =>
+        chats.some((chat) => chat.sessionId === sessionId)
+          ? chats
+          : [...chats, { projectId, sessionId, previousLimits }]
+      )
       void refresh()
     },
-    [refresh]
+    [refresh, limitsStore]
   )
   const clear = useCallback(
     (id: string) => {
-      setPaused((ids) => (ids.includes(id) ? ids.filter((value) => value !== id) : ids))
+      setPaused((chats) => chats.filter((chat) => chat.sessionId !== id))
       const pending = read()
       if (pending.some((job) => job.sessionId === id))
         save(pending.filter((job) => job.sessionId !== id))
@@ -88,8 +101,49 @@ export function useLimitResume(
     [read, save]
   )
   useEffect(() => {
-    if (canResume(limits, []) && paused.length) setPaused([])
+    if (canResume(limits, [])) {
+      setPaused((chats) => chats.filter((chat) => chat.previousLimits === limits))
+    }
   }, [limits])
+  const enqueue = useCallback(
+    async (target: Project, id: string, automaticSignal?: AbortSignal) => {
+      const message = await lastMessage(target.id, id)
+      if (!message || automaticSignal?.aborted || current.current.storage !== storage) return
+      const pending = read()
+      if (pending.some((job) => job.sessionId === id)) return
+      const blocked = blockedWindows(limitsStore.getSnapshot())
+      const isAutomatic = automaticSignal !== undefined
+      if (isAutomatic && !blocked.length) return
+      save([
+        ...pending,
+        {
+          automatic: isAutomatic,
+          path: target.path,
+          kind: target.kind,
+          sessionId: id,
+          lastMessage: message,
+          blocked,
+          runId: crypto.randomUUID(),
+          mode: target.kind === 'designer' ? 'designer' : preferences.agentMode || 'general'
+        }
+      ])
+    },
+    [storage, read, save, limitsStore, preferences.agentMode]
+  )
+  useEffect(() => {
+    if (!automatic) {
+      const pending = read()
+      if (pending.some((job) => job.automatic)) save(pending.filter((job) => !job.automatic))
+      return
+    }
+    if (!online) return
+    const controller = new AbortController()
+    for (const chat of automaticResumeTargets(paused, jobs, limits, automatic)) {
+      const target = projects.find((item) => item.id === chat.projectId)
+      if (target) void enqueue(target, chat.sessionId, controller.signal).catch(onError)
+    }
+    return () => controller.abort()
+  }, [automatic, online, paused, jobs, limits, projects, enqueue, read, save, onError])
   const waiting = jobs.find(
     (job) =>
       job.sessionId === sessionId &&
@@ -100,23 +154,15 @@ export function useLimitResume(
   async function toggle() {
     if (!sessionId || !project || saving) return
     if (waiting) {
+      setPaused((chats) =>
+        chats.map((chat) => (chat.sessionId === sessionId ? { ...chat, dismissed: true } : chat))
+      )
       save(read().filter((job) => job.runId !== waiting.runId))
       return
     }
     setSaving(true)
     try {
-      const message = await lastMessage(project.id, sessionId)
-      if (!message || current.current.storage !== storage) return
-      const job = {
-        path: project.path,
-        kind: project.kind,
-        sessionId,
-        lastMessage: message,
-        blocked: blockedWindows(limitsStore.getSnapshot()),
-        runId: crypto.randomUUID(),
-        mode: project.kind === 'designer' ? 'designer' : preferences.agentMode || 'general'
-      }
-      save([...read().filter((item) => item.sessionId !== sessionId), job])
+      await enqueue(project, sessionId)
     } catch (error) {
       onError(error)
     } finally {
@@ -129,6 +175,7 @@ export function useLimitResume(
     const timer = setTimeout(() => void refresh(), Math.min(delay, 2147483647))
     return () => clearTimeout(timer)
   }, [online, deadline, jobs, paused, limits, refresh])
+  const sending = useRef(new Set<string>())
   const ready = projects.some((item) => item.connection === 'ready')
   const available = canResume(limits, [])
   useEffect(() => {
@@ -142,7 +189,8 @@ export function useLimitResume(
     async function check() {
       const fresh = await refresh()
       for (const job of jobs) {
-        if (!active(job) || !canResume(fresh, job.blocked)) continue
+        if (!active(job) || sending.current.has(job.runId) || !canResume(fresh, job.blocked))
+          continue
         const target = await resumeProject(job.path, job.kind, current.current.projects)
         if (!target || target.path !== job.path || target.connection !== 'ready' || !active(job))
           continue
@@ -186,21 +234,27 @@ export function useLimitResume(
         const orchestrated =
           mode === 'general' &&
           (config.session_orchestrator?.[sessionId] ?? config.orchestrator?.enabled)
-        await window.prime.call(target.id, 'send', {
-          sessionId,
-          runId,
-          reasoningMode: orchestrated
-            ? undefined
-            : prefs.reasoningBySession?.[sessionId] || prefs.lastReasoningMode || 'off',
-          ...(target.kind === 'designer'
-            ? {}
-            : {
-                gameDev: resolveGameDevEnabled(config, sessionId),
-                strictVerify: resolveStrictVerifyEnabled(config, sessionId)
-              }),
-          prompt: translate(prefs.language, 'Продолжи прерванную задачу с места остановки.')
-        })
-        save(read().filter((item) => item.runId !== runId))
+        if (sending.current.has(runId)) continue
+        sending.current.add(runId)
+        try {
+          await window.prime.call(target.id, 'send', {
+            sessionId,
+            runId,
+            reasoningMode: orchestrated
+              ? undefined
+              : prefs.reasoningBySession?.[sessionId] || prefs.lastReasoningMode || 'off',
+            ...(target.kind === 'designer'
+              ? {}
+              : {
+                  gameDev: resolveGameDevEnabled(config, sessionId),
+                  strictVerify: resolveStrictVerifyEnabled(config, sessionId)
+                }),
+            prompt: translate(prefs.language, 'Продолжи прерванную задачу с места остановки.')
+          })
+          save(read().filter((item) => item.runId !== runId))
+        } finally {
+          sending.current.delete(runId)
+        }
       }
     }
     let checking = false
@@ -231,6 +285,6 @@ export function useLimitResume(
     toggle,
     online,
     exhausted: isLimitExhausted(limits),
-    paused: !!sessionId && paused.includes(sessionId)
+    paused: paused.some((chat) => chat.sessionId === sessionId)
   }
 }

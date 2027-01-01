@@ -326,6 +326,7 @@ export const english: Record<string, string> = {
   'В терминале': 'In terminal',
   'Автоматическое сжатие контекста': 'Automatic context compaction',
   'Автоматический запуск LSP': 'Start LSP automatically',
+  'Автоматически продолжать после сброса лимитов': 'Automatically resume after limits reset',
   'Продолжать после ошибки провайдера': 'Continue after a provider error',
   'Попыток автопродолжения': 'Auto-continue attempts',
   'Сжимать контекст при заполнении, %': 'Compact context when usage reaches, %',

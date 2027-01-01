@@ -176,6 +176,7 @@ export type Preferences = {
   reasoningBySession?: Record<string, ChatReasoningMode>
   lastReasoningMode?: ChatReasoningMode
   skipMaxReasoningNotice?: boolean
+  autoResumeAfterLimit?: boolean
   agentMode?: 'general' | 'plan'
   drafts: Record<string, string>
   sidebarWidth: number

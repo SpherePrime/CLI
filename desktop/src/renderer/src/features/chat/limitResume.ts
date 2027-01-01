@@ -1,6 +1,25 @@
 import type { PrimeAILimits, Project } from '../../../../shared/contracts'
 import { blockedWindows, hasPrimeLimitWindows, isLimitExhausted } from '../auth/primeLimitsFormat'
 
+export type InterruptedChat = {
+  projectId: string
+  sessionId: string
+  dismissed?: boolean
+  previousLimits?: PrimeAILimits | null
+}
+
+export function automaticResumeTargets(
+  paused: InterruptedChat[],
+  jobs: { sessionId: string }[],
+  limits: PrimeAILimits | null,
+  enabled: boolean | undefined
+) {
+  if (enabled === false || !isLimitExhausted(limits)) return []
+  return paused.filter(
+    (chat) => !chat.dismissed && !jobs.some((job) => job.sessionId === chat.sessionId)
+  )
+}
+
 export function resetDeadline(limits: PrimeAILimits | null, now: number) {
   const sampled = Date.parse(limits?.updatedAt || '')
   return Math.max(

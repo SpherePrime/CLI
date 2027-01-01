@@ -28,6 +28,18 @@ export function PrimeSettings({ workspace: w }: { workspace: Workspace }) {
     <>
       <h3>{t('Настройки Prime')}</h3>
       <p className="muted">{t('Параметры агента сохраняются автоматически.')}</p>
+      <label className="setting-toggle">
+        <span>{t('Автоматически продолжать после сброса лимитов')}</span>
+        <input
+          type="checkbox"
+          checked={w.preferences.autoResumeAfterLimit !== false}
+          onChange={(event) => {
+            setStatus('')
+            void w.savePreferences({ autoResumeAfterLimit: event.target.checked })
+              .catch((error) => setStatus(error.message))
+          }}
+        />
+      </label>
       <label className="form-label">
         {t('Область')}
         <Select

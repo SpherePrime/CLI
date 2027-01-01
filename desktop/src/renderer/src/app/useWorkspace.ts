@@ -726,7 +726,7 @@ export function useWorkspace() {
       }
       const payload = event.payload?.data
       if (event.type === 'run_complete' && !payload?.cancelled && payload?.session_id && isPrimeLimitError(payload.error || '')) {
-        limitResume.pause(payload.session_id)
+        limitResume.pause(event.workspaceId, payload.session_id)
       }
       if (event.workspaceId !== current.current.project?.id) return
       if (
@@ -831,7 +831,7 @@ export function useWorkspace() {
       }
       if (event.type === 'agent_event') {
         if (payload?.type === 'error' && !/context canceled/i.test(payload.error || '')) {
-          if (payload.session_id && isPrimeLimitError(payload.error || '')) limitResume.pause(payload.session_id)
+          if (payload.session_id && isPrimeLimitError(payload.error || '')) limitResume.pause(event.workspaceId, payload.session_id)
           else setError(payload.error || translate(language.current, 'Ошибка агента'))
         }
         void refreshLight()
@@ -1615,7 +1615,7 @@ export function useWorkspace() {
         setBusy(false)
         setObservedBusy(null)
       }
-      if (selected && isPrimeLimitError(String(error))) limitResume.pause(selected.id)
+      if (selected && isPrimeLimitError(String(error))) limitResume.pause(targetProject.id, selected.id)
       else errorHandler(error)
       void refreshLight().catch(() => {})
       return false

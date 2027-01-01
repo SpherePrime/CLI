@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  automaticResumeTargets,
   canResume,
   isPrimeLimitError,
   resetDeadline
@@ -16,6 +17,26 @@ const window = {
 const limits = { available: true, cacheWeightPercent: 0, fiveHour: window }
 
 describe('Prime limit pause', () => {
+  it('automatically queues only interrupted chats without existing or cancelled waits', () => {
+    const interrupted = [
+      { projectId: 'other', sessionId: 'background' },
+      { projectId: 'current', sessionId: 'waiting' },
+      { projectId: 'current', sessionId: 'cancelled', dismissed: true }
+    ]
+    const jobs = [{ sessionId: 'waiting' }]
+    expect(automaticResumeTargets(interrupted, jobs, limits, undefined)).toEqual([interrupted[0]])
+    expect(automaticResumeTargets(interrupted, jobs, limits, false)).toEqual([])
+    expect(automaticResumeTargets([], jobs, limits, true)).toEqual([])
+    expect(automaticResumeTargets(interrupted, jobs, null, true)).toEqual([])
+    expect(
+      automaticResumeTargets(
+        interrupted,
+        jobs,
+        { ...limits, fiveHour: { ...window, percent: 5 } },
+        true
+      )
+    ).toEqual([])
+  })
   it('waits for the last exhausted window, not a partially used week', () => {
     const weekly = { ...window, resetAt: '2027-01-01T00:00:00Z' }
     expect(resetDeadline({ ...limits, weekly }, 1000)).toBe(1798761600000)
