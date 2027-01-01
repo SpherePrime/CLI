@@ -251,6 +251,7 @@ impl Engine {
         std::thread::spawn(move || {
             let mut pending = String::new();
             let mut batch = crate::event_batch::EventBatch::default();
+            let mut completions = crate::completion_notifications::Completions::default();
             loop {
                 if engine.subscriptions.lock().unwrap().get(&workspace) != Some(&id) {
                     break;
@@ -292,7 +293,10 @@ impl Engine {
                                 } else {
                                     crate::redact::value(payload.clone())
                                 };
-                                if kind == "run_complete" { automation_failure(&app,&workspace,&payload); }
+                                if kind == "run_complete" {
+                                    automation_failure(&app, &workspace, &payload);
+                                    completions.notify(&app, &engine, &workspace, &payload);
+                                }
                                 for (kind,payload) in batch.push(kind,json!({"action":envelope.get("type"),"data":payload}),frame.len(),std::time::Instant::now()) {
                                     events::emit(&app,&workspace,&kind,payload);
                                 }
