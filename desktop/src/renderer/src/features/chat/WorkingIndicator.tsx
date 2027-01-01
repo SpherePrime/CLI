@@ -30,7 +30,7 @@ export function WorkingIndicator({
           : waiting
             ? t('Ожидается подтверждение')
             : retrying
-              ? t('Ответ прервался у провайдера — повторяю запрос')
+              ? t('Повторяю запрос…')
               : t('Prime работает')}
       </span>
       {busy && !waiting && startedAt !== null && (

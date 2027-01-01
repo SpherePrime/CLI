@@ -2293,9 +2293,9 @@ func (c *coordinator) runSubAgent(ctx context.Context, params subAgentParams) (f
 		)
 	}
 
-	output := subAgentOutput(result)
-	if output == "" {
-		return fantasy.NewTextErrorResponse("Sub-agent completed but produced no text output."), nil
+	output, err := subAgentOutput(result)
+	if err != nil {
+		return fantasy.NewTextErrorResponse(err.Error()), nil
 	}
 	if params.AgentName == config.AgentReview {
 		if tracker := c.runVerifyTrackerFor(rootSessionID); tracker != nil {
@@ -2305,11 +2305,23 @@ func (c *coordinator) runSubAgent(ctx context.Context, params subAgentParams) (f
 	return fantasy.NewTextResponse(output), nil
 }
 
-func subAgentOutput(result *fantasy.AgentResult) string {
-	if result == nil {
-		return ""
+func subAgentOutput(result *fantasy.AgentResult) (string, error) {
+	if result != nil {
+		reason := result.Response.FinishReason
+		if len(result.Steps) > 0 {
+			reason = result.Steps[len(result.Steps)-1].FinishReason
+		}
+		switch reason {
+		case fantasy.FinishReasonLength:
+			return "", errors.New("Sub-agent reached the response token limit before finishing.")
+		case fantasy.FinishReasonContentFilter:
+			return "", errors.New("Sub-agent response stopped by a content filter.")
+		}
+		if text := result.Response.Content.Text(); text != "" {
+			return text, nil
+		}
 	}
-	return result.Response.Content.Text()
+	return "", errors.New("Sub-agent completed but produced no text output.")
 }
 
 // updateParentSessionCost accumulates the cost from a child session to its parent session.

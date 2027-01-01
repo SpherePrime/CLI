@@ -60,7 +60,7 @@ func MapPublicModelsWithAccess(models []PublicModel) ([]catwalk.Model, map[strin
 			CostPer1MIn:            priceIn,
 			CostPer1MOut:           priceOut,
 			ContextWindow:          cmp.Or(pm.ContextWindow, pm.MaxContextLength, 270000),
-			DefaultMaxTokens:       cmp.Or(pm.DefaultMaxTokens, pm.MaxOutputTokens, 16384),
+			DefaultMaxTokens:       cmp.Or(pm.DefaultMaxTokens, pm.MaxOutputTokens),
 			CanReason:              true,
 			ReasoningLevels:        reasoningLevels,
 			DefaultReasoningEffort: cmp.Or(strings.TrimSpace(pm.DefaultReasoningEffort), "medium"),

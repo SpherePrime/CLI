@@ -120,8 +120,15 @@ export const MessageItem = memo(function MessageItem({
         ['tool_call', 'tool_result', 'shell_command', 'image_url', 'binary'].includes(part.type) ||
         (part.type === 'finish' && part.data?.reason === 'canceled')
     )
-  const showEmptyAssistantNote =
-    message.role === 'assistant' && messageFinished && !hasVisibleContent && !hasErrorFinish
+  const finishReason = parts.find((part) => part.type === 'finish')?.data?.reason
+  const finishNote =
+    finishReason === 'max_tokens'
+      ? t('Достигнут лимит токенов ответа')
+      : finishReason === 'content_filter'
+        ? t('Ответ остановлен фильтром содержимого')
+        : messageFinished && !hasVisibleContent && !hasErrorFinish
+          ? t('Модель завершила ответ без текста')
+          : null
   if (message.role === 'assistant' && hasErrorFinish && !hasVisibleContent) {
     return null
   }
@@ -352,8 +359,8 @@ export const MessageItem = memo(function MessageItem({
           }
           return null
         })}
-        {showEmptyAssistantNote && (
-          <div className="finish-note">{t('Модель завершила ответ без текста')}</div>
+        {message.role === 'assistant' && finishNote && (
+          <div className="finish-note">{finishNote}</div>
         )}
       </div>
       {text && message.role === 'user' && (

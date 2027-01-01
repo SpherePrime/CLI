@@ -518,8 +518,20 @@ func (m *languageModel) consumeSSE(ctx context.Context, body io.ReadCloser, yiel
 			if !closeOpenBlocks() {
 				return false
 			}
+			var ev struct {
+				FinishReason string `json:"finishReason"`
+			}
+			if err := json.Unmarshal([]byte(rawData), &ev); err != nil {
+				yield(fantasy.StreamPart{Type: fantasy.StreamPartTypeError, Error: fmt.Errorf("invalid done event: %w", err)})
+				return false
+			}
 			finishReason := fantasy.FinishReasonStop
-			if hasToolCalls {
+			switch {
+			case ev.FinishReason == "length":
+				finishReason = fantasy.FinishReasonLength
+			case ev.FinishReason == "content_filter":
+				finishReason = fantasy.FinishReasonContentFilter
+			case hasToolCalls:
 				finishReason = fantasy.FinishReasonToolCalls
 			}
 			yield(fantasy.StreamPart{

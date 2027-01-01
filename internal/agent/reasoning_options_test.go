@@ -212,7 +212,7 @@ func TestCallMaxOutputTokens(t *testing.T) {
 	userSet := Model{CatwalkCfg: catwalk.Model{DefaultMaxTokens: 128000}, ModelCfg: config.SelectedModel{MaxTokens: 200000}}
 	require.Equal(t, int64(200000), callMaxOutputTokens(t.Context(), store, userSet, openai.Name))
 
-	for _, limit := range []int64{65536, 8192} {
+	for _, limit := range []int64{65536, 8192, 0} {
 		providers.Set("primeai", config.ProviderConfig{Models: []catwalk.Model{{ID: "m-pro", DefaultMaxTokens: limit}}})
 		builtin := Model{
 			CatwalkCfg: catwalk.Model{ID: "m-pro", DefaultMaxTokens: 32768},

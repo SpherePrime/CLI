@@ -22,7 +22,7 @@ func callMaxOutputTokens(ctx context.Context, store *config.ConfigStore, model M
 				slog.Warn("Could not refresh PrimeAI output limits", "error", err)
 			}
 			current := store.Config().GetModel(primeai.Name, model.ModelCfg.Model)
-			if current != nil && current.DefaultMaxTokens > 0 {
+			if current != nil {
 				return current.DefaultMaxTokens
 			}
 			if model.CatwalkCfg.DefaultMaxTokens > 0 {

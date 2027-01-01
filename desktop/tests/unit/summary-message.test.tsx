@@ -33,6 +33,15 @@ function renderItem(message: Message, language: 'ru' | 'en' = 'ru', live = false
 }
 
 describe('MessageItem summary and empty assistant rendering', () => {
+  it.each([
+    ['max_tokens', 'Достигнут лимит токенов ответа'],
+    ['content_filter', 'Ответ остановлен фильтром содержимого']
+  ])('explains %s instead of reporting an empty answer', (reason, note) => {
+    const html = renderItem(makeMessage('limited', [{ type: 'finish', data: { reason } }]))
+    expect(html).toContain(note)
+    expect(html).not.toContain('Модель завершила ответ без текста')
+  })
+
   it('renders .compaction-progress when is_summary_message has no finish part', () => {
     const html = renderItem(makeMessage('sum-1', [], { is_summary_message: true }), 'ru', true)
     expect(html).toContain('compaction-progress')

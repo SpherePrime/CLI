@@ -299,9 +299,9 @@ func (c *coordinator) runAgentJob(job *agentJob, ctx context.Context, params sub
 		slog.Warn("Update parent session cost for agent job", "job", job.id, "error", cerr)
 	}
 
-	output := subAgentOutput(result)
-	if output == "" {
-		return "error", "Sub-agent completed but produced no text output."
+	output, err := subAgentOutput(result)
+	if err != nil {
+		return "error", err.Error()
 	}
 	return "done", output
 }

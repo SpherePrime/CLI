@@ -111,6 +111,33 @@ func newJobCoordinator(t *testing.T, env fakeEnv) *coordinator {
 	return newTestCoordinator(t, env, providerID, config.ProviderConfig{ID: providerID})
 }
 
+func TestAgentJobRejectsEarlierTextAfterTruncation(t *testing.T) {
+	env := testEnv(t)
+	coord := newJobCoordinator(t, env)
+	parent, err := env.sessions.Create(t.Context(), "parent")
+	require.NoError(t, err)
+	agent := newMockAgent("job-provider", 1024, func(context.Context, SessionAgentCall) (*fantasy.AgentResult, error) {
+		result := agentResultWithText("Checking files")
+		result.Steps = []fantasy.StepResult{
+			{Response: result.Response},
+			{Response: fantasy.Response{FinishReason: fantasy.FinishReasonLength}},
+		}
+		return result, nil
+	})
+	job, err := coord.startAgentJob(t.Context(), subAgentParams{
+		Agent:          agent,
+		SessionID:      parent.ID,
+		AgentMessageID: "m",
+		ToolCallID:     "c",
+		Prompt:         "go",
+		SessionTitle:   "job",
+	}, "general")
+	require.NoError(t, err)
+	status, output := waitForJob(t, coord, job.id)
+	require.Equal(t, "error", status)
+	require.Contains(t, output, "token limit")
+}
+
 // A background job is registered, runs to completion, and reports its output.
 func TestAgentJobRunsToCompletion(t *testing.T) {
 	env := testEnv(t)

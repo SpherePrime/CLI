@@ -4,6 +4,16 @@ import { I18nProvider } from '../../src/renderer/src/i18n'
 import { WorkingIndicator } from '../../src/renderer/src/features/chat/WorkingIndicator'
 
 describe('WorkingIndicator canceling state', () => {
+  it('reports retries without assuming a provider interruption', () => {
+    const html = renderToStaticMarkup(
+      <I18nProvider language="ru">
+        <WorkingIndicator busy retrying waiting={false} startedAt={null} />
+      </I18nProvider>
+    )
+    expect(html).toContain('Повторяю запрос')
+    expect(html).not.toContain('прервался')
+  })
+
   it('renders immediate stopping status when canceling is active', () => {
     const html = renderToStaticMarkup(
       <I18nProvider language="ru">

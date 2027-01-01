@@ -8,6 +8,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -231,6 +232,46 @@ func TestFetchLimits_CacheAndListener(t *testing.T) {
 
 	_, err = DecodeLimits([]byte(`{"type":"limits"}`))
 	require.Error(t, err)
+}
+
+func TestRouterOutputBudget(t *testing.T) {
+	for _, tc := range []struct {
+		model PublicModel
+		want  string
+	}{
+		{PublicModel{ID: "m"}, ""},
+		{PublicModel{ID: "m", MaxOutputTokens: 65536}, "65536"},
+		{PublicModel{ID: "m", DefaultMaxTokens: 8192, MaxOutputTokens: 65536}, "8192"},
+	} {
+		model := MapPublicModels([]PublicModel{tc.model})[0]
+		body, err := json.Marshal(buildCompletionRequest(model.ID, fantasy.Call{MaxOutputTokens: &model.DefaultMaxTokens}))
+		require.NoError(t, err)
+		var fields map[string]json.RawMessage
+		require.NoError(t, json.Unmarshal(body, &fields))
+		require.Equal(t, tc.want, string(fields["maxTokens"]))
+	}
+}
+
+func TestRouterFinishReasons(t *testing.T) {
+	for wire, reason := range map[string]fantasy.FinishReason{
+		"length":         fantasy.FinishReasonLength,
+		"content_filter": fantasy.FinishReasonContentFilter,
+		"stop":           fantasy.FinishReasonStop,
+	} {
+		t.Run(wire, func(t *testing.T) {
+			stream := "event: thinking\ndata: {\"delta\":\"thinking\"}\n\n" +
+				"event: usage\ndata: {\"outputTokens\":16384}\n\n" +
+				"event: done\ndata: {\"finishReason\":\"" + wire + "\"}\n\n"
+			var last fantasy.StreamPart
+			new(languageModel).consumeSSE(t.Context(), io.NopCloser(strings.NewReader(stream)), func(part fantasy.StreamPart) bool {
+				last = part
+				return true
+			})
+			require.Equal(t, fantasy.StreamPartTypeFinish, last.Type)
+			require.Equal(t, reason, last.FinishReason)
+			require.EqualValues(t, 16384, last.Usage.OutputTokens)
+		})
+	}
 }
 
 func TestStreamAndGenerate_SSEAnd401Retry(t *testing.T) {
