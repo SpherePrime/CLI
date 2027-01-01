@@ -303,7 +303,7 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 	}
 
 	mergedOptions, temp, topP, topK, freqPenalty, presPenalty := mergeCallOptions(model, providerCfg)
-	maxTokens := callMaxOutputTokens(model, providerCfg.Type)
+	maxTokens := callMaxOutputTokens(ctx, e.cfg, model, providerCfg.Type)
 	var maxOutputTokens *int64
 	if maxTokens > 0 {
 		maxOutputTokens = &maxTokens

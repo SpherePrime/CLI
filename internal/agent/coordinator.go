@@ -471,9 +471,9 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 		}
 
 		plannerOpts, pTemp, pTopP, pTopK, pFreq, pPres := mergeCallOptions(plannerModel, plannerProviderCfg)
-		plannerMaxTokens := callMaxOutputTokens(plannerModel, plannerProviderCfg.Type)
+		plannerMaxTokens := callMaxOutputTokens(ctx, c.cfg, plannerModel, plannerProviderCfg.Type)
 		executorOpts, eTemp, eTopP, eTopK, eFreq, ePres := mergeCallOptions(executorModel, executorProviderCfg)
-		executorMaxTokens := callMaxOutputTokens(executorModel, executorProviderCfg.Type)
+		executorMaxTokens := callMaxOutputTokens(ctx, c.cfg, executorModel, executorProviderCfg.Type)
 
 		orchCall = &OrchestratorCallConfig{
 			Enabled:            true,
@@ -533,7 +533,7 @@ func (c *coordinator) run(ctx context.Context, accept *AcceptedRun, sessionID st
 			}
 			return nil, err
 		}
-		maxTokens = callMaxOutputTokens(model, providerCfg.Type)
+		maxTokens = callMaxOutputTokens(ctx, c.cfg, model, providerCfg.Type)
 
 		mergedOptions, temp, topP, topK, freqPenalty, presPenalty = mergeCallOptions(model, providerCfg)
 
@@ -2269,7 +2269,7 @@ func (c *coordinator) runSubAgent(ctx context.Context, params subAgentParams) (f
 		model = tuned
 		params.ModelOverride = &tuned
 	}
-	maxTokens := callMaxOutputTokens(model, providerCfg.Type)
+	maxTokens := callMaxOutputTokens(ctx, c.cfg, model, providerCfg.Type)
 
 	// Run the agent. invokeSubAgent is the shared core of the synchronous
 	// and background paths: it runs the agent and surfaces a re-auth

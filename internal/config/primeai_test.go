@@ -239,7 +239,7 @@ func TestConfigStore_RefreshPrimeAIIfStaleUpdatesProvidersInPlace(t *testing.T) 
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"models": []map[string]any{
-					{"id": "m-pro", "name": "Renamed Pro", "kind": "text", "planLabel": "Ultra", "locked": true, "allowedTariffNames": []string{"Ultra"}},
+					{"id": "m-pro", "name": "Renamed Pro", "kind": "text", "planLabel": "Ultra", "locked": true, "allowedTariffNames": []string{"Ultra"}, "defaultMaxTokens": 32768 * version},
 				},
 			})
 		}
@@ -271,6 +271,18 @@ func TestConfigStore_RefreshPrimeAIIfStaleUpdatesProvidersInPlace(t *testing.T) 
 	pc, ok = store.Config().Providers.Get(primeai.Name)
 	require.True(t, ok)
 	require.Equal(t, "Renamed Pro", pc.Models[0].Name)
+	require.Equal(t, int64(32768), pc.Models[0].DefaultMaxTokens)
+
+	other := &Config{}
+	other.setDefaults(tmpDir, "")
+	otherStore := testStore(other)
+	for _, next := range []int{2, 1} {
+		version = next
+		now = now.Add(25 * time.Second)
+		require.NoError(t, otherStore.RefreshPrimeAIIfStale(t.Context(), 20*time.Second))
+		require.NoError(t, store.RefreshPrimeAIIfStale(t.Context(), 20*time.Second))
+		require.Equal(t, int64(32768*next), store.Config().GetModel(primeai.Name, "m-pro").DefaultMaxTokens)
+	}
 	acc, ok := store.PrimeAIModelAccess("m-pro")
 	require.True(t, ok)
 	require.True(t, acc.Locked)

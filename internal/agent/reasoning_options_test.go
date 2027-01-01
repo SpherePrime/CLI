@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/SpherePrime/CLI/internal/config"
+	"github.com/SpherePrime/CLI/internal/csync"
 	"github.com/SpherePrime/CLI/vendordeps/catwalk/pkg/catwalk"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy/providers/anthropic"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy/providers/google"
@@ -200,17 +201,28 @@ func TestCustomProviderReasoningOptions(t *testing.T) {
 }
 
 func TestCallMaxOutputTokens(t *testing.T) {
-	t.Parallel()
+	t.Setenv("PRIME_GLOBAL_DATA", t.TempDir())
 
+	providers := csync.NewMap[string, config.ProviderConfig]()
+	store := config.NewTestStore(&config.Config{Options: &config.Options{}, Providers: providers})
 	known := Model{CatwalkCfg: catwalk.Model{DefaultMaxTokens: 128000}}
-	require.Equal(t, int64(128000), callMaxOutputTokens(known, openai.Name))
-	require.Equal(t, int64(128000), callMaxOutputTokens(known, anthropic.Name))
+	require.Equal(t, int64(128000), callMaxOutputTokens(t.Context(), store, known, openai.Name))
+	require.Equal(t, int64(128000), callMaxOutputTokens(t.Context(), store, known, anthropic.Name))
 
 	userSet := Model{CatwalkCfg: catwalk.Model{DefaultMaxTokens: 128000}, ModelCfg: config.SelectedModel{MaxTokens: 200000}}
-	require.Equal(t, int64(200000), callMaxOutputTokens(userSet, openai.Name))
+	require.Equal(t, int64(200000), callMaxOutputTokens(t.Context(), store, userSet, openai.Name))
+
+	for _, limit := range []int64{65536, 8192} {
+		providers.Set("primeai", config.ProviderConfig{Models: []catwalk.Model{{ID: "m-pro", DefaultMaxTokens: limit}}})
+		builtin := Model{
+			CatwalkCfg: catwalk.Model{ID: "m-pro", DefaultMaxTokens: 32768},
+			ModelCfg:   config.SelectedModel{Provider: "primeai", Model: "m-pro", MaxTokens: 16384},
+		}
+		require.Equal(t, limit, callMaxOutputTokens(t.Context(), store, builtin, "primeai"))
+	}
 
 	custom := Model{CatwalkCfg: catwalk.Model{ID: "custom"}}
-	require.Zero(t, callMaxOutputTokens(custom, openai.Name))
-	require.Zero(t, callMaxOutputTokens(custom, "openai-compat"))
-	require.Equal(t, int64(anthropicDefaultMaxTokens), callMaxOutputTokens(custom, anthropic.Name))
+	require.Zero(t, callMaxOutputTokens(t.Context(), store, custom, openai.Name))
+	require.Zero(t, callMaxOutputTokens(t.Context(), store, custom, "openai-compat"))
+	require.Equal(t, int64(anthropicDefaultMaxTokens), callMaxOutputTokens(t.Context(), store, custom, anthropic.Name))
 }

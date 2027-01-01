@@ -165,7 +165,7 @@ func (c *coordinator) executeWorker(job *agentJob, ctx context.Context) {
 			}
 			params.ContextNote = c.buildWorkerContextNote(ctx, job, authorJob, params.Prompt)
 		}
-		status, output := c.runAgentJob(job, ctx, params, job.sessionID, model, callMaxOutputTokens(model, provider.Type), provider)
+		status, output := c.runAgentJob(job, ctx, params, job.sessionID, model, callMaxOutputTokens(ctx, c.cfg, model, provider.Type), provider)
 		job.mu.Lock()
 		if len(job.pending) > 0 && ctx.Err() == nil && !job.stopping {
 			job.status = "queued"

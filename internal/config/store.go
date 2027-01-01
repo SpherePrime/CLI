@@ -304,7 +304,7 @@ func (s *ConfigStore) RefreshPrimeAIIfStale(ctx context.Context, maxAge time.Dur
 	if !refreshed {
 		existing, ok := cfg.Providers.Get(primeai.Name)
 		if ok && (existing.Disable || slices.EqualFunc(existing.Models, provider.Models, func(a, b catwalk.Model) bool {
-			return a.ID == b.ID && a.Name == b.Name
+			return a.ID == b.ID && a.Name == b.Name && a.DefaultMaxTokens == b.DefaultMaxTokens
 		})) {
 			return nil
 		}
