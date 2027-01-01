@@ -292,8 +292,7 @@ func (e *CustomExecutor) Execute(ctx context.Context, req customagents.ExecuteRe
 		return customagents.ExecuteResult{}, err
 	}
 
-	requestTimeout := cfg.Options.GetRequestTimeout()
-	languageModel = newRequestTimeoutModel(languageModel, requestTimeout)
+	languageModel = configuredTimeoutModel(languageModel, cfg.Options)
 	languageModel = newReasoningCompatModel(newToolRoleCompatModel(newToolCallLeakModel(languageModel)))
 
 	model := Model{

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/SpherePrime/CLI/internal/config"
 	"github.com/SpherePrime/CLI/vendordeps/fantasy"
 )
 
@@ -62,7 +63,15 @@ func (e *requestTimeoutError) userMessage() string {
 // actively streaming response is never aborted.
 type requestTimeoutModel struct {
 	fantasy.LanguageModel
-	timeout time.Duration
+	timeout     time.Duration
+	idleTimeout time.Duration
+}
+
+func configuredTimeoutModel(m fantasy.LanguageModel, options *config.Options) fantasy.LanguageModel {
+	if options != nil && options.RequestTimeout != nil || m == nil {
+		return newRequestTimeoutModel(m, options.GetRequestTimeout())
+	}
+	return requestTimeoutModel{LanguageModel: m, timeout: options.GetRequestTimeout(), idleTimeout: 10 * time.Minute}
 }
 
 // newRequestTimeoutModel bounds each request to m with the given timeout. A
@@ -71,7 +80,7 @@ func newRequestTimeoutModel(m fantasy.LanguageModel, timeout time.Duration) fant
 	if m == nil || timeout <= 0 {
 		return m
 	}
-	return requestTimeoutModel{LanguageModel: m, timeout: timeout}
+	return requestTimeoutModel{LanguageModel: m, timeout: timeout, idleTimeout: timeout}
 }
 
 // wrapTimedOut replaces err with the requestTimeoutError when this model's
@@ -110,10 +119,10 @@ func (m requestTimeoutModel) Generate(ctx context.Context, call fantasy.Call) (*
 // or the idle timeout aborts it. Both the initial connection and gaps
 // between parts share the same budget.
 func (m requestTimeoutModel) Stream(ctx context.Context, call fantasy.Call) (fantasy.StreamResponse, error) {
-	timeoutErr := &requestTimeoutError{timeout: m.timeout, idle: true}
+	timeoutErr := &requestTimeoutError{timeout: m.idleTimeout, idle: true}
 	ctx, cancel := context.WithCancelCause(ctx)
-	timer := time.AfterFunc(m.timeout, func() { cancel(timeoutErr) })
-	ctx = withStreamActivity(ctx, func() { timer.Reset(m.timeout) })
+	timer := time.AfterFunc(m.idleTimeout, func() { cancel(timeoutErr) })
+	ctx = withStreamActivity(ctx, func() { timer.Reset(m.idleTimeout) })
 
 	inner, err := m.LanguageModel.Stream(ctx, call)
 	if err != nil {
@@ -125,7 +134,7 @@ func (m requestTimeoutModel) Stream(ctx context.Context, call fantasy.Call) (fan
 		defer timer.Stop()
 		defer cancel(nil)
 		inner(func(part fantasy.StreamPart) bool {
-			timer.Reset(m.timeout)
+			timer.Reset(m.idleTimeout)
 			part.Error = wrapTimedOut(ctx, timeoutErr, part.Error)
 			return yield(part)
 		})

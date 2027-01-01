@@ -1493,9 +1493,9 @@ func (c *coordinator) buildAgentModels(ctx context.Context, isSubAgent bool, age
 	// Bound each request with the configured timeout so unreachable or hung
 	// providers fail instead of blocking a session forever. The wrapper is
 	// applied per request, so retries get a fresh budget each attempt.
-	requestTimeout := c.cfg.Config().Options.GetRequestTimeout()
-	largeModel = newRequestTimeoutModel(largeModel, requestTimeout)
-	smallModel = newRequestTimeoutModel(smallModel, requestTimeout)
+	timeoutOptions := c.cfg.Config().Options
+	largeModel = configuredTimeoutModel(largeModel, timeoutOptions)
+	smallModel = configuredTimeoutModel(smallModel, timeoutOptions)
 	// Strict OpenAI-compatible endpoints reject the "tool" message role;
 	// replay such calls once with tool results as user messages.
 	largeModel = newReasoningCompatModel(newToolRoleCompatModel(newToolCallLeakModel(largeModel)))
@@ -1556,7 +1556,7 @@ func (c *coordinator) sessionModel(ctx context.Context, sessionID string) *Model
 		slog.Warn("Failed to build the session model, using the default model", "error", err, "session_id", sessionID)
 		return nil
 	}
-	languageModel = newRequestTimeoutModel(languageModel, cfg.Options.GetRequestTimeout())
+	languageModel = configuredTimeoutModel(languageModel, cfg.Options)
 	languageModel = newReasoningCompatModel(newToolRoleCompatModel(newToolCallLeakModel(languageModel)))
 	return &Model{
 		Model:      languageModel,
@@ -1591,8 +1591,7 @@ func (c *coordinator) buildSelectedModel(ctx context.Context, selected config.Se
 	if err != nil {
 		return Model{}, config.ProviderConfig{}, err
 	}
-	requestTimeout := cfg.Options.GetRequestTimeout()
-	languageModel = newRequestTimeoutModel(languageModel, requestTimeout)
+	languageModel = configuredTimeoutModel(languageModel, cfg.Options)
 	languageModel = newReasoningCompatModel(newToolRoleCompatModel(newToolCallLeakModel(languageModel)))
 	return Model{
 		Model:      languageModel,
